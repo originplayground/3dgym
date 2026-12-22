@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-humans/
 .vite/
 
 # stills, mechanism and render outputs written by tools/ (regenerate them locally)

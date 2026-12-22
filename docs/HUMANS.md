@@ -1,0 +1,112 @@
+# Athletes
+
+Kai (male, 1.83 m) and Nova (female, 1.64 m), training on the catalogue's shoulder press. They run in real time in a browser and, through a web view, in an iOS app.
+
+![Kai and Nova on the shoulder press](humans/both.jpg)
+
+| Kai | Nova |
+|---|---|
+| ![Kai](humans/kai.jpg) | ![Nova](humans/nova.jpg) |
+
+```bash
+npm run dev              # then open http://localhost:5173/humans.html
+npm run build:humans     # dist-humans/: host it, or put it in an iOS app
+npm run check:humans     # 62 s of motion at 60 Hz, measured
+```
+
+## How this compares with GTA 6
+
+It does not match GTA 6, and nothing that ships to a phone browser today will. Digital Foundry's reading of the trailers is strand hair, layered skin and visible sweat ([summary](https://gtaintel.com/news/gta-6-strand-hair-and-detail-tech), [hair and character detail](https://en.gamegpu.com/news/igry/grand-theft-auto-vi-udivila-realistichnoj-fizikoj-volos-i-detalizatsiej-personazhej)). Those are analysts' observations, not Rockstar's documentation. This project uses the same categories of technique at a phone's budget:
+
+| | Here | Still missing |
+|---|---|---|
+| Skin | Photographic colour, curvature-based scattering, light through the ears, pores, flush, sweat that builds over the set | Scanned faces, wrinkle maps that follow expression |
+| Hair | Real strands: 42,000 on Kai, 24,000 plus a simulated 9,000-strand ponytail on Nova | Strand shadows on the face, per-strand physics |
+| Eyes | Fibre iris, pupil, limbal ring, separate wet cornea | True refraction, tear line |
+| Clothing | Bonded seams, technical knit, luminous piping, folds baked from the pose | Live cloth simulation |
+| Motion | Solved onto the machine's real grips, with breath, effort, fatigue, gaze and blinks | Motion capture of a real lifter |
+| Light | Image-based light, one shadowed key, three edge lights | Ray-traced global illumination |
+
+The largest remaining gains, in order: **scanned faces**, **captured motion**, then **better lighting**.
+
+## Which human to build on
+
+| Option | Quality | Web and iOS | Licence |
+|---|---|---|---|
+| **MakeHuman / MPFB** (used here) | Good, with custom shading | Yes, any engine | [Assets are CC0](https://static.makehumancommunity.org/assets/assetpacks.html): sell, change and ship freely |
+| MetaHuman | Highest | Technically possible after export and heavy reduction | [Epic's terms](https://www.metahuman.com/license?lang=en-US), which [changed again in 2026](https://www.unrealengine.com/en-US/eula-change-log/unreal). Public sources did not settle whether delivering one to a browser is allowed: get Epic's written answer first |
+| [Meta MHR](https://github.com/facebookresearch/MHR) | Excellent body shape and joint deformation | Yes | [Apache 2.0](https://raw.githubusercontent.com/facebookresearch/MHR/main/LICENSE). No skin textures, hair or clothes |
+| [NVIDIA SOMA-X](https://huggingface.co/nvidia/SOMA-X) | Body model | Yes | Apache 2.0 |
+
+**Recommendation:** keep this pipeline, since it is free to ship on every platform. For the next step up, commission two scanned actors and fit them to the same rig. MHR is the best candidate if the body itself needs replacing.
+
+**Motion:** no motion-capture library was found that covers gym machines and is clearly licensed for commercial use ([RepDB](https://arxiv.org/pdf/2608.16222) and [UI-PRMD](https://webpages.uidaho.edu/ui-prmd/) were checked). The motion here is therefore computed. One capture day with a trainer would cover many machines.
+
+**Rendering:** WebGL 2, which works in Safari and in `WKWebView`. three.js also has a [WebGPU renderer that falls back to WebGL 2](https://threejs.org/manual/en/webgpurenderer.html); moving to it means porting these shaders. For a fully native app, RealityKit is the alternative, and [Apple's 2026 session](https://developer.apple.com/videos/play/wwdc2026/279/) covers its character rendering.
+
+## How it works
+
+**The machine is the only source of truth.** Grip positions are read from the press arm, and the seat and back pad are found by ray cast. The body is solved onto them each frame, so hands cannot drift off the handles. Each finger closes joint by joint until it touches the bar.
+
+**Tempo.** About 1.2 s up, 0.3 s hold, 2 s down. Reps slow as the set tires, then the athlete rests, breathes hard and looks around, sometimes at the viewer.
+
+**Quality tiers** (`?tier=high|mobile|low`). Touch devices get `mobile`. Resolution follows the frame time.
+
+| Tier | Triangles, one athlete and machine | |
+|---|---|---|
+| high | about 980,000 | every strand, bloom, 4x multisampling |
+| mobile | about 610,000 | 45% of the strands |
+| low | fewer still | 25% of the strands, no skin or knit micro-detail |
+
+Shadow passes add to these counts. Download: about 12 MB per athlete. A phone opens with one.
+
+### Files
+
+```
+humans.html, src/humans/main.js     the page: cameras, controls, loop, host bridge
+src/humans/stage.js                 hall, floor, lights
+src/humans/human.js                 loads a person, assigns materials
+src/humans/materials.js, hair.js    skin, eyes, cloth, strand hair
+src/humans/pose.js, press.js        skeleton solver; the shoulder press exercise
+src/humans/performance.js           tempo, breath, effort, fatigue, gaze, face
+src/humans/looks.js                 names, skin response, kit colours
+src/humans/assets/                  the two athletes (GLB)
+tools/humans/                       the pipeline that makes them
+ios/AthletesView.swift              SwiftUI wrapper
+humans-review.html                  development page: any pose, any close-up
+```
+
+### Adding another machine
+
+`press.js` is the pattern: read the contact points from the machine, then place pelvis, spine, hands and feet. `pose.js`, `performance.js`, clothing and hair carry over. Each exercise needs its own baked creases: run `export-poses.mjs`, then `build.py`.
+
+### Controlling it from a host page or app
+
+```js
+gym3d.show( 'male' | 'female' | 'both' );  gym3d.view( 'full' | 'face' | 'grip' | 'back' );
+gym3d.kit( 'female', 1 );                  gym3d.play( false );  gym3d.speed( 0.4 );
+addEventListener( 'gym3d:rep', ( e ) => e.detail );   // { who, rep, set }; also ready, set, error
+```
+
+## iOS
+
+`ios/AthletesView.swift` is a SwiftUI view that serves `dist-humans/` from the app bundle, so it works offline, and passes reps and sets to Swift. Setup steps are at the top of the file.
+
+**It has not been compiled or run on a device**: this was built on Linux, without Xcode. Frame rate on real iPhones has not been measured either. Check both before building on it.
+
+## Rebuilding the athletes
+
+```bash
+python3.13 -m venv .venv && .venv/bin/pip install -r tools/humans/requirements.txt
+PYTHON=.venv/bin/python tools/humans/build.sh <work dir> <unzipped MPFB add-on>
+```
+
+Change a body, face or skin in `tools/humans/people.json`.
+
+## Credits and licences
+
+- Base mesh, body targets, eyes, teeth, lashes, brows and the `young_african_*` skins: MakeHuman community, CC0.
+- Kai's face: `skin_male_african_middleage` by Mindfront, CC0. Nova's skin: `midtoned_female` by callharvey3d, CC0.
+- Nova's skin is [listed as CC0](https://static.makehumancommunity.org/assets/assetpacks/skins01.html) by the MakeHuman community, but the small material file beside it still has an old AGPL header, apparently copied from a template. That file is not used or shipped. If your lawyers want no ambiguity, change `skin` in `people.json` and rebuild.
+- MPFB is GPL. It is used as a tool and none of its code is in this repository.
+- Kai and Nova are generated and are not based on real people.

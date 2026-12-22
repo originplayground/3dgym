@@ -1,0 +1,116 @@
+// The performance: turns time into a set of shoulder presses that breathes, strains and tires.
+// Primary motion is an analytic rep (so it can be scrubbed, slowed and synced); everything secondary runs
+// through springs, which is what makes parts overlap instead of moving in lockstep.
+import * as THREE from 'three';
+import { LOOKS } from './looks.js';
+
+const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, ss = THREE.MathUtils.smoothstep;
+const jerk = ( t ) => t * t * t * ( 10 - 15 * t + 6 * t * t ); // minimum-jerk, how trained limbs actually move
+const noise = ( t, s ) => Math.sin( t * 1.13 + s ) * 0.5 + Math.sin( t * 2.31 + s * 2.7 ) * 0.3 + Math.sin( t * 3.97 + s * 5.1 ) * 0.2;
+
+/** Critically damped spring: smooth, never overshoots, frame-rate independent. */
+class Spring {
+
+	constructor( x = 0, w = 6 ) { this.x = x; this.v = 0; this.w = w; }
+	to( g, dt ) { const w = this.w, e = Math.exp( - w * dt ), d = this.x - g, k = ( this.v + w * d ) * dt; this.v = ( this.v - w * k ) * e; this.x = g + ( d + k ) * e; return this.x; }
+
+}
+
+export class Performance {
+
+	/** onRep( n, set ), onSet( set ), onPhase( name ) */
+	constructor( human, press, { reps = 10, rest = 9, offset = 0, seed = 1, on = {} } = {} ) {
+
+		Object.assign( this, { h: human, press, reps, rest, on } );
+		this.s = { effort: new Spring( 0, 7 ), breath: new Spring( 0, 4 ), drive: new Spring( 0, 5 ), hy: new Spring( 0, 3.2 ), hp: new Spring( 0, 3.2 ), ex: new Spring( 0, 6 ), gx: new Spring( 0, 30 ), gy: new Spring( 0, 30 ), sweat: new Spring( 0.12, 0.35 ), tired: new Spring( 0, 1.6 ), calm: new Spring( 0, 3 ) };
+		this.seed = seed; this.t = 0; this.clock = offset; this.rep = 0; this.set = 1; this.resting = 0; this.phase = 'pause'; this.nextBlink = 1.5; this.blinkT = 9; this.gazeT = 0; this.gaze = [ 0, 0 ]; this.eye = new THREE.Vector3( 0, 1.4, 5 ); this.p = 0; this.speed = 1;
+
+	}
+
+	tempo() { const f = ( this.rep / this.reps ) ** 2; return { up: 1.15 + 0.75 * f, hold: 0.32, down: 2.05 - 0.2 * f, pause: 0.38 + 0.35 * f, f }; }
+
+	/** Rep position from the clock inside the current rep. */
+	at( c ) {
+
+		const T = this.tempo();
+		if ( c < T.up ) { const x = c / T.up; return { name: 'press', p: jerk( Math.pow( x, 1 + 0.18 * T.f ) ), x }; }
+		c -= T.up; if ( c < T.hold ) return { name: 'hold', p: 1, x: c / T.hold };
+		c -= T.hold; if ( c < T.down ) { const x = c / T.down; return { name: 'lower', p: 1 - jerk( x ) * 0.86 - x * x * ( 3 - 2 * x ) * 0.14, x }; }
+		c -= T.down; return { name: 'pause', p: 0, x: c / T.pause, end: c >= T.pause };
+
+	}
+
+	update( dt, camera ) {
+
+		dt = Math.min( dt, 0.1 ); this.t += dt; const { s, h } = this, t = this.t;
+		let r;
+		if ( this.resting > 0 ) {
+
+			this.resting -= dt; r = { name: 'rest', p: 0, x: 0 };
+			if ( this.resting <= 0 ) { this.rep = 0; this.set ++; this.clock = 0; this.on.set?.( this.set ); }
+
+		} else {
+
+			this.clock += dt * this.speed; r = this.at( this.clock );
+			if ( r.end ) { this.clock = 0; this.rep ++; this.on.rep?.( this.rep, this.set ); if ( this.rep >= this.reps ) { this.resting = this.rest; } }
+
+		}
+
+		if ( r.name !== this.phase ) { this.phase = r.name; this.on.phase?.( r.name ); }
+		const f = s.tired.to( this.tempo().f, dt ), up = r.name === 'press', down = r.name === 'lower', rest = r.name === 'rest', calm = s.calm.to( rest ? 1 : 0, dt );
+		// effort peaks just below eye level, where the lift is hardest, and grows with fatigue
+		const stick = Math.exp( - ( ( ( r.p - 0.36 ) / 0.3 ) ** 2 ) );
+		const want = up ? 0.45 + 0.4 * stick + 0.25 * f : r.name === 'hold' ? 0.5 + 0.2 * f : down ? 0.34 + 0.15 * f : rest ? 0.02 : 0.18;
+		const effort = s.effort.to( want, dt );
+		// breathe out on the press, in on the way down; pant between sets
+		const pant = Math.sin( t * ( 2.9 - 0.9 * clamp( 1 - this.resting / this.rest, 0, 1 ) ) );
+		const breath = s.breath.to( rest ? pant * 0.9 : up ? - 0.8 : r.name === 'hold' ? - 0.6 : down ? 1.0 : 0.5, dt );
+		const exhale = s.ex.to( up ? ss( r.x, 0.18, 0.5 ) : r.name === 'hold' ? 0.5 : rest ? 0.45 + 0.35 * Math.max( 0, - pant ) : 0, dt );
+		const drive = s.drive.to( up ? stick : 0, dt );
+		// gaze: a fixed point ahead while lifting; at rest it wanders and finds the viewer
+		if ( ( this.gazeT -= dt ) < 0 ) {
+
+			this.gazeT = rest ? 1.2 + 1.6 * Math.abs( noise( t * 9, 3 ) ) : 0.7 + 1.8 * Math.abs( noise( t * 7, 1 ) );
+			this.look = rest ? Math.abs( noise( t * 5, this.seed ) ) < 0.42 : false;
+			this.gaze = rest ? [ noise( t * 11, 2 ) * 26, noise( t * 13, 4 ) * 9 - 6 ] : [ noise( t * 11, 2 ) * 3.5, noise( t * 13, 4 ) * 2 ];
+
+		}
+
+		const head = h.pose.at( 'head' ); let [ gx, gy ] = this.gaze;
+		if ( ( this.look || this.watch ) && camera ) { const d = h.root.worldToLocal( this.eye.copy( camera.position ) ).sub( head ); const a = Math.atan2( d.x, d.z ) * 57.3, b = - Math.atan2( d.y - 0.05, Math.hypot( d.x, d.z ) ) * 57.3; if ( Math.abs( a ) < 62 ) { gx = a; gy = clamp( b, - 22, 18 ); } }
+		s.gx.to( gx, dt ); s.gy.to( gy, dt ); // eyes jump first, the head follows late and only part of the way
+		const hy = s.hy.to( gx * 0.62, dt ), hp = s.hp.to( gy * 0.55 - effort * 1.5, dt );
+		const shake = ( f * effort ) * 0.0035 * ( Math.sin( t * 47 ) * Math.sin( t * 31 + 1 ) - 1 ); // only ever below the target, so lockout never clips it
+		const p = this.p = clamp( r.p + shake * ss( r.p, 0.05, 0.2 ), 0, 1 );
+		this.info = this.press.solve( { p, effort, breath, drive, sway: noise( t * 0.8, this.seed ) * ( 0.6 + f ), look: [ hy, hp ] } );
+		this.eyes( s.gx.x - hy, s.gy.x - hp );
+		this.face( dt, { effort, exhale, breath, f, calm } );
+		// skin over the set: flush comes quickly, sweat builds and stays
+		h.setSkin( { sweat: s.sweat.to( clamp( 0.15 + ( ( this.set - 1 ) * 0.25 ) + 0.55 * this.rep / this.reps, 0, 0.92 ), dt ), flush: 0.25 * effort + 0.35 * f } );
+		h.commit( t, dt );
+		return r;
+
+	}
+
+	eyes( yaw, pitch ) {
+
+		const P = this.h.pose, y = clamp( yaw, - 30, 30 ) * Math.PI / 180, x = clamp( pitch, - 20, 20 ) * Math.PI / 180, q = new THREE.Quaternion().setFromEuler( new THREE.Euler( x, y, 0, 'YXZ' ) );
+		for ( const s of 'LR' ) P.world( `eye.${ s }`, P.rot( 'head' ).clone().multiply( q ) );
+		this.lid = clamp( pitch / 60, - 0.12, 0.3 );
+
+	}
+
+	face( dt, { effort, exhale, breath, f, calm } ) {
+
+		const h = this.h, F = LOOKS[ h.who ].face, m = ( k, v ) => h.setMorph( k, clamp( ( F[ k ] ?? 0 ) + v, 0, 1 ) );
+		if ( this.t > this.nextBlink ) { this.blinkT = 0; this.nextBlink = this.t + 1.6 + 3.4 * Math.abs( noise( this.t * 17, this.seed + 6 ) ); }
+		this.blinkT += dt; const b = this.blinkT, blink = b < 0.075 ? ss( b, 0, 0.075 ) : 1 - ss( b, 0.1, 0.26 );
+		const e = Math.max( 0, effort - 0.3 ) * 1.4, w = 0.75 + 0.5 * f;
+		for ( const s of 'LR' ) m( `blink${ s }`, Math.max( blink, Math.max( 0, this.lid ) * 0.6 ) );
+		m( 'squint', e * 0.55 * w ); m( 'browDown', e * 0.62 * w ); m( 'browInner', - e * 0.4 + 0.1 * calm ); m( 'browUp', - e * 0.4 );
+		m( 'sneer', e * 0.24 * w ); m( 'flare', Math.max( 0, breath ) * 0.5 + e * 0.2 ); m( 'stretch', e * 0.22 * w * ( 1 - exhale ) ); m( 'press', e * 0.30 * ( 1 - exhale ) );
+		m( 'purse', exhale * 0.42 * ( 1 - 0.6 * calm ) ); m( 'part', exhale * 0.34 ); m( 'open', exhale * 0.16 ); m( 'platysma', e * 0.5 * w ); m( 'smile', - e * 0.2 );
+
+	}
+
+}

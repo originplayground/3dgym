@@ -12,3 +12,7 @@ glb() { pids=(); for w in male female; do RAYS=${RAYS:-40} "$py" "$here/build.py
 until curl -so /dev/null "http://localhost:$port/"; do sleep 0.3; done
 node "$here/export-poses.mjs" "$work" "http://localhost:$port/" ${CHROMIUM:+"$CHROMIUM"}
 glb                                                              # correctives and cloth are baked from the solved poses (about 4 minutes; the drape is cached in <work dir>)
+
+# the editable studio athletes: every slider as a mesh delta, the training kit, and correctives per lift
+for w in male female; do BLENDER_USER_RESOURCES="$work/blend" "$py" "$here/targets.py" "$mpfb" "$work" "$w"; done
+KIT=studio glb

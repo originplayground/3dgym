@@ -35,12 +35,14 @@ export class LatPulldown extends Exercise {
 			// lowest: bar level with the top of the breastbone; highest: arms long, shoulders carried up by the bar
 			let lo = 0, hi = 1; for ( let n = 0; n < 14; n ++ ) { const u = ( lo + hi ) / 2; this.u1 = u; this.solve( { p: 1 } ); const c = this.chest(); if ( this.barAt( u ).y > c.y ) lo = u; else hi = u; }
 			this.u1 = lo; this.solve( { p: 1 } ); this.hipZ += this.barAt( lo ).z - 0.030 - this.chest().z; this.hipZ = Math.min( Math.max( this.hipZ, - DIM.seat.z - 0.09 ), - DIM.seat.z + 0.10 );
-			lo = 0; hi = 0.6; for ( let n = 0; n < 12; n ++ ) { const u = ( lo + hi ) / 2; this.u0 = u; if ( this.solve( { p: 0 } ).slack > 0.0005 ) lo = u; else hi = u; } this.u0 = hi;
+			lo = 0; hi = 0.6; for ( let n = 0; n < 12; n ++ ) { const u = ( lo + hi ) / 2; this.u0 = u; if ( this.reach() > 0.0002 ) lo = u; else hi = u; } this.u0 = hi;
 
 		}
 
 	}
 
+	/** How far the arms fall short of the bar at the worst moment near the top: the blades set before the elbows bend, and breathing moves the trunk. */
+	reach() { let s = 0; for ( const p of [ 0, 0.04, 0.09, 0.15, 0.22 ] ) for ( const breath of [ 0, 1 ] ) s = Math.max( s, this.solve( { p, breath, sway: 1 } ).slack ); return s; }
 	chest() { const P = this.h.pose, q = P.rot( 'spine01' ), H = this.h.body.height; return P.at( 'neck01' ).clone().add( V( 0, - 0.058 * H / 1.8, ( this.h.body.chest ?? 0.105 ) * H / 1.8 ).applyQuaternion( q ) ); } // on the skin, just under the collarbones
 	barAt( u ) { this.ud.setPull( u ); this.group.updateWorldMatrix( true, false ); return V( 0, - DIM.bar.hang, 0 ).applyMatrix4( this.group.matrixWorld ); }
 	bar( p, i ) { this.ud.setPull( lerp( this.u0, this.u1, p ) ); this.group.updateWorldMatrix( true, false ); return { p: this.gripLocal[ i ].clone().applyMatrix4( this.group.matrixWorld ), a: this.axisLocal[ i ].clone().transformDirection( this.group.matrixWorld ) }; }

@@ -1,0 +1,46 @@
+# Athlete studio
+
+Build a person step by step, check their lift against exercise science, and film it. `npm run dev`, then open `/studio.html`.
+
+| Stage | What you do |
+|---|---|
+| Ideation | Pick Kai or Nova and a lift, add reference photos, write a brief |
+| Preview assets | Approve ten matched views, or ask for changes |
+| Body, Head, Hair, Clothing, Movement | Review side by side with the approved view. Adjust with sliders or by message. In any order |
+| Final fitting | Everything together on the machine, with a live form checklist |
+| Final result | Live 3D and film, recipe download, still frame, film command |
+
+Editing an approved stage reopens that stage and the final fitting, nothing else. Undo, redo, save and open work on the whole project.
+
+A message such as "waist 80 cm and bigger arms" is applied and then measured on the mesh with a virtual tape. Inside Claude the message goes to Claude; elsewhere a built-in phrase reader handles it. Either way only known settings, within their limits, can change.
+
+## The lifts
+
+Every number in the checklist is measured on the posed skeleton, not assumed.
+
+| Lift | Standard held | Sources |
+|---|---|---|
+| Back squat | Thighs at least level, trunk parallel to shin, bar over mid-foot, knees in line with toes, heels down | [Optimizing Squat Technique, Revisited](https://journals.lww.com/nsca-scj/fulltext/2018/12000/optimizing_squat_technique_revisited.10.aspx), [Back squat assessment](https://journals.lww.com/nsca-scj/Fulltext/2014/12000/The_Back_Squat__A_Proposed_Assessment_of.2.aspx) |
+| Lat pulldown | Grip 1 to 1.5 shoulder widths, slight steady lean, bar to upper chest, shoulder blades set first | [Lusk 2010](https://pubmed.ncbi.nlm.nih.gov/20543740/), [ACE](https://www.acefitness.org/resources/everyone/exercise-library/158/seated-lat-pulldown/) |
+| Shoulder press | Forearms vertical, wrists stacked, back on the pad, soft elbows at the top | [Grip and range](https://pubmed.ncbi.nlm.nih.gov/20508462/), [Scapulohumeral rhythm](https://www.physio-pedia.com/Scapulohumeral_Rhythm) |
+
+Tempo defaults to a controlled lowering, within the range [reviewed here](https://pubmed.ncbi.nlm.nih.gov/25601394/). The muscle bars show coaching emphasis. They are not measurements.
+
+## Films
+
+The films are path traced from the same solved poses the page shows. The bundled ones show the two starting athletes. To film an edited one, download its recipe and run:
+
+```bash
+node tools/film/film.mjs athlete.recipe.json athlete.mp4 --blender-python .venv/bin/python --hdri crossfit_gym_4k.hdr --url http://localhost:5173/
+```
+
+Keep `npm run dev` running. A 4.4 second loop at 640 × 800 takes about half an hour on 4 CPU cores and about 11 GB of memory. An interrupted film resumes. `--only 0,44` renders single frames first.
+
+## Build and test
+
+```bash
+npm run build:studio     # dist-studio/, a static folder. Paths are relative, so it can go anywhere. In an iOS app, serve it as ios/AthletesView.swift serves dist-humans/ (not yet tried on a device)
+npm run dev & npm run check:studio -- http://localhost:5173/
+```
+
+`check:studio` covers plain-language edits, form after strong body edits, a full set of every lift at 60 Hz, and the whole wizard. `tools/humans/build.sh` rebuilds the athletes from source.

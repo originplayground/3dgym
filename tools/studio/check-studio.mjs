@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Holds the studio to its promises, in a real browser.   node tools/studio/check-studio.mjs http://localhost:5173/ [chromium] [language|bodies|claude|flow]
+// Holds the studio to its promises, in a real browser.   node tools/studio/check-studio.mjs http://localhost:5173/ [chromium] [language|bodies|motion|claude|flow]
 //   language  plain requests become the right changes, and named numbers are met on the tape
 //   bodies    every lift still passes its form checks after strong body edits, for both people; the one exception is a lifter who has used up
 //             the machine itself (seat on its lowest pin, handles at the end of their travel), which the studio reports to the user
+//   motion    every frame of a set at 60 Hz: feet still, hands on the bar, no pops
 //   flow      brief to final result, undo and redo, save and reopen, with no page errors
 import { chromium } from 'playwright';
 const [ url, exe, only ] = process.argv.slice( 2 ); let bad = 0; const ok = ( c, m ) => { if ( ! c ) bad ++; if ( ! c || process.env.V ) console.log( c ? 'ok  ' : 'FAIL', m ); }; let n = 0; const t = ( c, m ) => { n ++; ok( c, m ); };
@@ -36,6 +37,28 @@ const jobs = {
 			for ( const [ e, s, f, grip, slack ] of out ) { t( ! f.length, `${ who } ${ e } ${ s }: ${ f.join( '; ' ) || 'form' }` ); t( grip < 16, `${ who } ${ e } ${ s }: finger ${ grip.toFixed( 1 ) } mm from the bar` ); t( slack < 0.012, `${ who } ${ e } ${ s }: hands ${ ( slack * 1000 ).toFixed( 0 ) } mm short` ); } await p.close();
 
 		} ) );
+
+	},
+	async motion() { // every frame of a set at 60 Hz: nothing slides, slips or pops
+
+		const p = await open(); for ( const who of [ 'male', 'female' ] ) for ( const exercise of [ 'squat', 'pulldown', 'press' ] ) {
+
+			const o = await p.evaluate( async ( [ who, exercise ] ) => {
+
+				const v = window.__studio.viewer; await v.apply( { who, exercise } ); const a = v.a, h = a.human, P = h.pose, DT = 1 / 60, commit = h.commit, o = { nan: 0, foot: 0, grip: 0, slack: 0, jump: 0, at: '', acc: 0, lo: 1, hi: 0 }, last = {}; h.commit = () => {}; Object.assign( a.perf, { clock: 0, rep: 0, set: 1, resting: 0 } ); let f0;
+				for ( let t = 0; t < 36; t += DT ) {
+
+					a.update( DT, null ); const s = a.perf; o.lo = Math.min( o.lo, s.p ); o.hi = Math.max( o.hi, s.p ); o.slack = Math.max( o.slack, s.info.slack ?? 0 ); s.info.hands?.forEach( ( k, i ) => { if ( k.wrist ) o.grip = Math.max( o.grip, P.at( 'wrist.' + 'LR'[ i ] ).distanceTo( k.wrist ) * 1000 ); } );
+					const f = [ 'foot.L', 'foot.R', 'toe1-1.L' ].map( ( n ) => P.at( n ).clone() ); f0 ??= f; f.forEach( ( x, i ) => { o.foot = Math.max( o.foot, x.distanceTo( f0[ i ] ) * 1000 ); } );
+					for ( const n of [ 'head', 'spine01', 'clavicle.L', 'upperarm01.L', 'lowerarm01.L', 'lowerarm01.R', 'wrist.L', 'lowerleg01.L', 'lowerleg01.R', 'upperleg01.L' ] ) { const L = last[ n ] ??= [], q = P.at( n ).clone(); if ( ! Number.isFinite( q.x + q.y + q.z ) ) o.nan ++; L.push( q ); if ( L.length > 4 ) L.shift(); if ( L.length < 4 ) continue; const d = ( i ) => L[ i + 1 ].clone().sub( L[ i ] ), a0 = d( 1 ).sub( d( 0 ) ), a1 = d( 2 ).sub( d( 1 ) ), j = a1.clone().sub( a0 ).length() * 1000; o.acc = Math.max( o.acc, a1.length() / DT / DT ); if ( j > o.jump ) { o.jump = j; o.at = n; } }
+
+				}
+				h.commit = commit; return o;
+
+			}, [ who, exercise ] ), m = `${ who } ${ exercise }: `; if ( process.env.V ) console.log( m, JSON.stringify( o ) );
+			t( ! o.nan, m + 'no NaN' ); t( o.lo < 0.01 && o.hi > 0.99, `${ m }full range ${ o.lo.toFixed( 2 ) } to ${ o.hi.toFixed( 2 ) }` ); t( o.foot < 1, `${ m }feet move ${ o.foot.toFixed( 2 ) } mm` ); t( o.grip < 0.5 && o.slack < 0.004, `${ m }hands ${ o.grip.toFixed( 2 ) } mm off, ${ ( o.slack * 1000 ).toFixed( 1 ) } mm short` ); t( o.jump < 5, `${ m }step of ${ o.jump.toFixed( 1 ) } mm at ${ o.at }` ); t( o.acc < 14, `${ m }peak acceleration ${ o.acc.toFixed( 1 ) } m/s²` );
+
+		} await p.close();
 
 	},
 	async claude() { // a stand-in for the assistant: good answers are applied, bad ones are survived

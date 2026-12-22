@@ -3,55 +3,55 @@
 <head>
 <meta charset="utf-8">
 <title>GYM3D athletes</title>
-<meta name="claude:search" content="A real-time 3D gym scene. Two lifelike athletes, a man and a woman in futuristic training wear, perform the shoulder press on a cable weight-stack machine. Viewers orbit the camera, switch athlete, view, kit colour and speed, and follow the reps. Dark graphite hall with long ceiling lights.">
+<meta name="claude:search" content="A real-time 3D fashion campaign set in a gym. Two lifelike athletes, a man in a heavyweight boxy tee, nylon shorts and a mirror shield and a woman in a rib top and parachute pants, do the shoulder press on a cable weight-stack machine. Everything but skin is one colour: ultramarine, chalk, oxblood or noir, with giant condensed letters standing behind them. Film mode cuts between long-lens shots; pausing develops a photographic still.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c0e11">
+<meta name="theme-color" content="#1b2fc0">
 <style>
-:root { color-scheme: dark; --ink: #f1f3f5; --dim: #a9b0b8; --glass: rgb(22 25 29 / .72); --on: #f1f3f5; --off: #0c0e11; }
+@font-face { font-family: Archivo; src: url("/src/humans/assets/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+:root { --set: #1b2fc0; --ink: #ffffff; --paper: #0b0c0d; --gap: 28px; }
 * { box-sizing: border-box; min-width: 0; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0e11; color: var(--ink); font: 400 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--set); color: var(--ink); font: 500 15px/1.35 Archivo, "Helvetica Neue", Arial, sans-serif; overscroll-behavior: none; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
 #view { position: fixed; inset: 0; height: 100dvh; } #view canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; } #view canvas:active { cursor: grabbing; }
-header, footer { position: fixed; left: 0; right: 0; pointer-events: none; padding-inline: max(20px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-right)); }
-header { top: 0; padding-top: max(18px, env(safe-area-inset-top)); display: flex; justify-content: space-between; gap: 20px; text-shadow: 0 1px 14px rgb(0 0 0 / .6); }
-h1 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 650; letter-spacing: -.015em; }
-header p { margin: 4px 0 0; color: var(--dim); font-size: 15px; }
-dl { margin: 0; display: grid; grid-template-columns: repeat(3, auto); gap: 0 22px; text-align: end; font-variant-numeric: tabular-nums; }
-dt { color: var(--dim); font-size: 13px; } dd { margin: 0; font-size: 20px; font-weight: 600; white-space: nowrap; } dd small { font-size: 14px; font-weight: 400; color: var(--dim); } dl > div { display: flex; flex-direction: column; }
-footer { bottom: 0; padding-bottom: max(18px, env(safe-area-inset-bottom)); display: grid; gap: 12px; justify-items: center; }
-#cue { width: min(360px, 100%); text-align: center; font-size: 15px; text-shadow: 0 1px 10px rgb(0 0 0 / .7); }
-#track { height: 3px; margin-top: 8px; border-radius: 2px; background: rgb(255 255 255 / .18); overflow: hidden; } #bar { height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: left; }
-#dock { pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.group { display: flex; padding: 4px; border-radius: 16px; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
-button { appearance: none; border: 0; min-width: 44px; height: 44px; padding: 0 14px; border-radius: 12px; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .15s ease, transform .12s ease-out; }
-button:active { transform: scale(.96); } button[aria-pressed=true] { background: var(--on); color: var(--off); } button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-@media (hover: hover) { button:not([aria-pressed=true]):hover { background: rgb(255 255 255 / .1); } }
-#play svg { display: block; margin: auto; } #play .a { display: none; } #play[data-on=false] .a { display: block; } #play[data-on=false] .b { display: none; }
-#kitname { color: var(--dim); font-weight: 400; margin-inline-start: 6px; }
-#loading { position: fixed; inset: 0; display: grid; place-content: center; background: #0c0e11; text-align: center; padding: 24px; } #loading[hidden] { display: none; } #loading b { font-size: 28px; font-weight: 650; letter-spacing: -.015em; } #loading p { margin: 6px 0 0; color: var(--dim); font-variant-numeric: tabular-nums; }
-@media (max-width: 640px) { h1 { font-size: 24px; } dl { gap: 0 14px; } dd { font-size: 17px; } #setbox { display: none; } #dock { gap: 6px; } footer { padding-inline: 8px; } button { padding: 0 12px; } #kitname { display: none; } [data-show=both] { display: none; } #views { order: 1; } }
-@media (max-height: 460px) { #cue { display: none; } }
-@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+header, footer { position: fixed; left: 0; right: 0; pointer-events: none; display: flex; justify-content: space-between; gap: 24px; padding-inline: max(var(--gap), env(safe-area-inset-left)) max(var(--gap), env(safe-area-inset-right)); }
+header { top: 0; padding-top: max(24px, env(safe-area-inset-top)); align-items: flex-start; }
+footer { bottom: 0; padding-bottom: max(22px, env(safe-area-inset-bottom)); align-items: flex-end; }
+h1, p, ul, dl, dd { margin: 0; padding: 0; } ul { list-style: none; }
+h1 { font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+#wears { margin-top: 12px; }
+button { appearance: none; border: 0; background: none; color: inherit; font: inherit; height: 44px; min-width: 44px; padding: 0 10px; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
+.row { display: flex; } .words button { position: relative; opacity: .72; transition: opacity .16s ease; } .words button::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 9px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+.words button[aria-pressed=true] { opacity: 1; font-weight: 700; } .words button[aria-pressed=true]::after { transform: none; }
+.words button:active { opacity: .5; } button:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+@media (hover: hover) { .words button:hover { opacity: 1; } }
+#worlds { align-items: center; margin: -8px -10px 0 0; } #tint { margin-inline-end: 8px; }
+#worlds button { padding: 0; display: grid; place-items: center; } #worlds button::before { content: ""; width: 22px; height: 22px; background: var(--c); box-shadow: 0 0 0 1.5px var(--ink); transition: transform .28s cubic-bezier(.2, .8, .2, 1); } #worlds button[aria-pressed=true]::before { transform: scale(1.36); }
+#count { display: flex; align-items: flex-end; gap: 16px; }
+#rep { font-size: 136px; font-weight: 900; font-stretch: 62%; line-height: .74; letter-spacing: -.015em; font-variant-numeric: tabular-nums; }
+#meta { width: 176px; } #meta dl { display: flex; gap: 14px; font-variant-numeric: tabular-nums; } #meta dt { display: inline; } #meta dd { display: inline; } #track { height: 2px; margin-top: 8px; background: color-mix(in srgb, var(--ink) 28%, transparent); } #bar { height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: left; }
+#dock { display: flex; gap: 26px; margin: 0 -10px -8px 0; }
+header, footer { transition: opacity .6s ease; } body.idle header, body.idle footer { opacity: 0; } body.idle { cursor: none; }
+@media (max-width: 1180px) { #dock { display: grid; gap: 0; justify-items: end; } }
+#play svg { display: block; margin: auto; } #play .a { display: none; } #play[data-on=false] .a { display: block; } #play[data-on=false] .b { display: none; } #play:active { opacity: .5; }
+#loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; background: var(--set); text-align: center; transition: opacity .5s ease, visibility .5s; } #loading[hidden] { display: grid; opacity: 0; visibility: hidden; pointer-events: none; } #loading b { font-size: clamp(96px, 26vw, 300px); font-weight: 900; font-stretch: 62%; line-height: .8; letter-spacing: -.01em; } #loading p { margin-top: 22px; font-variant-numeric: tabular-nums; }
+@media (max-width: 860px) { :root { --gap: 18px; } header { padding-top: max(16px, env(safe-area-inset-top)); } #wears, #tint { display: none; } footer { display: grid; justify-content: stretch; gap: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); } #rep { font-size: 84px; } #count { gap: 12px; } #dock { justify-items: start; margin: 0 -10px; } #dock .row { flex-wrap: wrap; } [data-show=both] { display: none; } }
+@media (max-height: 460px) { #rep { font-size: 72px; } #wears { display: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 </style>
 </head>
 <body>
 <div id="view" role="img" aria-label="Athletes performing the shoulder press. Drag to orbit, pinch or scroll to zoom."></div>
 <header>
-	<div><h1 id="who">Athletes</h1><p>Shoulder press</p></div>
-	<dl>
-		<div><dt>Rep</dt><dd><span id="rep">1</span> <small>of <span id="reps">10</span></small></dd></div>
-		<div id="setbox"><dt>Set</dt><dd id="set">1</dd></div>
-		<div><dt>Load</dt><dd id="load">0 lb</dd></div>
-	</dl>
+	<div><h1 id="who">Athletes</h1><p>Shoulder press</p><ul id="wears"></ul></div>
+	<div class="row" id="worlds" role="group" aria-label="Colour"><span id="tint"></span><button data-world="ultramarine" aria-label="Ultramarine" style="--c:#1b2fc0"></button><button data-world="chalk" aria-label="Chalk" style="--c:#dcdddc"></button><button data-world="oxblood" aria-label="Oxblood" style="--c:#6d0f1a"></button><button data-world="noir" aria-label="Noir" style="--c:#1a1b1d"></button></div>
 </header>
 <footer>
-	<div id="cue"><span id="phase">Reset</span><div id="track"><div id="bar"></div></div></div>
+	<div id="count"><span id="rep">01</span><div id="meta"><p id="phase">Reset</p><dl><div><dt>of</dt> <dd id="reps">10</dd></div><div><dt>Set</dt> <dd id="set">1</dd></div><div><dd id="load">0 lb</dd></div></dl><div id="track"><div id="bar"></div></div></div></div>
 	<div id="dock">
-		<div class="group" role="group" aria-label="Athlete"><button data-show="both">Both</button><button data-show="male">Kai</button><button data-show="female">Nova</button></div>
-		<div class="group" id="views" role="group" aria-label="View"><button data-view="full">Full</button><button data-view="face">Face</button><button data-view="grip">Grip</button><button data-view="back">Back</button></div>
-		<div class="group" role="group" aria-label="Playback"><button id="play" aria-label="Pause"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path class="a" d="M4 2.2v13.6L15.5 9z"/><path class="b" d="M4 2.5h3.6v13H4zM10.4 2.5H14v13h-3.6z"/></svg></button><button id="slow">Slow</button><button id="kit">Kit<span id="kitname"></span></button></div>
+		<div class="row words" role="group" aria-label="Athlete"><button data-show="both">Both</button><button data-show="male">Kai</button><button data-show="female">Nova</button><button id="shades">Shades</button></div>
+		<div class="row words" id="views" role="group" aria-label="Camera"><button id="film">Film</button><button data-view="full">Full</button><button data-view="face">Face</button><button data-view="grip">Grip</button><button data-view="back">Back</button><button id="slow">Slow</button><button id="play" aria-label="Pause"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path class="a" d="M4 2.2v13.6L15.5 9z"/><path class="b" d="M4 2.5h3.6v13H4zM10.4 2.5H14v13h-3.6z"/></svg></button></div>
 	</div>
 </footer>
-<div id="loading"><b>GYM3D athletes</b><p id="load-note" role="status">Loading athletes</p></div>
+<div id="loading"><b>GYM3D</b><p id="load-note" role="status">Loading athletes</p></div>
 <script type="module" src="/src/humans/main.js"></script>
 </body>
 </html>

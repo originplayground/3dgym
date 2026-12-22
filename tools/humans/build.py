@@ -8,7 +8,8 @@ from PIL import Image, ImageFilter
 from scipy.spatial import cKDTree
 from meshlib import *
 from outfit import outfit
-from shoes import make_shoes
+import hardware
+from garments import dress, occlusion, rigid
 from hair import make_hair
 from correctives import Correctives
 
@@ -83,6 +84,27 @@ def bake_ao(P, N, T, rays=40, dist=.16):
     return ao, th
 
 
+def draped(who, P, N, T, W, J, jp, corr, S, FB):
+    """Simulated garments, cached: the solver takes a minute or two and depends only on the body, the poses and drape.py."""
+    import hashlib, pickle
+    from drape import drape
+    f = f'{WORK}/{who}.drape.pkl'; key = hashlib.sha1(P.tobytes() + open(f'{WORK}/{who}.pose.json', 'rb').read() + open(f'{HERE}/drape.py', 'rb').read()).hexdigest()
+    if os.path.exists(f):
+        k, r = pickle.load(open(f, 'rb'))
+        if k == key or os.environ.get('KEEP_DRAPE'): return r
+    else: r = {}
+    u = np.unique(FB); re = np.full(FB.max() + 1, -1)
+    # each cage vertex -> the subdivided vertex it moved to
+    m = S.tocsc()[:, u]; ids = np.asarray(m.argmax(0)).ravel(); re[u] = np.arange(len(u))
+    # one process per garment (fork: they share the body)
+    import multiprocessing as mp
+    jobs = {'male': ['tee', 'shorts'], 'female': ['pants']}[who]; jobs = [j for j in jobs if j in os.environ.get('SIM', ' '.join(jobs)).split()]; ctx = mp.get_context('fork'); q = ctx.Queue()
+    def job(n): q.put((n, drape(who, f'{WORK}/{who}.pose.json', P, N, T, W, J, jp, corr, (ids, tris(re[FB])), WORK, n)))
+    ps = [ctx.Process(target=job, args=(n,)) for n in jobs]; [p.start() for p in ps]
+    for _ in jobs: r.update(q.get(timeout=1500)[1])
+    [p.join() for p in ps]; pickle.dump((key, r), open(f, 'wb')); return r
+
+
 def build(who):
     c = CFG[who]; d = np.load(f'{WORK}/{who}.npz')
     P0 = d['pos'].copy(); names = [str(x) for x in d['names']]; par = d['parent']; head = d['head'].copy()
@@ -111,7 +133,21 @@ def build(who):
     isl = uv_islands(TB, len(vt))[TB[:, 0]]
     Fs, S, uvc, src = subdivide(FB, nb, vt[TB])
     used = np.unique(Fs); re = np.full(S.shape[0], -1); re[used] = np.arange(len(used))
-    Fs = re[Fs]; S = S[used]; P = S @ P0; W = S @ W0; T = tris(Fs); N = normals(P, T)
+    Fs = re[Fs]; S = S[used]; P = S @ P0; W = S @ W0; T = tris(Fs)
+    if who == 'female':  # she trains in a lined top: the chest under it is a smooth form, with no surface detail to show through
+        A = adjacency(T, len(P)); soft = np.zeros(len(P)); q = P.copy()
+        for sd in (1, -1):
+            k = np.where((P[:, 0] * sd > .03) & (P[:, 0] * sd < .15) & (P[:, 1] > jt['spine03'][1]) & (P[:, 1] < jt['spine01'][1] + .02))[0]; apex = P[k[P[k, 2].argmax()]]
+            soft = np.maximum(soft, np.clip(1.35 - np.linalg.norm(P - apex, axis=1) / .055, 0, 1))
+        # blur by surface area, not by vertex: the source mesh is much denser at the centre
+        cr = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1); area = sum(np.bincount(T[:, i], cr, len(P)) for i in range(3)); reg = np.where(soft > 0)[0]
+        for _ in range(3):
+            tr = cKDTree(q); r = q.copy()
+            for i, m in zip(reg, tr.query_ball_point(q[reg], .034)): w = area[m] * np.exp(-((q[m] - q[i]) ** 2).sum(1) / (2 * .015 ** 2)); r[i] = w @ q[m] / w.sum()
+            q = r
+        for _ in range(6): soft = .5 * soft + .5 * (A @ soft)
+        P = P + (q - P) * soft[:, None]
+    N = normals(P, T)
     units = {k: sum(w * load_target(f'{MPFB}/data/targets/expression/units/{c.get("faceUnits", "caucasian")}/{u}.target.gz', nb) for u, w in l) for k, l in FACE.items()}
     # head = UV islands that sit on the head skin
     cent = P0[FB].mean(1); hw = W0[:, [idx['head'], idx['jaw']]].sum(1)[FB].mean(1)
@@ -123,9 +159,15 @@ def build(who):
     if os.path.exists(cache) and np.load(cache)['key'] == key: ao, thick = [np.load(cache)[k] for k in ('ao', 'th')]
     else: ao, thick = bake_ao(P, N, T, rays); np.savez(cache, ao=ao, th=thick, key=key)
     A = adjacency(T, len(P)); ao = .5 * ao + .5 * (A @ ao)
+    # the mouth is worn shut: where the pressed lips meet, no light gets in (the bake above saw them slightly apart)
+    dp = S @ units['press']; k = np.where(np.linalg.norm(dp, axis=1) > .0004)[0]; q = P[k] + .56 * dp[k]; n = normals(P + .56 * dp, T)[k]; tr = cKDTree(q); shut = np.zeros(len(P))
+    for i, m in enumerate(tr.query_ball_point(q, .0065)):
+        m = np.array(m); d = q[m] - q[i]; h = d @ n[i]; face = -(n[m] @ n[i]); near = np.where((face > .3) & (h > -.004), np.clip((.0050 - np.linalg.norm(d, axis=1)) / .0036, 0, 1), 0); shut[k[i]] = near.max()
+    shut = .6 * shut + .4 * (A @ shut); ao = ao * (1 - .93 * shut); print(who, 'lip contact', int((shut > .5).sum()))
     curv = curvature(P, N, T)
     skinf = np.stack([np.clip(cover, -.05, .05), np.clip(curv, 0, 400), thick, ao], 1)
     corr = Correctives(f'{WORK}/{who}.pose.json', P, N, T, W, KEEP, J)
+    loose = draped(who, P, N, T, W, J, jp, corr, S, FB)
     g = Glb(); g.skeleton(KEEP, J, jp)
 
     hf, hv, huv = split_uv(Fs[fhead], uvc[fhead])
@@ -186,7 +228,23 @@ def build(who):
     for name, p in pieces.items():
         v = p['verts']; mo = corr.cloth(name, p)
         g.mesh(name, p['P'], p['N'], p['T'], p['uv'], W[v], dict(_FIELD=p['field'], _PANEL=p['panel'], _AO=ao[v]), mo, mats['cloth'], p.get('extras'))
-    make_shoes(g, who, P, W, KEEP, jt, mats['cloth'], SOLE)
+    pad = loose.pop('_pad'); kit = {}
+    for n in sorted(loose): kit[n] = dress(loose[n], corr, T, pad, .0062 if n == 'tee' else .0058, kit.get('shorts'))  # inner layers first
+    # occlusion from the garments as worn, averaged over two points of the rep
+    for s in (1, 4):
+        worn = [(corr.s[s][2], corr.s[s][3], T, False)] + [(*q['world'][s], q['T'], True) for q in kit.values()]
+        for q, a in zip(kit.values(), occlusion(worn, max(12, rays // 3))[1:]): q['ao'] = q.get('ao', 0) + a / 2
+    for n, q in kit.items(): g.mesh(n, q['P'], q['N'], q['T'], None, q['W'], dict(_FIELD=q['field'], _PANEL=np.c_[q['P'], np.zeros(len(q['P']))], _AO=q['ao']), q['morphs'], mats['cloth'])
+    hard = lambda n: np.eye(len(KEEP))[np.full(n, idx['head'])]; HW = W[:, [idx['head'], idx['jaw']]].sum(1); z4 = lambda *c: np.stack([np.broadcast_to(np.asarray(q, float), len(c[0])) for q in c], 1)
+    X, F, w, ao1, t1, NX = hardware.runner(P, T, W, KEEP, jt, SOLE); NX = np.r_[NX, NX * [-1, 1, 1]]; X, F, w, ao1, t1 = hardware.mirror(X, F, w, KEEP, ao1, t1)
+    g.mesh('shoe', X, NX, F, None, w, dict(_FIELD=z4(t1, X[:, 1], 0, 0), _PANEL=z4(X[:, 0], X[:, 1], X[:, 2], 0), _AO=ao1), None, mats['cloth'])
+    X, F, part, th = hardware.shield(P, HW, jt); g.mesh('shield', X, normals(X, F), F, None, hard(len(X)), dict(_FIELD=z4(part, th, X[:, 1] - jt['eye.L'][1], 0)), None, mats['cloth'])
+    X, F = hardware.hoops(P, HW, jt); g.mesh('hoops', X, normals(X, F), F, None, hard(len(X)), None, None, mats['cloth'])
+    if 'tee' in kit:  # the chain lies on the tee in every sample
+        q = kit['tee']; world = []; n = None; c0 = J[idx['neck01']]
+        for k, st in enumerate(corr.s):
+            R_, t_ = corr.rt[k]; y = np.r_[st[2], q['world'][k][0]]; X, F, own, C = hardware.curb((y, np.r_[T, q['T'] + len(P)]), R_[idx['neck01']] @ c0 + t_[idx['neck01']], .115, n); n = len(C); world.append((X, normals(X, F)))
+        w = np.zeros((len(X), len(KEEP))); w[:, idx['spine01']] = 1; ao2 = occlusion([(*world[1], F, True), (*q['world'][1], q['T'], False)], 24, .011)[0]; X, NX, mo = rigid(corr, w, world); g.mesh('chain', X, NX, F, None, w, dict(_AO=ao2[:, None]), mo, mats['cloth'])
     # ---- fitted parts
     for name, path, mat, sub in (('eyes', f'{RAW}/eyes/high-poly/high-poly.mhclo', 'eye', 1), ('teeth', f'{RAW}/teeth/teeth_base/teeth_base.mhclo', 'teeth', 0),
                                  ('tongue', f'{RAW}/tongue/tongue01/tongue01.mhclo', 'teeth', 0),

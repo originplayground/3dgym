@@ -170,8 +170,8 @@ export class ShoulderPress {
 			this.leg( s, target, V( kneeX, hip.y + 1.2, hip.z + 1.4 ), fq );
 
 		} );
-		// baked correctives (deltoid, armpit, hip, cloth folds), sampled at p = 0, 1/3, 2/3, 1
-		const c = clamp( p, 0, 1 ) * 3; for ( let k = 0; k < 4; k ++ ) this.h.setMorph( `c${ k }`, this.raw ? 0 : Math.max( 0, 1 - Math.abs( c - k ) ) );
+		// baked correctives (deltoid, armpit, hip, cloth folds), sampled at six rep positions
+		const c = clamp( p, 0, 1 ) * 5; for ( let k = 0; k < 6; k ++ ) this.h.setMorph( `c${ k }`, this.raw ? 0 : Math.max( 0, 1 - Math.abs( c - k ) ) );
 		return { slack, hands: out };
 
 	}

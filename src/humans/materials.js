@@ -145,6 +145,9 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 				reflectedLight.indirectDiffuse *= aoT; reflectedLight.directDiffuse *= mix( vec3( 1.0 ), aoT, 0.55 );
 				reflectedLight.indirectSpecular *= ao * ao; reflectedLight.directSpecular *= mix( 1.0, ao, 0.7 ) * mix( 0.6, 1.0, gCav );
 				clearcoatSpecularIndirect *= ao * ao; clearcoatSpecularDirect *= ao;
+				#ifdef HEAD
+					{ float seen = smoothstep( 0.02, 0.4, vField.w ); reflectedLight.directSpecular *= seen; clearcoatSpecularDirect *= seen; reflectedLight.directDiffuse *= mix( 0.12, 1.0, seen ); } // between closed lips
+				#endif
 			` );
 
 	} );
@@ -188,13 +191,27 @@ export function corneaMaterial() {
 
 }
 
-// Sportswear. zone colour A/B, reflective piping, luminous seams, technical knit and contact shading at hems.
-export function clothMaterial( name, P, { detail = true } = {} ) {
+/** GYM3D wordmark as a coverage texture: the chest print and the woven label. */
+let mark; function wordmark() {
 
-	const tex = detailTextures(), kind = { top: 0, leggings: 1, shorts: 2, sleeve: 3, upper: 4, sole: 5 }[ name ];
-	const m = new THREE.MeshPhysicalMaterial( { color: 0xffffff, roughness: 0.62, metalness: 0, sheen: kind === 5 ? 0 : 0.35, sheenRoughness: 0.45, sheenColor: new THREE.Color( 0x8fa3b8 ), side: kind === 5 || kind === 4 ? THREE.DoubleSide : THREE.DoubleSide } );
+	if ( mark ) return mark; const c = document.createElement( 'canvas' ); c.width = 1024; c.height = 256; const g = c.getContext( '2d' );
+	mark = new THREE.CanvasTexture( c ); mark.anisotropy = 8;
+	const draw = () => { g.fillStyle = '#000'; g.fillRect( 0, 0, 1024, 256 ); g.fillStyle = '#fff'; g.font = '900 250px Archivo, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const w = g.measureText( 'GYM3D' ).width, k = 960 / w; g.setTransform( k, 0, 0, 1, 512, 218 ); g.fillText( 'GYM3D', 0, 0 ); g.setTransform( 1, 0, 0, 1, 0, 0 ); mark.needsUpdate = true; };
+	draw(); document.fonts?.load( '900 250px Archivo' ).then( draw, () => {} ); return mark;
+
+}
+
+const KIND = { tee: 0, shorts: 1, pants: 2, top: 3, base: 4, socks: 5, shoe: 6 }, TONE = { tee: 'a', shorts: 'b', pants: 'a', top: 'b', base: 'b', socks: 'c', shoe: 'c' };
+
+/** Clothes. One tone each; what separates them is cloth: jersey, crisp nylon, rib, foam. Stitching, ribbing and prints are drawn from
+ *  distances stored on the mesh, so they stay sharp at any zoom. at = { neck, ankle, hem } landmarks in the rest pose. */
+export function clothMaterial( name, W, { detail = true, at } = {} ) {
+
+	const tex = detailTextures(), kind = KIND[ name ], nylon = kind === 1 || kind === 2, foam = kind === 6;
+	const m = new THREE.MeshPhysicalMaterial( { color: 0xffffff, roughness: 0.8, metalness: 0, specularIntensity: nylon ? 0.75 : 0.45, sheen: foam ? 0 : nylon ? 0.25 : 0.55, sheenRoughness: nylon ? 0.35 : 0.55, side: THREE.DoubleSide } );
 	const c = ( x ) => ( { value: new THREE.Color( x ) } );
-	const u = m.userData.uniforms = { tKnit: { value: tex.knit }, cA: c( P.a ), cB: c( P.b ), cTrim: c( P.trim ), cGlow: c( P.glow ), uGlow: { value: P.glowPower ?? 1.6 }, uPulse: { value: 0 }, uFlow: { value: 0 }, uFold: { value: 0 } };
+	const u = m.userData.uniforms = { tKnit: { value: tex.knit }, tMark: { value: wordmark() }, cA: c( W[ TONE[ name ] ] ), cC: c( W.c ), cL: c( W.label2 ), uNeck: { value: at.neck }, uAnkle: { value: at.ankle }, uTag: { value: at.tag } };
+	m.sheenColor.set( W.c ); m.userData.tone = ( w ) => { u.cA.value.set( w[ TONE[ name ] ] ); u.cC.value.set( w.c ); u.cL.value.set( w.label2 ); m.sheenColor.set( w.c ); };
 	return patch( m, `cloth-${ kind }-${ detail }`, ( s ) => {
 
 		Object.assign( s.uniforms, u );
@@ -202,103 +219,87 @@ export function clothMaterial( name, P, { detail = true } = {} ) {
 		s.fragmentShader = `#define KIND ${ kind }\n` + ( detail ? '#define DETAIL\n' : '' ) + s.fragmentShader
 			.replace( '#include <common>', /* glsl */`#include <common>
 				varying vec4 vField, vPanel; varying vec3 vRest, vRestN; varying float vAO;
-				uniform sampler2D tKnit; uniform vec3 cA, cB, cTrim, cGlow; uniform float uGlow, uPulse, uFlow, uFold;
+				uniform sampler2D tKnit, tMark; uniform vec3 cA, cC, cL, uNeck, uAnkle, uTag;
 				float aaw( float x ) { return max( fwidth( x ), 1e-5 ); }
-				float under( float x, float w ) { float a = aaw( x ); return 1.0 - smoothstep( w - a, w + a, abs( x ) ); }
-				float wrapOK( float f, vec3 p ) { return 1.0 - smoothstep( 2.0, 4.0, length( vec2( dFdx( f ), dFdy( f ) ) ) / max( length( vec2( length( dFdx( p ) ), length( dFdy( p ) ) ) ), 1e-7 ) ); }
-				float pos( float x ) { float a = aaw( x ); return smoothstep( - a, a, x ); }
-				float gRough, gGlow, gMetal; vec2 gG; vec2 gUv; float gEdge;
+				float line( float x, float w ) { float a = aaw( x ); return ( 1.0 - smoothstep( w - a, w + a, abs( x ) ) ) * min( 1.0, w / a * 1.5 ); }
+				float band( float x, float lo, float hi ) { float a = aaw( x ); return smoothstep( lo - a, lo + a, x ) * ( 1.0 - smoothstep( hi - a, hi + a, x ) ); }
+				// raised rib: x in ribs; returns ( slope, height ), fading out before it can shimmer
+				vec2 ribs( float x ) { float k = 1.0 - smoothstep( 0.25, 0.7, fwidth( x ) ), a = fract( x ) * 6.2832; return vec2( - sin( a ), 0.5 + 0.5 * cos( a ) ) * k + vec2( 0.0, 0.5 * ( 1.0 - k ) ); }
+				float gRough; vec2 gG, gRib; vec2 gUv; float gRibU, gShade;
 			` )
 			.replace( 'void main() {', BUMP + 'void main() {' )
 			.replace( '#include <map_fragment>', /* glsl */`
-				float hem = vField.x;
-				if ( hem < 0.0 ) discard;
-				vec3 an = abs( normalize( vRestN ) );
-				vec2 kuv = ( an.x > an.z ? vRest.zy : vRest.xy );
-				gRough = 0.62; gGlow = 0.0; gMetal = 0.0; gG = vec2( 0.0 ); gEdge = 0.0;
-				float zone = vField.w, seamOn = 1.0;
-				#if KIND == 0
-					zone = pos( vField.y );
-				#elif KIND == 1
-					seamOn = pos( vField.z ); zone = pos( vField.y ) * seamOn; seamOn *= wrapOK( vField.y, vRest );
-				#elif KIND == 2
-					seamOn = pos( vField.z ); zone = pos( - vField.y ) * seamOn;
+				float hem = vField.x; vec3 an = abs( normalize( vRestN ) ); float turned = 0.0;
+				#if KIND >= 3 && KIND <= 5
+					if ( hem < 0.0 ) discard;
 				#endif
-				vec3 col = mix( cA, cB, zone );
-				float rib = 0.0; gUv = kuv * 38.0;
-				float flow = 0.72 + 0.28 * sin( uFlow * 2.2 - vPanel.x * 26.0 );
+				vec3 col = cA; gRough = 0.86; gG = vec2( 0.0 ); gRib = vec2( 0.0, 1.0 ); gRibU = 0.0; gShade = 1.0;
+				gUv = ( an.x > an.z ? vRest.zy : vRest.xy ) * 46.0; float knit = 1.0;
 				#if KIND == 0
-					// engineered zones: open mesh over the flanks, chevron ribs under the V
-					float flank = pos( vField.z );
-					float ch = abs( fract( ( vRest.y - abs( vRest.x ) * 0.62 ) * 62.0 ) - 0.5 ) * 2.0;
-					col *= mix( 1.0, mix( 0.72, 1.12, smoothstep( 0.25, 0.75, ch ) ), ( 1.0 - zone ) * ( 1.0 - flank ) );
-					col = mix( col, col * 0.5, flank );
-					float seamA = under( vField.y, 0.0016 ), seamB = under( vField.z, 0.0012 );
-					gGlow = max( gGlow, seamA * flow );
-					col = mix( col, cTrim, seamB ); gRough = mix( gRough, 0.28, seamB ); gMetal = seamB * 0.6;
-					float band = under( hem, 0.017 ); col = mix( col, cA * 0.7, band ); gEdge = band;
-				#elif KIND == 1
-					float seamA = under( vField.y, 0.0016 ) * seamOn, seamB = under( vField.z, 0.0011 );
-					gGlow = max( gGlow, seamA * flow );
-					col = mix( col, cTrim, seamB ); gRough = mix( gRough, 0.3, seamB );
-					// articulated knee: laser-cut ribs
-					float kn = fract( vPanel.x * 95.0 ), kr = vPanel.z * smoothstep( 0.2, 0.9, cos( vPanel.y ) );
-					col *= mix( 1.0, mix( 0.55, 1.25, smoothstep( 0.3, 0.7, abs( kn * 2.0 - 1.0 ) ) ), smoothstep( 0.1, 0.4, kr ) );
-				#elif KIND == 2
-					float seamA = under( vField.y, 0.0014 ) * seamOn, seamB = under( vField.z, 0.001 );
-					col = mix( col, cTrim, seamB * 0.8 ); gGlow = max( gGlow, seamA * flow * 0.9 );
-					float perf = length( fract( vRest.yz * 170.0 ) - 0.5 );
-					col *= mix( 1.0, 0.35, zone * ( 1.0 - smoothstep( 0.2, 0.3, perf ) ) );
+					turned = vField.w; float nk = vField.z, seam = line( vField.y, 0.0007 );
+					float collar = 1.0 - smoothstep( 0.0205, 0.0215, nk );
+					gRibU = atan( vRest.x - uNeck.x, vRest.z - uNeck.z ) * 34.0; gRib = ribs( gRibU ); gRib.x *= collar; gRib.y = mix( 1.0, gRib.y, collar );
+					knit = 1.0 - collar;
+					gShade *= 1.0 - 0.45 * line( nk - 0.0212, 0.0008 ) - 0.38 * seam;
+					// twin needle: two broken lines of thread with the cloth pulled in between
+					float along = ( abs( vRest.x ) > 0.26 ? vRest.z : vRest.x + vRest.z ) * 330.0, dash = smoothstep( 0.18, 0.30, abs( fract( along ) - 0.5 ) * 2.0 );
+					float st = ( line( hem - 0.0235, 0.0005 ) + line( hem - 0.0300, 0.0005 ) ) * ( 1.0 - collar ) * step( 0.03, nk ) + ( line( nk - 0.0245, 0.0004 ) );
+					col = mix( col, cC, st * dash * 0.55 ); gShade *= 1.0 - 0.30 * st * ( 1.0 - dash );
+					// puff print, tone on tone, on the left of the chest
+					vec2 pu = ( vRest.xy - uTag.xy ) / vec2( 0.112, 0.028 ) + 0.5; float inP = step( 0.0, pu.x ) * step( pu.x, 1.0 ) * step( 0.0, pu.y ) * step( pu.y, 1.0 ) * step( 0.0, vRestN.z );
+					float pr = smoothstep( 0.35, 0.65, texture2D( tMark, pu ).r ) * inP; col = mix( col, cL, pr ); gRough = mix( gRough, 0.42, pr ); knit *= 1.0 - pr;
+				#elif KIND == 1 || KIND == 2
+					turned = vField.w; float wb = vField.z, bandW = 1.0 - smoothstep( 0.036, 0.040, wb );
+					float side2 = sign( vRest.x ), cuff = 0.0; float ang = atan( vRest.x, vRest.z - 0.01 );
+					#if KIND == 2
+						cuff = step( 0.2, wb ) * ( 1.0 - smoothstep( 0.028, 0.032, hem ) ); ang = mix( ang, atan( vRest.x - side2 * uAnkle.x, vRest.z - uAnkle.z ), step( 0.3, wb ) );
+					#endif
+					float gather = max( bandW, cuff ); gRibU = ang * ( cuff > 0.5 ? 15.0 : 30.0 ) + 0.16 * sin( vRest.y * 260.0 ); gRib = ribs( gRibU ); gRib.x *= gather * 0.8; gRib.y = mix( 1.0, gRib.y, gather );
+					gRough = 0.46; gUv *= 2.2; knit = 0.35;
+					float seam = line( vField.y, 0.0006 ), dash = smoothstep( 0.18, 0.30, abs( fract( vRest.y * 380.0 ) - 0.5 ) * 2.0 );
+					gShade *= 1.0 - 0.45 * seam - 0.35 * line( wb - 0.0385, 0.0008 );
+					float st = ( line( vField.y - 0.0055, 0.0004 ) * dash + line( hem - 0.021, 0.0004 ) * step( 0.1, wb ) * smoothstep( 0.18, 0.30, abs( fract( ( vRest.x + vRest.z ) * 330.0 ) - 0.5 ) * 2.0 ) ); col = mix( col, cC, st * 0.5 );
+					// ripstop grid
+					vec2 rg = abs( fract( gUv * 1.55 ) - 0.5 ); float gr = smoothstep( 0.44, 0.49, max( rg.x, rg.y ) ) * ( 1.0 - smoothstep( 0.2, 0.6, fwidth( gUv.x ) * 1.55 ) ); col *= 1.0 + 0.10 * gr;
+					// woven label, folded over the hem of the left leg
+					vec2 pu = ( vRest.xy - uTag.xy ) / vec2( 0.052, 0.0165 ) + 0.5; float inP = band( pu.x, 0.0, 1.0 ) * band( pu.y, 0.0, 1.0 ) * step( 0.0, vRestN.z );
+					float pr = smoothstep( 0.35, 0.65, texture2D( tMark, ( pu - 0.5 ) * vec2( 1.16, 1.5 ) + 0.5 ).r ) * step( abs( pu.x - 0.5 ), 0.43 ) * step( abs( pu.y - 0.5 ), 0.33 );
+					col = mix( col, mix( cL, cA * 0.35, pr ), inP ); gRough = mix( gRough, 0.7, inP );
 				#elif KIND == 3
-					float seamA = under( vField.y, 0.0013 ) * wrapOK( vField.y, vRest ), seamB = under( vField.z, 0.001 );
-					// readout ticks along the forearm
-					float tick = under( abs( fract( vPanel.x * 60.0 ) - 0.5 ) / 60.0, 0.0011 ) * under( ( vField.y - 0.009 ), 0.003 );
-					gGlow = max( gGlow, max( seamA, tick * step( vField.w, 0.12 + 0.8 * uPulse ) ) * flow );
-					col = mix( col, cTrim, seamB );
+					// one continuous rib from collar to hem
+					gRibU = ( an.x > an.z * 1.4 ? vRest.z : vRest.x ) * 330.0; gRib = ribs( gRibU ); knit = 0.0; gRough = 0.8;
+					gShade *= 1.0 - 0.35 * line( hem - 0.010, 0.0006 ); if ( hem < 0.010 ) { gRib.x *= 0.25; gRib.y = mix( 1.0, gRib.y, 0.25 ); }
 				#elif KIND == 4
-					float t = vField.y, v = vField.z;
-					float wave = v - 0.30 - 0.16 * sin( t * 5.0 + 0.4 );
-					col = mix( cB, cA, step( 0.0, wave ) );
-					float cage = abs( fract( ( t * 1.0 + v * 0.42 ) * 9.0 ) - 0.5 );
-					float cg = ( 1.0 - smoothstep( 0.10, 0.14, cage ) ) * step( 0.30, t ) * step( t, 0.80 ) * step( v, 0.72 );
-					col = mix( col, cTrim, cg * 0.85 ); gRough = mix( gRough, 0.3, cg );
-					gGlow = max( gGlow, under( wave, 0.012 ) * step( v, 0.95 ) * flow );
-					// toe guard, lace panel and heel tab
-					float a = abs( vPanel.y ), guard = pos( t - 0.90 - 0.10 * v ) * step( v, 0.5 ); col = mix( col, cB * 0.55, guard ); gRough = mix( gRough, 0.42, guard );
-					float open = pos( 0.62 - 0.16 * v - a ) * pos( v - 0.40 ) * step( v, 0.985 ); col = mix( col, cA * 0.45, open );
-					float lf = fract( v * 13.0 + a * 0.35 ), lace = smoothstep( 0.16, 0.24, lf ) * smoothstep( 0.80, 0.72, lf ) * pos( 0.70 - 0.16 * v - a ) * pos( v - 0.42 ) * step( v, 0.93 );
-					col = mix( col, mix( cTrim, vec3( 0.75 ), 0.4 ) * ( 0.55 + 0.45 * sin( lf * 3.1416 ) ), lace ); gG.y += lace * ( lf - 0.5 ) * 2.2;
-					float eyelet = under( a - ( 0.70 - 0.16 * v ), 0.035 ) * pos( v - 0.38 ) * step( v, 0.95 ); col = mix( col, cB * 0.8, eyelet * ( 1.0 - lace * 0.7 ) );
-					col = mix( col, cTrim * 0.8, pos( a - 2.93 ) * pos( v - 0.35 ) );
-					gUv = vec2( vPanel.x, v * 0.16 ) * 60.0 + vec2( 0.0, vPanel.y );
+					gRough = 0.62; knit = 0.5; gShade *= 1.0 - 0.35 * line( hem - 0.012, 0.0006 );
+				#elif KIND == 5
+					gRibU = vPanel.y * 22.0; gRib = ribs( gRibU ); knit = 0.25; gShade *= 1.0 - 0.4 * line( hem - 0.028, 0.0010 );
 				#else
-					float vv = vField.z;
-					col = mix( cB, cA, smoothstep( 0.60, 0.64, vv ) );
-					gGlow = ( smoothstep( 0.44, 0.47, vv ) - smoothstep( 0.55, 0.58, vv ) ) * flow; gRough = 0.5;
+					// moulded foam: one colour, darker where it folds away from the light
+					gRough = 0.58; knit = 0.0; col = mix( cA * 0.62, cA, smoothstep( 0.35, 0.95, vAO ) );
+					vec4 fo = texture2D( tKnit, ( an.y > 0.6 ? vPanel.xz : an.x > an.z ? vPanel.zy : vPanel.xy ) * 160.0 ); gG = ( fo.rg * 2.0 - 1.0 ) * 0.05;
 				#endif
-				#if KIND != 5
+				#if KIND != 6
 					vec4 kn4 = texture2D( tKnit, gUv );
 					#ifdef DETAIL
-						gG += ( kn4.rg * 2.0 - 1.0 ) * 0.55;
+						gG += ( kn4.rg * 2.0 - 1.0 ) * 0.42 * knit;
 					#endif
-					col *= mix( 0.72, 1.08, kn4.b );
+					col *= mix( 1.0, mix( 0.84, 1.05, kn4.b ), knit ); col *= mix( 0.66, 1.06, gRib.y ); col *= gShade;
 				#endif
-				#if KIND < 4
-					// hem: bonded edge
-					float edge = under( hem, 0.0045 ); col = mix( col, cTrim * 0.5, edge * 0.7 ); gEdge = max( gEdge, edge );
-				#endif
+				if ( ! gl_FrontFacing ) col *= 0.55; // inside of the cloth
 				diffuseColor.rgb = col;
 			` )
 			.replace( '#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;' )
-			.replace( '#include <metalnessmap_fragment>', 'float metalnessFactor = gMetal;' )
 			.replace( '#include <normal_fragment_maps>', /* glsl */`
 				normal = tiltNormal( normal, - vViewPosition, gUv, gG );
+				#if KIND != 6 && KIND != 4
+					normal = tiltNormal( normal, - vViewPosition, vec2( gRibU, 0.0 ), vec2( - gRib.x * 0.75, 0.0 ) );
+				#endif
 			` )
-			.replace( '#include <emissivemap_fragment>', 'totalEmissiveRadiance += cGlow * gGlow * uGlow; diffuseColor.rgb *= 1.0 - gGlow * 0.9;' )
 			.replace( '#include <aomap_fragment>', /* glsl */`
-				float ao = vAO; reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix( 1.0, ao, 0.4 ); reflectedLight.indirectSpecular *= ao;
+				float ao = vAO; vec3 aoT = pow( vec3( ao ), 1.25 - 0.45 * diffuseColor.rgb ); // light in a fold has bounced off the same colour
+				reflectedLight.indirectDiffuse *= aoT; reflectedLight.directDiffuse *= mix( vec3( 1.0 ), aoT, 0.5 ); reflectedLight.indirectSpecular *= ao * ao; reflectedLight.directSpecular *= ao;
 				#ifdef USE_SHEEN
-					sheenSpecularIndirect *= ao;
+					sheenSpecularIndirect *= ao; sheenSpecularDirect *= ao;
 				#endif
 			` );
 
@@ -306,6 +307,32 @@ export function clothMaterial( name, P, { detail = true } = {} ) {
 
 }
 
+/** Polished silver, and the mirrored lens of the shield, which takes the colour of the world. */
+export function metalMaterial( name, W ) {
+
+	const lens = name === 'shield', m = new THREE.MeshPhysicalMaterial( { color: 0xe9eaec, metalness: 1, roughness: lens ? 0.05 : 0.14, side: lens ? THREE.DoubleSide : THREE.FrontSide, envMapIntensity: lens ? 1.15 : 0.8 } );
+	if ( ! lens ) {
+
+		m.userData.tone = () => {}; if ( name !== 'chain' ) return m;
+		return patch( m, 'chain', ( s ) => { // links shade each other
+
+			s.vertexShader = s.vertexShader.replace( '#include <common>', '#include <common>\nattribute float _ao; varying float vAO;' ).replace( '#include <begin_vertex>', '#include <begin_vertex>\nvAO = _ao;' );
+			s.fragmentShader = s.fragmentShader.replace( '#include <common>', '#include <common>\nvarying float vAO;' ).replace( '#include <aomap_fragment>', 'float o = smoothstep( 0.15, 0.95, vAO ); reflectedLight.indirectSpecular *= o; reflectedLight.directSpecular *= o * 0.6;' );
+
+		} );
+
+	}
+	const u = m.userData.uniforms = { cLens: { value: new THREE.Color( W.lens ) } }; m.userData.tone = ( w ) => u.cLens.value.set( w.lens );
+	return patch( m, 'shield', ( s ) => {
+
+		Object.assign( s.uniforms, u );
+		s.vertexShader = s.vertexShader.replace( '#include <common>', '#include <common>\nattribute vec4 _field; varying vec4 vField;' ).replace( '#include <begin_vertex>', '#include <begin_vertex>\nvField = _field;' );
+		s.fragmentShader = s.fragmentShader.replace( '#include <common>', '#include <common>\nvarying vec4 vField; uniform vec3 cLens;' )
+			.replace( '#include <map_fragment>', 'float fr = pow( 1.0 - abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ), 2.0 ); diffuseColor.rgb = mix( mix( cLens * 0.55 + 0.16, vec3( 0.92 ), 0.25 + 0.75 * fr ), vec3( 0.86, 0.87, 0.89 ), step( 0.5, vField.x ) );' );
+
+	} );
+
+}
 
 /** Brows and lashes: the texture's alpha is the shape, colour follows the hair. */
 export function fibreMaterial( src, color, gain = 1.3 ) {

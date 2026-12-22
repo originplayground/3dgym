@@ -2,11 +2,22 @@
 
 Kai (male, 1.83 m) and Nova (female, 1.64 m), training on the catalogue's shoulder press. They run in real time in a browser and, through a web view, in an iOS app.
 
-![Kai and Nova on the shoulder press](humans/both.jpg)
+![Kai and Nova in Ultramarine](humans/both.jpg)
 
 | Kai | Nova |
 |---|---|
 | ![Kai](humans/kai.jpg) | ![Nova](humans/nova.jpg) |
+
+**Art direction: one colour per world.** Set, machine and clothes share a single colour, and skin is the only thing that does not. There are four worlds: Ultramarine, Chalk, Oxblood and Noir.
+
+| Chalk | Oxblood | Noir |
+|---|---|---|
+| ![Chalk](humans/chalk.jpg) | ![Oxblood](humans/oxblood.jpg) | ![Noir](humans/noir.jpg) |
+
+- **Kai wears** a heavyweight boxy tee, nylon court shorts over a compression layer, foam runners, a mirror shield and a curb chain.
+- **Nova wears** a mock-neck rib top, parachute pants, foam runners and silver hoops.
+- **Film** cuts between long-lens shots by itself. Touch the picture and the camera is yours.
+- **Pause** and the frame develops into a photograph: soft shadows, depth of field and clean edges. The pictures on this page were made that way.
 
 ```bash
 npm run dev              # then open http://localhost:5173/humans.html
@@ -23,9 +34,9 @@ It does not match GTA 6, and nothing that ships to a phone browser today will. D
 | Skin | Photographic colour, curvature-based scattering, light through the ears, pores, flush, sweat that builds over the set | Scanned faces, wrinkle maps that follow expression |
 | Hair | Real strands: 42,000 on Kai, 24,000 plus a simulated 9,000-strand ponytail on Nova | Strand shadows on the face, per-strand physics |
 | Eyes | Fibre iris, pupil, limbal ring, separate wet cornea | True refraction, tear line |
-| Clothing | Bonded seams, technical knit, luminous piping, folds baked from the pose | Live cloth simulation |
+| Clothing | Garments draped by a cloth solver over the pressing body, played back from six moments of the rep; jersey, ripstop, rib and foam, with stitching that stays sharp up close | Cloth simulated live, so it could react to anything unplanned |
 | Motion | Solved onto the machine's real grips, with breath, effort, fatigue, gaze and blinks | Motion capture of a real lifter |
-| Light | Image-based light, one shadowed key, three edge lights | Ray-traced global illumination |
+| Light | One large key and an overhead light, both shadowed, plus reflections of the coloured set. Paused frames average up to 96 exposures | Ray-traced global illumination while moving |
 
 The largest remaining gains, in order: **scanned faces**, **captured motion**, then **better lighting**.
 
@@ -54,22 +65,23 @@ The largest remaining gains, in order: **scanned faces**, **captured motion**, t
 
 | Tier | Triangles, one athlete and machine | |
 |---|---|---|
-| high | about 980,000 | every strand, bloom, 4x multisampling |
-| mobile | about 610,000 | 45% of the strands |
-| low | fewer still | 25% of the strands, no skin or knit micro-detail |
+| high | about 1,100,000 | every strand, 4x multisampling |
+| mobile | about 730,000 | 45% of the strands |
+| low | about 590,000 | 25% of the strands, no skin or knit micro-detail |
 
-Shadow passes add to these counts. Download: about 12 MB per athlete. A phone opens with one.
+Shadow passes add to these counts. Download: 17 to 19 MB per athlete, most of it the six cloth shapes. A phone opens with one.
 
 ### Files
 
 ```
 humans.html, src/humans/main.js     the page: cameras, controls, loop, host bridge
-src/humans/stage.js                 hall, floor, lights
+src/humans/stage.js                 cove, standing word, lights
+src/humans/picture.js               tone and grain; develops a paused frame into a photograph
 src/humans/human.js                 loads a person, assigns materials
 src/humans/materials.js, hair.js    skin, eyes, cloth, strand hair
 src/humans/pose.js, press.js        skeleton solver; the shoulder press exercise
 src/humans/performance.js           tempo, breath, effort, fatigue, gaze, face
-src/humans/looks.js                 names, skin response, kit colours
+src/humans/looks.js                 the four worlds, names, outfits, skin response
 src/humans/assets/                  the two athletes (GLB)
 tools/humans/                       the pipeline that makes them
 ios/AthletesView.swift              SwiftUI wrapper
@@ -84,9 +96,12 @@ humans-review.html                  development page: any pose, any close-up
 
 ```js
 gym3d.show( 'male' | 'female' | 'both' );  gym3d.view( 'full' | 'face' | 'grip' | 'back' );
-gym3d.kit( 'female', 1 );                  gym3d.play( false );  gym3d.speed( 0.4 );
-addEventListener( 'gym3d:rep', ( e ) => e.detail );   // { who, rep, set }; also ready, set, error
+gym3d.world( 'ultramarine' | 'chalk' | 'oxblood' | 'noir' );  gym3d.film( true );  gym3d.shades( false );
+gym3d.play( false );  gym3d.speed( 0.35 );
+addEventListener( 'gym3d:rep', ( e ) => e.detail );   // { who, rep, set }; also ready, set, world, error
 ```
+
+The page also reads `?show=`, `?view=`, `?world=` and `?tier=`. Without `?view=` it opens on the film.
 
 ## iOS
 
@@ -101,12 +116,13 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/humans/requirements.t
 PYTHON=.venv/bin/python tools/humans/build.sh <work dir> <unzipped MPFB add-on>
 ```
 
-Change a body, face or skin in `tools/humans/people.json`.
+Change a body, face or skin in `tools/humans/people.json`, and a garment's cut in `drape.py`. The cloth solver takes about three minutes; its result is kept in the work directory until the body, the poses or the cut change. The set's letters come from `letters.py`.
 
 ## Credits and licences
 
 - Base mesh, body targets, eyes, teeth, lashes, brows and the `young_african_*` skins: MakeHuman community, CC0.
 - Kai's face: `skin_male_african_middleage` by Mindfront, CC0. Nova's skin: `midtoned_female` by callharvey3d, CC0.
 - Nova's skin is [listed as CC0](https://static.makehumancommunity.org/assets/assetpacks/skins01.html) by the MakeHuman community, but the small material file beside it still has an old AGPL header, apparently copied from a template. That file is not used or shipped. If your lawyers want no ambiguity, change `skin` in `people.json` and rebuild.
+- Lettering and interface: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License (`src/humans/assets/archivo-LICENSE.txt`).
 - MPFB is GPL. It is used as a tool and none of its code is in this repository.
 - Kai and Nova are generated and are not based on real people.

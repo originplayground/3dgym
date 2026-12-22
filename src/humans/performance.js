@@ -107,9 +107,10 @@ export class Performance {
 		this.blinkT += dt; const b = this.blinkT, blink = b < 0.075 ? ss( b, 0, 0.075 ) : 1 - ss( b, 0.1, 0.26 );
 		const e = Math.max( 0, effort - 0.3 ) * 1.4, w = 0.75 + 0.5 * f;
 		for ( const s of 'LR' ) m( `blink${ s }`, Math.max( blink, Math.max( 0, this.lid ) * 0.6 ) );
-		m( 'squint', e * 0.55 * w ); m( 'browDown', e * 0.62 * w ); m( 'browInner', - e * 0.4 + 0.1 * calm ); m( 'browUp', - e * 0.4 );
-		m( 'sneer', e * 0.24 * w ); m( 'flare', Math.max( 0, breath ) * 0.5 + e * 0.2 ); m( 'stretch', e * 0.22 * w * ( 1 - exhale ) ); m( 'press', e * 0.30 * ( 1 - exhale ) );
-		m( 'purse', exhale * 0.42 * ( 1 - 0.6 * calm ) ); m( 'part', exhale * 0.34 ); m( 'open', exhale * 0.16 ); m( 'platysma', e * 0.5 * w ); m( 'smile', - e * 0.2 );
+		// composed: the work shows around the eyes and jaw, the mouth stays shut
+		m( 'squint', e * 0.42 * w ); m( 'browDown', e * 0.40 * w ); m( 'browInner', - e * 0.3 + 0.06 * calm ); m( 'browUp', - e * 0.3 );
+		m( 'sneer', e * 0.07 * w ); m( 'flare', Math.max( 0, breath ) * 0.4 + e * 0.2 ); m( 'press', e * 0.22 - exhale * 0.18 );
+		m( 'platysma', e * 0.32 * w );
 
 	}
 

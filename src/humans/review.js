@@ -13,7 +13,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled =
 const env = createEnvironment( renderer, q.get( 'env' ) ?? 'studio' ), scene = new THREE.Scene();
 scene.add( env.stage ); env.apply( scene, renderer ); env.fit( new THREE.Sphere( new THREE.Vector3( 0, 0.9, 0 ), 1.1 ) );
 const cam = new THREE.PerspectiveCamera( 24, innerWidth / innerHeight, 0.02, 50 );
-const human = await loadHuman( who, { look: Number( q.get( 'look' ) ?? 0 ), tier: q.get( 'tier' ) ?? 'high' } );
+const human = await loadHuman( who, { world: q.get( 'world' ) ?? undefined, tier: q.get( 'tier' ) ?? 'high' } );
 await human.hair?.ready;
 scene.add( human.root ); window.__h = human;
 if ( pose !== null ) {

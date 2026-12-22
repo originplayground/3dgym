@@ -18,7 +18,7 @@ def qmat(q):
 
 class Correctives:
     def __init__(self, path, P, N, T, W, names, J):
-        self.P, self.N, self.T = P, N, T; self.s = []
+        self.P, self.N, self.T = P, N, T; self.s = []; self.rt = []; self.names = names
         self.collar = J[names.index('neck01')][1] - .035
         if not os.path.exists(path): return
         A = adjacency(T, len(P)); d = json.load(open(path))
@@ -43,7 +43,7 @@ class Correctives:
             near = np.exp(-(np.linalg.norm(r, axis=1) / .11) ** 4) * arm
             flex += near * (np.exp(-((t - .18) / .20) ** 2) * np.clip(ru @ out, 0, 1) * 1.0 + np.exp(-((t - .52) / .22) ** 2) * np.clip(ru @ back, 0, 1) * .8)
         for smp in d['samples']:
-            Q = qmat(smp['q']); t = np.array(smp['p']) - np.einsum('nij,nj->ni', Q, J)
+            Q = qmat(smp['q']); t = np.array(smp['p']) - np.einsum('nij,nj->ni', Q, J); self.rt.append((Q, t))
             B = np.einsum('vk,vkij->vij', w, Q[j]); bt = np.einsum('vk,vki->vi', w, t[j])
             X = np.einsum('vij,vj->vi', B, P) + bt
             S = smooth(X); M = S + np.einsum('nij,nj->ni', frames(S), D)
@@ -63,7 +63,7 @@ class Correctives:
         v, T, out = p['verts'], p['T'], {}
         e = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); a, b = e.T
         L0 = np.linalg.norm(p['P'][a] - p['P'][b], axis=1); deg = np.maximum(np.bincount(np.r_[a, b], minlength=len(v)), 1)[:, None]
-        A = adjacency(T, len(v)); loose = dict(shorts=1.0, top=.8, leggings=.45, sleeve=.3).get(name, .3)
+        A = adjacency(T, len(v)); loose = dict(top=.8, base=.45, socks=.5).get(name, .3)
         rng = np.random.default_rng(3); seed = rng.normal(0, 1, len(v))
         for _ in range(9): seed = .4 * seed + .6 * (A @ seed)
         seed /= seed.std()

@@ -18,6 +18,10 @@ export const TIERS = {
 export async function loadHuman( who, { url = FILES[ who ], tier = 'high', look = 0, data, progress } = {} ) {
 
 	const loader = new GLTFLoader();
+	// a strict content security policy may forbid fetch( blob: ), which three's bitmap path needs; plain images still work
+	const probe = URL.createObjectURL( new Blob( [ '1' ] ) );
+	if ( ! await fetch( probe ).then( () => true, () => false ) ) loader.register( ( parser ) => { parser.textureLoader = new THREE.TextureLoader( parser.options.manager ); return { name: 'image-textures' }; } );
+	URL.revokeObjectURL( probe );
 	const gltf = data ? await loader.parseAsync( data, '' ) : await loader.loadAsync( url, progress );
 	return new Human( who, gltf, TIERS[ tier ], look );
 

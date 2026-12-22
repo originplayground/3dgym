@@ -1,5 +1,7 @@
 node_modules/
+__pycache__/
 dist/
+dist-humans/
 .vite/
 
 # stills, mechanism and render outputs written by tools/ (regenerate them locally)

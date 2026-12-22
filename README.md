@@ -33,6 +33,12 @@ Lever arms swing, carriages slide and weight stacks follow their cables. You can
 </tr>
 </table>
 
+## Athletes
+
+[![Kai and Nova on the shoulder press](docs/humans/both.jpg)](docs/HUMANS.md)
+
+Two real-time people, Kai and Nova, train on the shoulder press: `npm run dev`, then open `/humans.html`. [How they are made, the research behind them, and the iOS wrapper](docs/HUMANS.md).
+
 ## Colour presets
 
 Seven presets come with the catalogue. You can also set the material type and colour of the frame, pads, metal and other parts one by one. The change shows at once, with no rebuild. See [Finishes](#finishes).
@@ -352,6 +358,7 @@ npm run check:geometry      # watertight, winding, volume of the geometry kit
 npm run check:finish        # finish slots, types and live changes on every piece
 npm run check:mechanisms    # every control of every moving machine moves the right parts; arms, stacks and cables sweep clear
 npm run check:fit           # bars on rests, plates on sleeves, collars, racks
+npm run check:humans        # athletes: hands on the bar, feet still, no pops, over a set, a rest and the next set
 ```
 
 The checks start their own server and headless Chromium where they need one.
@@ -369,6 +376,7 @@ src/geometry/              tubes, plates, lathe parts, bolts, nuts, washers, wel
 src/assets/                registry (index.js) + one folder per piece (index.js, meta.json)
 src/assets/_shared/        kits shared by pieces: lever arms, weight stacks, cables, plate loading
 src/motion/, src/demo/     motion rigs, showreel timeline
+src/humans/, humans.html   the athletes (docs/HUMANS.md); tools/humans/ makes them, ios/ wraps them for SwiftUI
 tools/                     stills, motion, demo and finish-matrix renderers, the check scripts
 concepts/                  AI-generated look references (not pictures of real products), see concepts/README.md
 docs/images/, docs/thumbs/   the gallery stills and their thumbnails

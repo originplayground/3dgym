@@ -16,8 +16,8 @@ const run = ( c, a, soft ) => { const r = spawnSync( c, a, { stdio: [ 'ignore', 
 // one camera and one side of the room per lift: the working joints side-on enough to judge, the face still visible
 const SET = {
 	squat: { shot: { az: 0.13, el: 0.05, dist: 3.7, at: [ 0, 1.0, 0 ], cam: 0.0006 }, turn: 0 },
-	pulldown: { shot: { az: - 1.0, el: 0.05, dist: 3.9, at: [ 0, 1.22, - 0.05 ], cam: 0.0006 }, turn: 120 },
-	press: { shot: { az: 0.6, el: 0.05, dist: 3.4, at: [ 0.1, 1.06, 0.1 ], cam: 0.0006 }, turn: 200 },
+	pulldown: { shot: { az: - 1.0, el: 0.05, dist: 4.4, at: [ 0, 1.1, - 0.32 ], cam: 0.0006 }, turn: 120 },
+	press: { shot: { az: 0.6, el: 0.05, dist: 3.8, at: [ 0.1, 0.92, 0.1 ], cam: 0.0006 }, turn: 200 },
 }[ recipe.exercise ];
 if ( ! existsSync( join( work, 'take.json' ) ) ) console.log( run( 'node', [ join( here, 'dump.mjs' ), work, o.url, JSON.stringify( { recipe, fps: + o.fps } ), ...( o.chromium ? [ o.chromium ] : [] ) ] ).trim() );
 const n = JSON.parse( readFileSync( join( work, 'take.json' ), 'utf8' ) ).frames.length, left = () => { const have = new Set( readdirSync( work ).filter( ( f ) => /^\d+\.png$/.test( f ) ) ); return ( o.only ? o.only.split( ',' ).map( Number ) : [ ...Array( n ).keys() ] ).filter( ( i ) => ! have.has( `${ String( i ).padStart( 4, '0' ) }.png` ) ); };

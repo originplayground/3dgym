@@ -71,6 +71,30 @@ const jobs = {
 		await p.evaluate( () => window.__studio.think( 'body', 'BREAK narrower hips' ) ); t( await p.evaluate( () => window.__studio.S.recipe.shape.hips < 0 ), 'an unreadable answer falls back to the phrase reader' ); await p.evaluate( () => window.__studio.think( 'body', 'DENY bigger arms' ) ); t( await p.evaluate( () => window.__studio.S.recipe.shape.arms > 0 && window.__studio.agent.name === 'Phrase reader' ), 'declined permission falls back quietly' ); await p.close();
 
 	},
+	// what the film renderer is given: cables and plates move by their vertices, so each cable end must stay on its part and the plates must rise with their carriage
+	async film() {
+
+		const p = await b.newPage( { viewport: { width: 64, height: 64 } } ); await p.goto( `${ url }film-dump.html` ); await p.waitForFunction( 'window.dump', null, { timeout: 90000 } );
+		for ( const [ who, exercise ] of [ [ 'female', 'pulldown' ], [ 'male', 'press' ] ] ) {
+
+			const r = await p.evaluate( async ( recipe ) => {
+
+				const d = await window.dump( { recipe, fps: 15 } ), f32 = ( t ) => new Float32Array( Uint8Array.from( atob( t ), ( c ) => c.charCodeAt( 0 ) ).buffer ), F = d.frames;
+				const at = ( m, v ) => [ 0, 1, 2 ].map( ( k ) => m[ k ] * v[ 0 ] + m[ 4 + k ] * v[ 1 ] + m[ 8 + k ] * v[ 2 ] + m[ 12 + k ] );
+				const into = ( m, w ) => { const q = [ 0, 1, 2 ].map( ( k ) => w[ k ] - m[ 12 + k ] ), l = m[ 0 ] ** 2 + m[ 1 ] ** 2 + m[ 2 ] ** 2; return [ 0, 4, 8 ].map( ( c ) => ( m[ c ] * q[ 0 ] + m[ c + 1 ] * q[ 1 ] + m[ c + 2 ] * q[ 2 ] ) / l ); };
+				const spread = ( P ) => Math.max( ...P.map( ( v ) => Math.hypot( ...v.map( ( x, k ) => x - P[ 0 ][ k ] ) ) ) );
+				const j = d.bends.findIndex( ( i ) => d.mats[ i ][ 0 ] === 'cable' ), M = d.base[ d.bends[ j ] ], ends = [ 0, 1 ].map( ( e ) => F.flatMap( ( f, n ) => { if ( typeof f.b[ j ] !== 'string' ) return []; const a = f32( f.b[ j ] ), c = [ 0, 0, 0 ]; for ( let q = 0; q < 12; q ++ ) for ( let k = 0; k < 3; k ++ ) c[ k ] += a[ ( e ? a.length - 39 : 0 ) + q * 3 + k ] / 12; return [ [ n, at( M, c ) ] ]; } ) );
+				const slip = ends.map( ( E ) => { const still = spread( E.map( ( x ) => x[ 1 ] ) ); return { still, off: Math.min( still, ...d.moving.map( ( _, k ) => spread( E.map( ( [ n, w ] ) => into( F[ n ].m[ k ], w ) ) ) ) ) }; } );
+				const rise = d.bends.flatMap( ( _, k ) => k === j ? [] : [ F.map( ( f ) => f.b[ k ]?.[ 1 ] ?? 0 ) ] ), carriage = Math.min( ...rise.flatMap( ( y ) => d.moving.map( ( _, k ) => Math.max( ...F.map( ( f, n ) => Math.abs( f.m[ k ][ 13 ] - F[ 0 ].m[ k ][ 13 ] - y[ n ] + y[ 0 ] ) ) ) ) ) );
+				return { slip, lift: rise.map( ( y ) => Math.max( ...y ) - Math.min( ...y ) ), carriage, n: F.length };
+
+			}, { who, exercise } );
+			t( r.slip.every( ( e ) => e.off < 0.0015 ) && r.slip.some( ( e ) => e.still > 0.2 ), `${ exercise } film: both cable ends stay attached (${ r.slip.map( ( e ) => ( e.off * 1000 ).toFixed( 1 ) ).join( ', ' ) } mm)` );
+			t( r.lift.length === 4 && r.lift.every( ( y ) => y > 0.25 && Math.abs( y - r.lift[ 0 ] ) < 1e-3 ) && r.carriage < 0.0015, `${ exercise } film: the chosen plates rise with the carriage (${ ( r.lift[ 0 ] * 100 ).toFixed( 0 ) } cm)` );
+
+		}
+
+	},
 	async flow() {
 
 		const p = await open(), st = () => p.evaluate( () => window.__studio.S.status ), rec = () => p.evaluate( () => JSON.stringify( window.__studio.S.recipe ) ); await p.click( '#w-new' ); await p.waitForTimeout( 1400 );

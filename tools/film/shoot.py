@@ -2,7 +2,7 @@
     python shoot.py <person.glb> <take dir> <hdri> <out dir> '{"shot":"face","w":720,"h":900,"spp":48,"frames":[0,1]}'
 Coordinates stay Y-up exactly as in the app; the camera is simply aimed with that in mind.
 """
-import sys, os, json, time
+import sys, os, json, time, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import bpy
@@ -43,6 +43,21 @@ def place(i, e): parts[i].matrix_world = to(e) @ FIX
 for i, e in enumerate(take['base']):
     if i in parts: place(i, e)
 
+# cables and weight stacks: vertices rewritten per frame, as an offset [x, y, z] for the masked ones or as every vertex
+BEND = {}
+for i, k in zip(take['bends'], take['mask']):
+    me = parts[i].data; co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); BEND[i] = co.reshape(-1, 3), None if k is None else np.frombuffer(base64.b64decode(k), np.uint8).astype(bool)
+    if k is None:  # a cable turns as it wraps: normals follow the shape instead of the ones it was exported with
+        if 'custom_normal' in me.attributes: me.attributes.remove(me.attributes['custom_normal'])
+        me.shade_smooth()
+def bend(f):
+    up = lambda e: np.stack([e[:, 0], -e[:, 2], e[:, 1]], 1)
+    for i, e in zip(take['bends'], f['b']):
+        co, k = BEND[i]
+        if isinstance(e, str): new = up(np.frombuffer(base64.b64decode(e), np.float32).reshape(-1, 3)); assert new.shape == co.shape, f'part {i}: the importer changed the vertices'
+        else: new = co if e is None else co + k[:, None] * up(np.array([e], np.float32))
+        parts[i].data.vertices.foreach_set('co', new.astype(np.float32).ravel()); parts[i].data.update()
+
 # ---- person
 person = Person(GLB); person.edit(take['shape']); look = dress(look, take['recipe'])
 actor = Actor(person, who, look, None, vellus=a.get('vellus', 26000))
@@ -78,6 +93,7 @@ def shot(b, k):  # one frame through one camera
     f = take['frames'][k]; t0 = time.time(); P = actor.move(f); H = np.array(f0['p'][take['names'].index('head')])
     for i, e in zip(take['moving'], f['m']):
         if i in parts: place(i, e)
+    bend(f)
     tgt, dist, az, el, lens = SH[b.get('shot', 'full')]; tgt = np.array(b.get('at', tgt)); dist, az, el, lens = b.get('dist', dist), b.get('az', az), b.get('el', el), b.get('lens', lens); mv = b.get('cam', [0, 0]); n = k - a.get('frames', [0])[0]
     if 'drift' in b: q = 2 * np.pi * k / b['drift'][1]; az += b['drift'][0] * np.sin(q); el += .4 * b['drift'][0] * np.cos(q)  # a hand-held camera breathes, and comes back to where it began
     cam.lens = lens; cam.dof.aperture_fstop = b.get('fstop', 2.8); r.resolution_x, r.resolution_y = b['w'], b['h']; cam.sensor_fit = 'VERTICAL' if b['h'] > b['w'] else 'HORIZONTAL'

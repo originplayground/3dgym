@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+// Holds the studio to its promises, in a real browser.   node tools/studio/check-studio.mjs http://localhost:5173/ [chromium] [language|bodies|claude|flow]
+//   language  plain requests become the right changes, and named numbers are met on the tape
+//   bodies    every lift still passes its form checks after strong body edits, for both people; the one exception is a lifter who has used up
+//             the machine itself (seat on its lowest pin, handles at the end of their travel), which the studio reports to the user
+//   flow      brief to final result, undo and redo, save and reopen, with no page errors
+import { chromium } from 'playwright';
+const [ url, exe, only ] = process.argv.slice( 2 ); let bad = 0; const ok = ( c, m ) => { if ( ! c ) bad ++; if ( ! c || process.env.V ) console.log( c ? 'ok  ' : 'FAIL', m ); }; let n = 0; const t = ( c, m ) => { n ++; ok( c, m ); };
+const b = await chromium.launch( { executablePath: exe || undefined, args: [ '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist' ] } );
+const open = async () => { const p = await b.newPage( { viewport: { width: 1280, height: 820 } } ); p.on( 'pageerror', ( e ) => t( false, `page error: ${ e.message }` ) ); await p.goto( `${ url }studio.html` ); await p.waitForFunction( 'window.__studio', null, { timeout: 90000 } ); return p; };
+const idle = ( p ) => p.waitForFunction( () => window.__studio.idle() && ! Object.values( window.__studio.S.status ).includes( 'working' ), null, { timeout: 90000 } );
+const jobs = {
+	async language() {
+
+		const p = await open(), r = ( x, s ) => p.evaluate( ( [ x, s ] ) => window.__studio.read( x, s, window.__studio.S.recipe ), [ x, s ] );
+		const g = async ( x, s, f ) => { const o = await r( x, s ); t( o && f( o ), `“${ x }” on ${ s }: ${ JSON.stringify( o ) }` ); };
+		await g( '185 cm', 'body', ( o ) => o.measures.height?.to === 185 ); await g( 'about 1.9 m tall', 'body', ( o ) => o.measures.height?.to === 190 ); await g( 'waist 80 cm and bigger arms', 'body', ( o ) => o.measures.waist.to === 80 && o.shape.arms > 0 ); await g( '3 cm shorter', 'body', ( o ) => o.measures.height.by === - 3 );
+		await g( 'slightly broader shoulders', 'body', ( o ) => o.shape.shoulders > 0 && o.shape.shoulders < 0.25 ); await g( 'much leaner', 'body', ( o ) => o.shape.weight < - 0.5 ); await g( 'narrower hips', 'body', ( o ) => o.shape.hips < 0 ); await g( 'longer legs', 'body', ( o ) => o.shape.legLength > 0 ); await g( 'less muscular', 'body', ( o ) => o.shape.muscle < 0 );
+		await g( 'stronger jaw, narrower nose', 'head', ( o ) => o.shape.jaw > 0 && o.shape.noseWidth < 0 ); await g( 'eyes slightly closer together', 'head', ( o ) => o.shape.eyeSpacing < 0 ); await g( 'fuller lips', 'head', ( o ) => o.shape.upperLip > 0 && o.shape.lowerLip > 0 ); await g( 'darker skin', 'head', ( o ) => o.look.skin < 0 );
+		await g( 'auburn and shorter', 'hair', ( o ) => o.look.hair === '#6b2f1b' && o.look.length < 1 ); await g( 'navy tee, white shoes, black shorts', 'kit', ( o ) => o.look.top === '#1c2740' && o.look.shoe === '#ecebe6' && o.look.bottom === '#141517' );
+		await g( 'slower lowering', 'form', ( o ) => o.tempo.down > 2.4 ); await g( 'wider stance', 'form', ( o ) => o.form.stance > 1.05 ); await g( 'heavier', 'form', ( o ) => o.load === 120 ); t( await r( 'what is the capital of France', 'body' ) === null, 'an unrelated question changes nothing' );
+		const m = await p.evaluate( async () => { const s = window.__studio, o = {}; for ( const [ k, v ] of [ [ 'height', 187 ], [ 'waist', 86 ], [ 'arm', 36 ] ] ) { await s.change( { measures: { [ k ]: { to: v } } }, 'body' ); o[ k ] = [ v, s.viewer.a.measure()[ k ] ]; } return o; } );
+		for ( const [ k, [ v, got ] ] of Object.entries( m ) ) t( Math.abs( got - v ) < 0.6, `${ k } asked ${ v }, measured ${ got.toFixed( 1 ) } cm` ); await p.close();
+
+	},
+	async bodies() {
+
+		await Promise.all( [ 'male', 'female' ].map( async ( who ) => {
+
+			const p = await open(), out = await p.evaluate( async ( who ) => {
+
+				const s = window.__studio, r = []; const S = [ {}, { height: 1, legLength: 0.7 }, { height: - 1, armLength: - 0.7 }, { weight: 1, waist: 0.6, chest: 0.5, glutes: 0.6 }, { muscle: 1, shoulders: 0.8, arms: 0.8, thighs: 0.8 }, { armLength: 1, legLength: - 0.7, shoulders: - 0.6 } ];
+				for ( const exercise of [ 'squat', 'pulldown', 'press' ] ) for ( const shape of S ) { await s.viewer.apply( { who, exercise, shape } ); const a = s.viewer.audit(); r.push( [ exercise, JSON.stringify( shape ), a.form.filter( ( c ) => ! c.ok && ! ( a.end && /Arm at the top|Elbow at the top|Wrist over elbow/.test( c.name ) ) ).map( ( c ) => `${ c.name } ${ c.value }` ), Math.max( ...a.grip ), a.slack ] ); } return r;
+
+			}, who );
+			for ( const [ e, s, f, grip, slack ] of out ) { t( ! f.length, `${ who } ${ e } ${ s }: ${ f.join( '; ' ) || 'form' }` ); t( grip < 16, `${ who } ${ e } ${ s }: finger ${ grip.toFixed( 1 ) } mm from the bar` ); t( slack < 0.012, `${ who } ${ e } ${ s }: hands ${ ( slack * 1000 ).toFixed( 0 ) } mm short` ); } await p.close();
+
+		} ) );
+
+	},
+	async claude() { // a stand-in for the assistant: good answers are applied, bad ones are survived
+
+		const p = await b.newPage(); p.on( 'pageerror', ( e ) => t( false, `page error: ${ e.message }` ) );
+		await p.addInitScript( () => { window.claude = { use: async ( n ) => n !== 'sample' ? null : async ( input, o ) => { window.__asked = { input, o: { ...o, images: o.images?.length } }; if ( /BREAK/.test( input ) ) return { text: 'no json here' }; if ( /DENY/.test( input ) ) throw Object.assign( new Error( 'x' ), { code: 'not_granted' } ); return { text: 'Sure: {"note":"A <b>touch</b> wider.","changes":{"shape":{"shoulders":0.25,"evil":4},"measures":{"waist":{"to":82}},"look":{"top":"javascript:1"}}}' }; } }; } );
+		await p.goto( `${ url }studio.html` ); await p.waitForFunction( 'window.__studio', null, { timeout: 90000 } ); await p.evaluate( async () => { await window.__studio.approve( 'previews' ); } ); await idle( p );
+		await p.evaluate( () => window.__studio.think( 'body', 'a little wider please' ) ); const o = await p.evaluate( () => [ window.__studio.S.recipe, window.__studio.viewer.a.measure().waist, window.__studio.S.log.body.at( - 1 ), document.querySelector( '[data-id=body] .log b' ), window.__asked.o ] );
+		t( o[ 0 ].shape.shoulders === 0.25 && ! ( 'evil' in o[ 0 ].shape ) && o[ 0 ].look.top[ 0 ] === '#', 'only known settings are taken from the answer' ); t( Math.abs( o[ 1 ] - 82 ) < 0.6, 'a named number is met on the tape' ); t( o[ 2 ].by === 'Claude' && /Measured: /.test( o[ 2 ].text ) && ! o[ 3 ], 'the reply is plain text with measured results' );
+		await p.evaluate( () => window.__studio.think( 'body', 'BREAK narrower hips' ) ); t( await p.evaluate( () => window.__studio.S.recipe.shape.hips < 0 ), 'an unreadable answer falls back to the phrase reader' ); await p.evaluate( () => window.__studio.think( 'body', 'DENY bigger arms' ) ); t( await p.evaluate( () => window.__studio.S.recipe.shape.arms > 0 && window.__studio.agent.name === 'Phrase reader' ), 'declined permission falls back quietly' ); await p.close();
+
+	},
+	async flow() {
+
+		const p = await open(), st = () => p.evaluate( () => window.__studio.S.status ), rec = () => p.evaluate( () => JSON.stringify( window.__studio.S.recipe ) ); await p.click( '#w-new' ); await p.waitForTimeout( 1400 );
+		await p.fill( '#brief', '186 cm, navy tee' ); await p.click( '[data-do=start]' ); await p.waitForTimeout( 300 ); await idle( p ); t( ( await st() ).previews === 'review', 'the brief leads to ten views for review' ); t( await p.locator( '.thumb' ).count() === 10, 'ten views' );
+		await p.evaluate( () => window.__studio.approve( 'previews' ) ); await idle( p ); const s1 = await st(); t( [ 'body', 'head', 'hair', 'kit', 'form' ].every( ( k ) => s1[ k ] === 'review' ), 'five stages open together' ); t( s1.fitting === 'locked', 'fitting waits for all five' );
+		const r0 = await rec(); await p.evaluate( () => window.__studio.think( 'body', 'broader shoulders' ) ); const r1 = await rec(); t( r0 !== r1, 'a message changes the recipe' ); await p.click( '[data-do=undo]' ); await p.waitForTimeout( 300 ); await idle( p ); t( await rec() === r0, 'undo' ); await p.click( '[data-do=redo]' ); await p.waitForTimeout( 300 ); await idle( p ); t( await rec() === r1, 'redo' );
+		for ( const k of [ 'body', 'head', 'hair', 'kit', 'form' ] ) await p.evaluate( ( k ) => window.__studio.approve( k ), k ); await idle( p ); t( ( await st() ).fitting === 'review', 'fitting opens after five approvals' );
+		await p.evaluate( () => window.__studio.think( 'head', 'stronger jaw' ) ); const s2 = await st(); t( s2.head === 'review' && s2.fitting === 'locked' && s2.body === 'approved', 'an edit reopens only its own stage and the fitting' );
+		await p.evaluate( () => window.__studio.approve( 'head' ) ); await idle( p ); await p.evaluate( () => window.__studio.approve( 'fitting' ) ); t( ( await st() ).result === 'review', 'the result opens' );
+		const back = await p.evaluate( async () => { const s = window.__studio, f = JSON.parse( localStorage.getItem( 'gym3d-studio' ) ), a = JSON.stringify( s.S.recipe ); await s.load( f ); return [ a === JSON.stringify( s.S.recipe ), s.S.status.result ]; } ); t( back[ 0 ] && back[ 1 ] !== 'locked', 'saved project reopens where it was' );
+		const hostile = await p.evaluate( async () => { const s = window.__studio; await s.load( { who: 'x', exercise: 'zz', name: '<img src=x onerror=window.__pwn=1>', shape: { waist: 99, nope: 'a' }, look: { top: 'url(evil)', skin: 9 }, load: - 4 } ); return [ window.__pwn, s.S.recipe ]; } ); t( ! hostile[ 0 ] && hostile[ 1 ].who === 'male' && hostile[ 1 ].look.top[ 0 ] === '#' && hostile[ 1 ].look.skin === 1, 'a broken or hostile file is made safe' ); await p.close();
+
+	},
+};
+if ( process.env.SERIAL ) for ( const [ k, f ] of Object.entries( jobs ) ) { if ( only && ! only.split( ',' ).includes( k ) ) continue; try { await f(); } catch ( e ) { t( false, `${ k }: ${ e.message.split( '\n' )[ 0 ] }` ); } } else await Promise.all( Object.entries( jobs ).filter( ( [ k ] ) => ! only || only.split( ',' ).includes( k ) ).map( async ( [ k, f ] ) => { try { await f(); } catch ( e ) { t( false, `${ k }: ${ e.message.split( '\n' )[ 0 ] }` ); } } ) );
+console.log( `${ n - bad } of ${ n } studio checks pass` ); await b.close(); process.exit( bad ? 1 : 0 );

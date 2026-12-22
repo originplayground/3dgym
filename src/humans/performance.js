@@ -19,24 +19,25 @@ class Spring {
 export class Performance {
 
 	/** onRep( n, set ), onSet( set ), onPhase( name ) */
-	constructor( human, press, { reps = 10, rest = 9, offset = 0, seed = 1, on = {} } = {} ) {
+	constructor( human, press, { reps = 10, rest = 9, offset = 0, seed = 1, time = {}, on = {} } = {} ) {
 
-		Object.assign( this, { h: human, press, reps, rest, on } );
+		Object.assign( this, { h: human, press, reps, rest, on } ); this.time = { up: 1.15, hold: 0.32, down: 2.05, pause: 0.38, ...time }; // seconds
 		this.s = { effort: new Spring( 0, 7 ), breath: new Spring( 0, 4 ), drive: new Spring( 0, 5 ), hy: new Spring( 0, 3.2 ), hp: new Spring( 0, 3.2 ), ex: new Spring( 0, 6 ), gx: new Spring( 0, 30 ), gy: new Spring( 0, 30 ), sweat: new Spring( 0.12, 0.35 ), tired: new Spring( 0, 1.6 ), calm: new Spring( 0, 3 ) };
 		this.seed = seed; this.t = 0; this.clock = offset; this.rep = 0; this.set = 1; this.resting = 0; this.phase = 'pause'; this.nextBlink = 1.5; this.blinkT = 9; this.gazeT = 0; this.gaze = [ 0, 0 ]; this.eye = new THREE.Vector3( 0, 1.4, 5 ); this.p = 0; this.speed = 1;
 
 	}
 
-	tempo() { const f = ( this.rep / this.reps ) ** 2; return { up: 1.15 + 0.75 * f, hold: 0.32, down: 2.05 - 0.2 * f, pause: 0.38 + 0.35 * f, f }; }
+	tempo() { const f = ( this.rep / this.reps ) ** 2 * ( this.tires ?? 1 ), T = this.time; return { up: T.up + 0.75 * f, hold: T.hold, down: T.down - 0.2 * f, pause: T.pause + 0.35 * f, f }; }
 
 	/** Rep position from the clock inside the current rep. */
 	at( c ) {
 
-		const T = this.tempo();
-		if ( c < T.up ) { const x = c / T.up; return { name: 'press', p: jerk( Math.pow( x, 1 + 0.18 * T.f ) ), x }; }
-		c -= T.up; if ( c < T.hold ) return { name: 'hold', p: 1, x: c / T.hold };
-		c -= T.hold; if ( c < T.down ) { const x = c / T.down; return { name: 'lower', p: 1 - jerk( x ) * 0.86 - x * x * ( 3 - 2 * x ) * 0.14, x }; }
-		c -= T.down; return { name: 'pause', p: 0, x: c / T.pause, end: c >= T.pause };
+		const T = this.tempo(), top = this.press.startsTop, over = T.up + T.hold + T.down + T.pause; let done = false;
+		if ( top ) { done = c >= over; c = ( c + T.up + T.hold ) % over; } // lifts that begin standing: down first
+		if ( c < T.up ) { const x = c / T.up; return { name: 'press', p: jerk( Math.pow( x, 1 + 0.18 * T.f ) ), x, end: done }; }
+		c -= T.up; if ( c < T.hold ) return { name: 'hold', p: 1, x: c / T.hold, end: done };
+		c -= T.hold; if ( c < T.down ) { const x = c / T.down; return { name: 'lower', p: 1 - jerk( x ) * 0.86 - x * x * ( 3 - 2 * x ) * 0.14, x, end: done }; }
+		c -= T.down; return { name: 'pause', p: 0, x: c / T.pause, end: top ? done : c >= T.pause };
 
 	}
 
@@ -46,7 +47,7 @@ export class Performance {
 		let r;
 		if ( this.resting > 0 ) {
 
-			this.resting -= dt; r = { name: 'rest', p: 0, x: 0 };
+			this.resting -= dt; r = { name: 'rest', p: this.press.startsTop ? 1 : 0, x: 0 };
 			if ( this.resting <= 0 ) { this.rep = 0; this.set ++; this.clock = 0; this.on.set?.( this.set ); }
 
 		} else {
@@ -59,7 +60,7 @@ export class Performance {
 		if ( r.name !== this.phase ) { this.phase = r.name; this.on.phase?.( r.name ); }
 		const f = s.tired.to( this.tempo().f, dt ), up = r.name === 'press', down = r.name === 'lower', rest = r.name === 'rest', calm = s.calm.to( rest ? 1 : 0, dt );
 		// effort peaks just below eye level, where the lift is hardest, and grows with fatigue
-		const stick = Math.exp( - ( ( ( r.p - 0.36 ) / 0.3 ) ** 2 ) );
+		const stick = Math.exp( - ( ( ( r.p - ( this.press.stick ?? 0.36 ) ) / 0.3 ) ** 2 ) );
 		const want = up ? 0.45 + 0.4 * stick + 0.25 * f : r.name === 'hold' ? 0.5 + 0.2 * f : down ? 0.34 + 0.15 * f : rest ? 0.02 : 0.18;
 		const effort = s.effort.to( want, dt );
 		// breathe out on the press, in on the way down; pant between sets

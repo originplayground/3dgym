@@ -25,7 +25,7 @@ def limb(P, pts):
     return t, acc, np.arctan2(rad[:, 0], rad[:, 2])
 
 
-def outfit(who, P, N, T, W, names, jt):
+def outfit(who, P, N, T, W, names, jt, kit='campaign'):
     male = who == 'male'
     w = lambda *k: W[:, [i for i, n in enumerate(names) if n.split('.')[0].split('-')[0].rstrip('0123456789') in k]].sum(1)
     arm = w('upperarm', 'lowerarm', 'wrist', 'metacarpal', 'finger'); headw = w('head', 'jaw')
@@ -59,6 +59,7 @@ def outfit(who, P, N, T, W, names, jt):
     ll = [jt[k + '.L'] for k in ('upperleg01', 'lowerleg01', 'foot')]
     tl, Ll, al = limb(Q, ll)
     knee = jt['lowerleg01.L'][1]; ankle = jt['foot.L'][1]; hip = jt['upperleg01.L'][1]
+    if kit == 'studio': return studio(male, shell, pieces, P, Q, jt, ax, y, x, z, arm, headw, w, ta, aa, al, tl, knee, ankle, hip, sh)
     # ---- top: sleeveless, mock neck
     nA, nB = jt['neck01'], jt['neck03']; nd = unit(nB - nA + np.array([0, .0, -.004]))
     neck = ((nA + (nB - nA) * (.42 if male else .5)) - P) @ nd
@@ -93,3 +94,19 @@ def outfit(who, P, N, T, W, names, jt):
     if male: del pieces['top']; top = tee
     cover = -np.max(np.stack([top, leg, sk]), 0)
     return pieces, cover, leg
+
+
+def studio(male, shell, pieces, P, Q, jt, ax, y, x, z, arm, headw, w, ta, aa, al, tl, knee, ankle, hip, sh):
+    """Training kit cut close to the body, so every line of the movement can be read and it follows any exercise and any body."""
+    o = np.zeros_like(x); ss = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); wl = jt['spine05'][1] + (.030 if male else .048); band = np.where(arm > .3, -.05, wl + (0 if male else .010 * np.cos(np.arctan2(x, z)) * -1) - y)
+    nA, nB = jt['neck01'], jt['neck03']; nd = unit(nB - nA + np.array([0, .0, -.004])); neck = np.where(headw > .6, -.05, ((nA + (nB - nA) * (-.10 if male else .10)) - P) @ unit(nd + np.array([0, .0, .30 if male else .22])))
+    if male:  # fitted crew-neck tee
+        hem = np.where(arm > .3, .2, y - (wl - .058)); top = smin(np.minimum(neck, .165 - ta * np.where(arm > .02, 1, 0)), hem, .006); low = ss(jt['spine02'][1], wl, y); ease = .0035 * ss(.02, .15, ta * (arm > .3)) + .0075 * low
+        seam = np.where(arm > .1, (ta - .018), 1.) ; shell('crew', top, .0046, 34, o, seam, neck, np.stack([y, np.arctan2(x, z), np.zeros_like(x), o], 1), bulge=ease)
+        cut = knee + .175 + .012 * np.cos(al - 1.6); sho = np.minimum(band, y - cut); fl = np.clip((hip + .02 - y) / (hip - cut), 0, 1); shell('short', sho, .0052, 40, o, np.abs(al - 1.57) * .085, band, np.stack([tl, al, fl, o], 1), bulge=.0072 * fl ** 1.1); legs = sho
+    else:  # square-neck training tank, high-waisted tights
+        na = unit(np.array([.96, -.28, 0.])); plane = (sh - na * .036 - Q) @ na; pit = sh[1] - .090; hole = np.minimum(-smin(-plane, -(pit - y), .05), (.5 - arm) * .12); hem = np.where(arm > .3, .2, y - (wl - .012)); top = np.where(arm > .85, -.02, smin(smin(neck, hole, .012), hem, .006))
+        shell('tank', top, .0046, 40, o, ax - .078 - .25 * np.abs(y - (wl + .11)), neck, np.stack([y, np.arctan2(x, z), np.zeros_like(x), o], 1), taut=True)
+        legs = np.minimum(band, y - (ankle + .052)); shell('tights', legs, .0027, 44, o, (al - 1.45 + .9 * ss(hip, knee, y)) * .07, band, np.stack([tl, al, np.clip(1 - np.abs(y - knee) / .07, 0, 1), o], 1))
+    footw = w('foot', 'toe', 'lowerleg'); sk = np.where(footw > .4, ankle + (.105 if male else .070) - y, -.05); shell('socks', sk, .0019 if male else .0040, 10, o, sk - .03, o + .2, np.stack([y, np.arctan2(*(Q - jt['foot.L'])[:, [0, 2]].T), o, o], 1))
+    return pieces, -np.max(np.stack([top, legs, sk]), 0), legs

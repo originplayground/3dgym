@@ -201,7 +201,7 @@ let mark; function wordmark() {
 
 }
 
-const KIND = { tee: 0, shorts: 1, pants: 2, top: 3, base: 4, socks: 5, shoe: 6 }, TONE = { tee: 'a', shorts: 'b', pants: 'a', top: 'b', base: 'b', socks: 'c', shoe: 'c' };
+const KIND = { tee: 0, shorts: 1, pants: 2, top: 3, base: 4, socks: 5, shoe: 6, crew: 7, tank: 7, short: 7, tights: 7 }, TONE = { crew: 'a', tank: 'a', short: 'b', tights: 'b', tee: 'a', shorts: 'b', pants: 'a', top: 'b', base: 'b', socks: 'c', shoe: 'c' };
 
 /** Clothes. One tone each; what separates them is cloth: jersey, crisp nylon, rib, foam. Stitching, ribbing and prints are drawn from
  *  distances stored on the mesh, so they stay sharp at any zoom. at = { neck, ankle, hem } landmarks in the rest pose. */
@@ -230,7 +230,7 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 			.replace( 'void main() {', BUMP + 'void main() {' )
 			.replace( '#include <map_fragment>', /* glsl */`
 				float hem = vField.x; vec3 an = abs( normalize( vRestN ) ); float turned = 0.0;
-				#if KIND >= 3 && KIND <= 5
+				#if ( KIND >= 3 && KIND <= 5 ) || KIND == 7
 					if ( hem < 0.0 ) discard;
 				#endif
 				vec3 col = cA; gRough = 0.86; gG = vec2( 0.0 ); gRib = vec2( 0.0, 1.0 ); gRibU = 0.0; gShade = 1.0;
@@ -273,6 +273,12 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 					gRough = 0.62; knit = 0.5; gShade *= 1.0 - 0.35 * line( hem - 0.012, 0.0006 );
 				#elif KIND == 5
 					gRibU = vPanel.y * 22.0; gRib = ribs( gRibU ); knit = 0.25; gShade *= 1.0 - 0.4 * line( hem - 0.028, 0.0010 );
+				#elif KIND == 7
+					// training kit: fine interlock knit, flatlocked seams, a folded and twice-stitched hem, bonded waist and collar
+					turned = 0.0; gRough = 0.74; gUv *= 1.9; knit = 0.62; float ed = min( hem, max( vField.z, 0.0 ) + 0.0 ), seam = line( vField.y, 0.0009 ), dash = smoothstep( 0.18, 0.30, abs( fract( ( vRest.x + vRest.z ) * 360.0 ) - 0.5 ) * 2.0 );
+					vec2 gh = vec2( length( dFdx( vField.xz ) ), length( dFdy( vField.xz ) ) ), gr = vec2( length( dFdx( vRest ) ), length( dFdy( vRest ) ) ); float real = smoothstep( 0.45, 0.8, max( gh.x, gh.y ) / max( max( gr.x, gr.y ), 1e-6 ) ); // stitching only where the edge distance is a true distance
+					float st = real * line( hem - 0.0150, 0.0004 ) + real * line( hem - 0.0185, 0.0004 ) + line( abs( vField.y ) - 0.0032, 0.0004 ) * step( abs( vField.y ), 0.006 );
+					gShade *= 1.0 - 0.30 * seam - 0.28 * real * line( hem - 0.0215, 0.0008 ) - 0.22 * st * ( 1.0 - dash ); col = mix( col, cC, st * dash * 0.5 ); gRough = mix( gRough, 0.6, step( hem, 0.02 ) );
 				#else
 					// moulded foam: one colour, darker where it folds away from the light
 					gRough = 0.58; knit = 0.0; col = mix( cA * 0.62, cA, smoothstep( 0.35, 0.95, vAO ) );

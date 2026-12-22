@@ -10,6 +10,8 @@
 		"build": "vite build",
 		"preview": "vite preview --port 4173 --strictPort",
 		"build:humans": "vite build --config vite.humans.config.js",
+		"build:studio": "vite build --config vite.studio.config.js",
+		"check:studio": "node tools/studio/check-studio.mjs",
 		"check:humans": "node tools/humans/check-motion.mjs",
 		"stills": "node tools/render-stills.mjs",
 		"check:geometry": "node tools/check-geometry.mjs",

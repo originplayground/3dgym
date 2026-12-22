@@ -6,6 +6,7 @@ import { createHair } from './hair.js';
 import { Pose } from './pose.js';
 import { LOOKS, WORLDS } from './looks.js';
 
+const STUDIO = { male: new URL( './assets/male-studio.glb', import.meta.url ).href, female: new URL( './assets/female-studio.glb', import.meta.url ).href };
 const FILES = { male: new URL( './assets/male.glb', import.meta.url ).href, female: new URL( './assets/female.glb', import.meta.url ).href };
 
 export const TIERS = {
@@ -15,7 +16,7 @@ export const TIERS = {
 };
 
 /** @returns {Promise<Human>} group in metres, Y up, facing +Z, feet on y = 0 */
-export async function loadHuman( who, { url = FILES[ who ], tier = 'high', world = Object.keys( WORLDS )[ 0 ], data, progress } = {} ) {
+export async function loadHuman( who, { kit = 'campaign', url = ( kit === 'studio' ? STUDIO : FILES )[ who ], tier = 'high', world = Object.keys( WORLDS )[ 0 ], data, progress } = {} ) {
 
 	const loader = new GLTFLoader();
 	// a strict content security policy may forbid fetch( blob: ), which three's bitmap path needs; plain images still work
@@ -80,6 +81,26 @@ export class Human {
 	shades( on ) { this.meshes.shield.visible = on; }
 
 	setSkin( { sweat, flush } ) { for ( const n of [ 'head', 'body' ] ) { const u = this.meshes[ n ].material.userData.uniforms; if ( sweat !== undefined ) u.uSweat.value = sweat; if ( flush !== undefined ) u.uFlush.value = flush; } }
+
+	/** New proportions: move the bones to the edited rest pose. */
+	rebind() {
+
+		const R = this.pose.rest, sk = Object.values( this.meshes ).find( ( m ) => m.isSkinnedMesh ).skeleton;
+		this.bones.forEach( ( b, i ) => { const p = this.pose.parent[ i ]; if ( p >= 0 ) b.position.copy( R[ i ] ).sub( R[ p ] ); sk.boneInverses[ i ].makeTranslation( - R[ i ].x, - R[ i ].y, - R[ i ].z ); } );
+		for ( const m of Object.values( this.meshes ) ) if ( m.isSkinnedMesh && m.skeleton !== sk ) m.skeleton.boneInverses = sk.boneInverses;
+
+	}
+
+	/** Colours that are not geometry. */
+	paint( { skin, iris, hair, top, bottom, shoe, socks } ) {
+
+		const M = this.meshes, set = ( n, hex, k = 1.35 ) => { const u = M[ n ]?.material.userData.uniforms; if ( ! u || hex === undefined ) return; u.cA.value.set( hex ); u.cC.value.set( hex ).multiplyScalar( k ).addScalar( 0.04 ); M[ n ].material.sheenColor.copy( u.cC.value ); };
+		if ( skin !== undefined ) { const t = skin, c = t < 0 ? [ 1 + 0.60 * t, 1 + 0.68 * t, 1 + 0.74 * t ] : [ 1 + 0.62 * t, 1 + 0.78 * t, 1 + 0.95 * t ]; for ( const n of [ 'head', 'body' ] ) M[ n ].material.color.setRGB( ...c ); }
+		if ( iris !== undefined ) { const u = M.eyes.material.userData.uniforms; u.uIrisIn.value.set( iris ); u.uIrisOut.value.set( iris ).multiplyScalar( 0.4 ); }
+		if ( hair !== undefined ) { const c = new THREE.Color( hair ); for ( const m of this.hair?.mats ?? [] ) { m.userData.uniforms.cRoot.value.copy( c ).multiplyScalar( 0.45 ); m.userData.uniforms.cTip.value.copy( c ); } M.head.material.userData.uniforms.uHair.value.copy( c ).multiplyScalar( 0.4 ); }
+		for ( const n of [ 'crew', 'tank' ] ) set( n, top ); for ( const n of [ 'short', 'tights' ] ) set( n, bottom ); set( 'shoe', shoe, 1.2 ); set( 'socks', socks, 1.1 );
+
+	}
 
 	/** Push the solved pose to the skeleton and advance the hair. */
 	commit( t, dt ) {

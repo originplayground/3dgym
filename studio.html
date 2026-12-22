@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GYM3D Athlete Studio</title>
+<meta name="claude:search" content="A node-based wizard for making and editing lifelike gym athletes: brief, ten reference views, body, head, hair, clothing and movement stages reviewed one by one, form checks measured against exercise science, final fitting and path-traced films of the back squat, lat pulldown and shoulder press.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1613">
+<link rel="stylesheet" href="/src/studio/studio.css">
+</head>
+<body>
+<header id="bar">
+	<strong class="logo">GYM3D <span>Athlete Studio</span></strong>
+	<nav id="tools" aria-label="Project"></nav>
+</header>
+<nav id="crumbs" aria-label="Stages"></nav>
+<main id="host"><div id="world"><svg id="wires" aria-hidden="true"></svg></div></main>
+<div id="dock" role="group" aria-label="Zoom"></div>
+<div id="welcome"></div>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="/src/studio/main.js"></script>
+</body>
+</html>

@@ -1,10 +1,9 @@
 // Dev page: one frame of one person, any pose and camera. humans-review.html?who=male&view=face&p=0.5
 import * as THREE from 'three';
 import { createEnvironment } from '../core/environment.js';
-import { build } from '../assets/shoulder-press/index.js';
 import { loadHuman } from './human.js';
 import { LOOKS } from './looks.js';
-import { ShoulderPress } from './press.js';
+import { EXERCISES, make, assess } from './exercises.js';
 
 const q = new URLSearchParams( location.search ), who = q.get( 'who' ) ?? 'male', pose = q.get( 'p' );
 const renderer = new THREE.WebGLRenderer( { antialias: true, preserveDrawingBuffer: true } );
@@ -13,13 +12,13 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled =
 const env = createEnvironment( renderer, q.get( 'env' ) ?? 'studio' ), scene = new THREE.Scene();
 scene.add( env.stage ); env.apply( scene, renderer ); env.fit( new THREE.Sphere( new THREE.Vector3( 0, 0.9, 0 ), 1.1 ) );
 const cam = new THREE.PerspectiveCamera( 24, innerWidth / innerHeight, 0.02, 50 );
-const human = await loadHuman( who, { world: q.get( 'world' ) ?? undefined, tier: q.get( 'tier' ) ?? 'high' } );
+const human = await loadHuman( who, { world: q.get( 'world' ) ?? undefined, tier: q.get( 'tier' ) ?? 'high', kit: q.get( 'kit' ) ?? 'campaign' } );
 await human.hair?.ready;
 scene.add( human.root ); window.__h = human;
+if ( q.get( 'kit' ) === 'studio' ) { const { Editor } = await import( './editor.js' ), ed = window.__ed = await Editor.load( human ); await ed.exercise( q.get( 'ex' ) ?? 'press' ); const v = Object.fromEntries( ( q.get( 'edit' ) ?? '' ).split( ',' ).filter( Boolean ).map( ( x ) => x.split( ':' ) ).map( ( [ k, x ] ) => [ k, + x ] ) ), t = performance.now(); ed.set( v ); window.__edit = { ms: performance.now() - t, m: ed.measure() }; human.paint( { top: 0x23262b, bottom: 0x15171a, shoe: 0xd8d8d4, socks: 0xe6e4de } ); }
 if ( pose !== null ) {
 
-	const m = build( { finish: 'Stealth Black', selectedPlate: 8 } ); scene.add( m );
-	const sp = window.__sp = new ShoulderPress( human, m, { seat: who === 'male' ? 1 : 5 } );
+	const ex = q.get( 'ex' ) ?? 'campaign', sp = window.__sp = ex === 'campaign' ? await EXERCISES.press.campaign( human ) : await make( ex, human ); scene.add( sp.m ); if ( ex !== 'campaign' ) window.__form = assess( ex, sp ); if ( q.get( 'raw' ) ) sp.raw = true;
 	const r = sp.solve( { p: Number( pose ), effort: 0.5 } ); window.__r = { max: sp.max, slack: r.slack, grip: sp.gripReport( Number( pose ) ) };
 	human.commit( 0, 0 );
 

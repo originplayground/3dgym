@@ -17,6 +17,7 @@ MPFB, RAW, WORK, OUT = sys.argv[1:5]
 WHO = sys.argv[5:] or ['male', 'female']
 HERE = os.path.dirname(os.path.abspath(__file__))
 CFG = json.load(open(f'{HERE}/people.json'))
+KIT = os.environ.get('KIT', 'campaign')  # campaign: draped looks for the press film page; studio: fitted kit, all exercises, editable body
 
 KEEP = ['root', 'spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'neck01', 'neck02', 'neck03', 'head', 'jaw']
 for s in 'LR':
@@ -154,7 +155,7 @@ def build(who):
     ishead = np.array([np.mean(hw[isl == i]) for i in range(isl.max() + 1)])[isl] > .3
     fhead = ishead[src]
     # ---- sportswear
-    pieces, cover, pants = outfit(who, P, N, T, W, KEEP, jt)
+    pieces, cover, pants = outfit(who, P, N, T, W, KEEP, jt, KIT)
     rays = int(os.environ.get('RAYS', 40)); cache = f'{WORK}/{who}.ao{rays}.npz'; key = float(np.abs(P).sum())
     if os.path.exists(cache) and np.load(cache)['key'] == key: ao, thick = [np.load(cache)[k] for k in ('ao', 'th')]
     else: ao, thick = bake_ao(P, N, T, rays); np.savez(cache, ao=ao, th=thick, key=key)
@@ -166,8 +167,8 @@ def build(who):
     shut = .6 * shut + .4 * (A @ shut); ao = ao * (1 - .93 * shut); print(who, 'lip contact', int((shut > .5).sum()))
     curv = curvature(P, N, T)
     skinf = np.stack([np.clip(cover, -.05, .05), np.clip(curv, 0, 400), thick, ao], 1)
-    corr = Correctives(f'{WORK}/{who}.pose.json', P, N, T, W, KEEP, J)
-    loose = draped(who, P, N, T, W, J, jp, corr, S, FB)
+    studio = KIT == 'studio'; corr = Correctives('' if studio else f'{WORK}/{who}.pose.json', P, N, T, W, KEEP, J); used = {}
+    loose = {} if studio else draped(who, P, N, T, W, J, jp, corr, S, FB)
     g = Glb(); g.skeleton(KEEP, J, jp)
 
     hf, hv, huv = split_uv(Fs[fhead], uvc[fhead])
@@ -223,21 +224,22 @@ def build(who):
             for k, u in units.items():
                 dp = S @ u; mo[k] = (dp[sv], (normals(P + dp, T) - N)[sv])
         for k, (dp, dn) in corr.skin().items(): mo[k] = (dp[sv], dn[sv])
-        g.mesh(part, P[sv], N[sv], tris(f), uv, W[sv], dict(_FIELD=skinf[sv], **(dict(_SCALP=hairden[sv]) if part == 'head' else {})), mo, mats[part])
+        used[part] = sv; g.mesh(part, P[sv], N[sv], tris(f), uv, W[sv], dict(_FIELD=skinf[sv], **(dict(_SCALP=hairden[sv]) if part == 'head' else {})), mo, mats[part])
     # ---- garments
     for name, p in pieces.items():
-        v = p['verts']; mo = corr.cloth(name, p)
+        v = p['verts']; mo = {} if studio else corr.cloth(name, p); used[name] = v
         g.mesh(name, p['P'], p['N'], p['T'], p['uv'], W[v], dict(_FIELD=p['field'], _PANEL=p['panel'], _AO=ao[v]), mo, mats['cloth'], p.get('extras'))
-    pad = loose.pop('_pad'); kit = {}
+    pad = loose.pop('_pad', None); kit = {}
     for n in sorted(loose): kit[n] = dress(loose[n], corr, T, pad, .0062 if n == 'tee' else .0058, kit.get('shorts'))  # inner layers first
     # occlusion from the garments as worn, averaged over two points of the rep
-    for s in (1, 4):
+    for s in (1, 4) if kit else ():
         worn = [(corr.s[s][2], corr.s[s][3], T, False)] + [(*q['world'][s], q['T'], True) for q in kit.values()]
         for q, a in zip(kit.values(), occlusion(worn, max(12, rays // 3))[1:]): q['ao'] = q.get('ao', 0) + a / 2
     for n, q in kit.items(): g.mesh(n, q['P'], q['N'], q['T'], None, q['W'], dict(_FIELD=q['field'], _PANEL=np.c_[q['P'], np.zeros(len(q['P']))], _AO=q['ao']), q['morphs'], mats['cloth'])
     hard = lambda n: np.eye(len(KEEP))[np.full(n, idx['head'])]; HW = W[:, [idx['head'], idx['jaw']]].sum(1); z4 = lambda *c: np.stack([np.broadcast_to(np.asarray(q, float), len(c[0])) for q in c], 1)
     X, F, w, ao1, t1, NX = hardware.runner(P, T, W, KEEP, jt, SOLE); NX = np.r_[NX, NX * [-1, 1, 1]]; X, F, w, ao1, t1 = hardware.mirror(X, F, w, KEEP, ao1, t1)
     g.mesh('shoe', X, NX, F, None, w, dict(_FIELD=z4(t1, X[:, 1], 0, 0), _PANEL=z4(X[:, 0], X[:, 1], X[:, 2], 0), _AO=ao1), None, mats['cloth'])
+    shoes = X
     X, F, part, th = hardware.shield(P, HW, jt); g.mesh('shield', X, normals(X, F), F, None, hard(len(X)), dict(_FIELD=z4(part, th, X[:, 1] - jt['eye.L'][1], 0)), None, mats['cloth'])
     X, F = hardware.hoops(P, HW, jt); g.mesh('hoops', X, normals(X, F), F, None, hard(len(X)), None, None, mats['cloth'])
     if 'tee' in kit:  # the chain lies on the tee in every sample
@@ -255,7 +257,7 @@ def build(who):
         t = tris(f); n = normals(p, t); mo = {}
         if name == 'eyes':  # the outer shell is mapped to a flat disc in the sheet's corner: a separate clear cornea
             shell = (uvq[:, :, 0].mean(1) > .86) & (uvq[:, :, 1].mean(1) < .14)
-            fc, cv, cu = split_uv(f[shell], uvq[shell]); g.mesh('cornea', p[cv], n[cv], tris(fc), cu, w[cv], None, None, mats['eye'])
+            fc, cv, cu = split_uv(f[shell], uvq[shell]); used['cornea'] = (SS @ M)[cv]; g.mesh('cornea', p[cv], n[cv], tris(fc), cu, w[cv], None, None, mats['eye'])
             f, uvq = f[~shell], uvq[~shell]
         f2, sv, uv = split_uv(f, uvq)
         if name != 'eyes':
@@ -267,7 +269,13 @@ def build(who):
             e = {s: jt[f'eye.{s}'] for s in 'LR'}
             p_ = p[sv]; sd = p_[:, 0] > 0
             ex = dict(centre={'L': ((p_[sd].max(0) + p_[sd].min(0)) / 2).tolist(), 'R': ((p_[~sd].max(0) + p_[~sd].min(0)) / 2).tolist()}, radius=float(np.ptp(p_[sd][:, 1]) / 2))
+        used[name] = (SS @ M if sub else M)[sv]
         g.mesh(name, p[sv], n[sv], tris(f2), uv, w[sv], None, mo, mats[mat], ex)
+    if studio:
+        from studio import edits, pack
+        g.save(f'{OUT}/{who}-studio.glb'); edits(f'{OUT}/{who}-edit.bin', f'{WORK}/{who}.targets.npz', f'{HERE}/sliders.json', P0, FB, S, P, T, W, J, KEEP, names, used, shoes, g, jt)
+        for ex in ('press', 'pulldown', 'squat'): pack(f'{OUT}/{who}-{ex}.bin', Correctives(f'{WORK}/{who}.{ex}.pose.json', P, N, T, W, KEEP, J), used, pieces)
+        print(who, 'studio', {f: round(os.path.getsize(f'{OUT}/{who}-{f}') / 1e6, 1) for f in ('studio.glb', 'edit.bin', 'press.bin', 'pulldown.bin', 'squat.bin')}); return
     g.save(f'{OUT}/{who}.glb')
     print(who, 'verts', len(P), 'glb MB', round(os.path.getsize(f'{OUT}/{who}.glb') / 1e6, 2))
 

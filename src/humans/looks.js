@@ -9,7 +9,7 @@ export const WORLDS = {
 };
 
 export const LOOKS = {
-	cloth: [ 'tee', 'shorts', 'pants', 'top', 'base', 'socks', 'shoe' ], metal: [ 'shield', 'chain', 'hoops' ],
+	cloth: [ 'tee', 'shorts', 'pants', 'top', 'base', 'socks', 'shoe', 'crew', 'tank', 'short', 'tights' ], metal: [ 'shield', 'chain', 'hoops' ],
 	male: {
 		label: 'Kai', face: { squint: 0.22, browUp: 0.06, press: 0.48 }, // resting expression
 		wears: [ 'Heavyweight boxy tee', 'Nylon court short', 'Sculpted foam runner', 'Mirror shield, curb chain' ],

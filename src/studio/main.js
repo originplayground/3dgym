@@ -17,7 +17,7 @@ const clone = ( o ) => JSON.parse( JSON.stringify( o ) ), GROUP = { body: 'body'
 const fresh = ( r = {} ) => ( { recipe: complete( r ), brief: '', status: Object.fromEntries( NODES.map( ( n ) => [ n.id, n.id === 'ideation' ? 'ready' : 'locked' ] ) ), approved: null, log: Object.fromEntries( NODES.map( ( n ) => [ n.id, [] ] ) ) } );
 let S = fresh(), past = [], future = [], photos = [], refs = {}, base = null, paused = false, focus = null, live = null, cards = {}, viewer, agent, graph, ready = false, filming = true;
 const ui = { angle: { body: 0, head: 0, hair: 0, kit: 0, form: 0 }, tab: {}, orbit: {} }, small = matchMedia( '(max-width: 860px)' ).matches || /iPhone|iPad|Android/.test( navigator.userAgent );
-const mark = () => { past.push( clone( { recipe: S.recipe, status: S.status } ) ); if ( past.length > 80 ) past.shift(); future = []; tools(); };
+const mark = () => { past.push( snap() ); if ( past.length > 80 ) past.shift(); future = []; tools(); };
 const store = () => { try { localStorage.setItem( 'gym3d-studio', JSON.stringify( file() ) ); } catch { /* storage may be blocked; Export still works */ } }, file = () => ( { app: 'gym3d-studio', ...S.recipe, studio: { brief: S.brief, status: S.status, approved: S.approved } } );
 let tt; const toast = ( t ) => { const o = $( '#toast' ); o.textContent = t; o.classList.add( 'on' ); clearTimeout( tt ); tt = setTimeout( () => o.classList.remove( 'on' ), 2600 ); };
 const say = ( id, text, by = 'Agent' ) => { S.log[ id ].push( { by, text, at: Date.now() } ); log( id ); }, setStatus = ( id, s ) => { S.status[ id ] = s; paint(); };
@@ -78,11 +78,18 @@ async function previews() {
 	say( 'previews', `Ten matched views of ${ S.recipe.name }, same light and lens. Approve them as the reference the next five stages are judged against, or tell me what to change.` ); setStatus( 'previews', 'review' );
 
 }
+/** The reference views always show what was approved, whatever undo, redo or a reopened file did. */
+async function references() {
+
+	const want = S.approved, key = JSON.stringify( want ); if ( ! want || refs.key === key ) return;
+	await sync(); await viewer.apply( want ); base = viewer.a.measure(); refs = { key, ...viewer.stills( [ ...TEN.flatMap( ( t ) => t[ 1 ] ), 'form-front', 'form-left' ] ) }; await sync();
+
+}
 async function approve( id ) {
 
 	mark(); if ( id === 'previews' ) {
 
-		S.approved = clone( S.recipe ); setStatus( id, 'approved' ); await sync(); base = viewer.a.measure(); Object.assign( refs, viewer.stills( [ 'form-front', 'form-left' ] ) ); for ( const f of FIVE ) S.status[ f ] = 'working'; paint(); const m = base, X = EXERCISES[ S.recipe.exercise ], bad = viewer.a.report.list.filter( ( c ) => ! c.ok );
+		S.approved = clone( S.recipe ); setStatus( id, 'approved' ); await references(); for ( const f of FIVE ) S.status[ f ] = 'working'; paint(); const m = base, X = EXERCISES[ S.recipe.exercise ], bad = viewer.a.report.list.filter( ( c ) => ! c.ok );
 		say( 'body', `Fitted and measured: ${ m.height.toFixed( 1 ) } cm tall, chest ${ m.chest.toFixed( 0 ) }, waist ${ m.waist.toFixed( 0 ) }, hips ${ m.hips.toFixed( 0 ) } cm. Move a slider or tell me what to change.` ); say( 'head', 'First pass matches the approved face. Try “slightly stronger jaw” or “eyes a bit further apart”.' ); say( 'hair', 'Every strand is rooted to the scalp, so it follows any change you make to the head. Colour and length are yours.' ); say( 'kit', 'The kit is cut from the body itself and refits after every edit.' );
 		say( 'form', `${ X.label } solved on the machine for these proportions. ${ bad.length ? `${ viewer.a.report.list.length - bad.length } of ${ viewer.a.report.list.length } form checks pass.` : `All ${ viewer.a.report.list.length } form checks pass.` }` ); for ( const f of FIVE ) { S.status[ f ] = 'review'; dirty.add( f ); } paint(); graph.focus( 'body' );
 
@@ -195,11 +202,12 @@ const slug = () => `${ S.recipe.name }-${ S.recipe.exercise }`.toLowerCase().rep
 async function load( j, resume ) {
 
 	const st = j.studio; S = fresh( j ); S.brief = String( st?.brief ?? '' ).slice( 0, 2000 ); refs = {}; past = []; future = []; await sync(); const done = st?.approved && st.status; all(); if ( ! done ) { graph.focus( 'ideation' ); return; }
-	S.approved = complete( st.approved ); await viewer.apply( S.approved ); base = viewer.a.measure(); refs = viewer.stills( [ ...TEN.flatMap( ( t ) => t[ 1 ] ) ] ); Object.assign( refs, viewer.stills( [ 'form-front', 'form-left' ] ) ); await sync();
+	S.approved = complete( st.approved ); await references();
 	for ( const n of NODES ) if ( STATUS[ st.status[ n.id ] ] ) S.status[ n.id ] = st.status[ n.id ] === 'working' ? 'review' : st.status[ n.id ]; if ( S.status.fitting !== 'locked' ) { const f = S.status.fitting, r = S.status.result; await fitting(); S.status.fitting = f; S.status.result = r; } all(); graph.focus( NODES.find( ( n ) => S.status[ n.id ] === 'review' )?.id ?? 'result' ); if ( resume ) toast( 'Project opened' );
 
 }
-async function step( a, b ) { if ( ! a.length ) return; b.push( clone( { recipe: S.recipe, status: S.status } ) ); const s = a.pop(); S.recipe = s.recipe; S.status = s.status; for ( const k in S.status ) if ( S.status[ k ] === 'working' ) S.status[ k ] = 'review'; await sync(); all(); store(); }
+const snap = () => clone( { recipe: S.recipe, status: S.status, approved: S.approved ?? null } );
+async function step( a, b ) { if ( ! a.length ) return; b.push( snap() ); const s = a.pop(); S.recipe = s.recipe; S.status = s.status; S.approved = s.approved; for ( const k in S.status ) if ( S.status[ k ] === 'working' ) S.status[ k ] = 'review'; await sync(); await references(); all(); store(); }
 const DO = {
 	start, reset: ( id ) => resetStage( id ), approve: ( id ) => approve( id ), undo: () => step( past, future ), redo: () => step( future, past ),
 	reject( id ) { if ( id === 'fitting' ) return graph.focus( 'form' ); if ( id === 'result' ) return graph.focus( 'body' ); if ( S.status[ id ] === 'approved' ) { mark(); S.status[ id ] = 'review'; touched( id ); } if ( FIVE.includes( id ) ) { ui.tab[ id ] = 'chat'; render( id ); } say( id, 'What should be different? Say it here, or use the sliders under Adjust.' ); const t = cards[ id ].querySelector( '.ask textarea' ); t?.focus( { preventScroll: true } ); },

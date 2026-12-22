@@ -29,15 +29,41 @@ export class LatPulldown extends Exercise {
 		const ray = new THREE.Raycaster(), pads = []; m.traverse( ( o ) => { if ( o.isMesh && /seat|pad/i.test( o.name ) && ! /thigh|roller/i.test( o.name ) ) pads.push( o ); } );
 		ray.set( V( 0, 0.75, - DIM.seat.z ), V( 0, - 1, 0 ) ); this.seatY = ray.intersectObjects( pads, false )[ 0 ]?.point.y ?? 0.5;
 		// sit so that the bar comes down to the upper chest: hips where the chest just meets the bar's path
-		this.hipZ = - DIM.seat.z - 0.03; this.u0 = 0; this.u1 = 1;
-		for ( let k = 0; k < 3; k ++ ) {
+		this.hipZ = - DIM.seat.z - 0.03; this.u0 = 0; this.u1 = 1; this.gap = 0.030; this.face = this.profile();
+		for ( let k = 0; k < 5; k ++ ) {
 
 			// lowest: bar level with the top of the breastbone; highest: arms long, shoulders carried up by the bar
 			let lo = 0, hi = 1; for ( let n = 0; n < 14; n ++ ) { const u = ( lo + hi ) / 2; this.u1 = u; this.solve( { p: 1 } ); const c = this.chest(); if ( this.barAt( u ).y > c.y ) lo = u; else hi = u; }
-			this.u1 = lo; this.solve( { p: 1 } ); this.hipZ += this.barAt( lo ).z - 0.030 - this.chest().z; this.hipZ = Math.min( Math.max( this.hipZ, - DIM.seat.z - 0.09 ), - DIM.seat.z + 0.10 );
+			this.u1 = lo; this.solve( { p: 1 } ); this.hipZ += this.barAt( lo ).z - this.gap - this.chest().z; this.hipZ = Math.min( Math.max( this.hipZ, - DIM.seat.z - 0.09 ), - DIM.seat.z + 0.10 );
 			lo = 0; hi = 0.6; for ( let n = 0; n < 12; n ++ ) { const u = ( lo + hi ) / 2; this.u0 = u; if ( this.reach() > 0.0002 ) lo = u; else hi = u; } this.u0 = hi;
+			// sit a little further back if the bar or its hook would come within 12 mm of the face
+			if ( k < 4 ) this.gap = Math.min( Math.max( this.gap + 0.013 - this.clearance(), 0.030 ), 0.058 );
 
 		}
+		this.clear = this.clearance();
+
+	}
+
+	/** The face from the side, as edited: the foremost point of every centimetre, from the head joint. */
+	profile() {
+
+		const a = this.h.meshes.head.geometry.attributes.position, o = this.h.pose.r( 'head' ), best = new Map();
+		for ( let i = 0; i < a.count; i ++ ) { const x = a.getX( i ) - o.x, y = a.getY( i ) - o.y, z = a.getZ( i ) - o.z, k = Math.round( y * 100 ); if ( Math.abs( x ) < 0.06 && z > 0 && z > ( best.get( k )?.z ?? 0 ) ) best.set( k, V( x, y, z ) ); }
+		return [ ...best.values() ];
+
+	}
+
+	/** Least distance in metres between the face and the bar or its hook over the rep; negative is contact. */
+	clearance() {
+
+		let c = 1; const P = this.h.pose, hang = DIM.bar.hang, R = DIM.bar.r, v = V(), M = new THREE.Matrix4();
+		for ( let p = 0; p <= 1.001; p += 0.04 ) for ( const breath of [ 0, 1 ] ) {
+
+			this.solve( { p, breath } ); this.barAt( lerp( this.u0, this.u1, p ) ); M.copy( this.group.matrixWorld ).invert(); const s = Math.sign( this.group.matrixWorld.elements[ 10 ] ), at = P.at( 'head' ), q = P.rot( 'head' );
+			for ( const f of this.face ) { v.copy( f ).applyQuaternion( q ).add( at ).applyMatrix4( M ); if ( v.y > - hang - R && v.y < 0.03 ) c = Math.min( c, - s * v.z - R ); }
+
+		}
+		return c;
 
 	}
 
@@ -55,8 +81,8 @@ export class LatPulldown extends Exercise {
 		P.begin( root, rq );
 		P.world( 'spine05', eul( - lean + 2, 0, sway * 0.3 ) ); P.world( 'spine04', eul( - lean, 0, sway * 0.2 ) ); P.world( 'spine03', eul( - lean - ex * 0.4, 0, 0 ) );
 		P.world( 'spine02', eul( - lean - ex * 0.7 - breath * 0.6, 0, - sway * 0.2 ) ); P.world( 'spine01', eul( - lean + 2 - ex * 0.5 - breath, 0, - sway * 0.3 ) ); P.fk();
-		const hx = - 5 + look[ 1 ] - drive * 1.5, hy = look[ 0 ]; // eyes level, just over the bar
-		P.world( 'neck01', eul( - lean * 0.6 + 5, hy * 0.2, 0 ) ); P.world( 'neck02', eul( - lean * 0.4 + 4, hy * 0.45, 0 ) ); P.world( 'neck03', eul( hx + 3, hy * 0.75, sway * 0.3 ) ); P.world( 'head', eul( hx, hy, sway * 0.5 ) ); P.fk( 'neck01' );
+		const hx = - lean * 0.45 - 2 + look[ 1 ] * 0.7 - drive * 1.5, hy = look[ 0 ]; // the neck stays in line with the trunk, so the bar passes in front of the face; eyes just over the bar
+		P.world( 'neck01', eul( - lean * 0.95, hy * 0.2, 0 ) ); P.world( 'neck02', eul( - lean * 0.85, hy * 0.45, 0 ) ); P.world( 'neck03', eul( hx - lean * 0.2, hy * 0.75, sway * 0.3 ) ); P.world( 'head', eul( hx, hy, sway * 0.5 ) ); P.fk( 'neck01' );
 		const top = P.rot( 'spine01' ), up = lerp( 27, 3, set * 0.55 + p * 0.45 ) + breath * 0.8, back = lerp( 2, 15, set * 0.4 + p * 0.6 ); let slack = 0; const hands = [];
 		[ 'L', 'R' ].forEach( ( s, i ) => {
 

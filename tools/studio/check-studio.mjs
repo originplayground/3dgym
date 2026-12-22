@@ -74,6 +74,13 @@ const jobs = {
 	// what the film renderer is given: cables and plates move by their vertices, so each cable end must stay on its part and the plates must rise with their carriage
 	async film() {
 
+		const q = await b.newPage( { viewport: { width: 64, height: 64 } } ); await q.goto( `${ url }film-dump.html` ); await q.waitForFunction( 'window.dump', null, { timeout: 90000 } );
+		for ( const who of [ 'female', 'male' ] ) {
+
+			const c = await q.evaluate( async ( who ) => { const { Athlete } = await import( '/src/humans/athlete.js' ), A = await Athlete.load( who, { tier: 'low' } ), o = []; for ( const form of [ {}, { lean: 10 } ] ) { await A.apply( { who, exercise: 'pulldown', form } ); o.push( A.perf.press.clearance() ); } return o; }, who );
+			t( c[ 0 ] > 0.01, `pulldown, ${ who }: the bar passes ${ ( c[ 0 ] * 1000 ).toFixed( 0 ) } mm in front of the face` ); t( c[ 1 ] < 0, `pulldown, ${ who }: sitting too upright is caught` );
+
+		}
 		const p = await b.newPage( { viewport: { width: 64, height: 64 } } ); await p.goto( `${ url }film-dump.html` ); await p.waitForFunction( 'window.dump', null, { timeout: 90000 } );
 		for ( const [ who, exercise ] of [ [ 'female', 'pulldown' ], [ 'male', 'press' ] ] ) {
 

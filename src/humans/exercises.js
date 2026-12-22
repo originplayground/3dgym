@@ -42,6 +42,7 @@ export const EXERCISES = {
 			[ 'Grip width', `${ ( e.width ).toFixed( 2 ) } × shoulders`, '1 to 1.5 × shoulder width', near( e.width, 0.98, 1.52 ) ],
 			[ 'Trunk lean', `${ ( - b.trunk ).toFixed( 0 ) }° back`, '10 to 20°, steady', near( - b.trunk, 8, 20 ) && Math.abs( a.trunk - b.trunk ) < 10 ],
 			[ 'Bar at the bottom', `${ ( e.barGap * 100 ).toFixed( 0 ) } cm from upper chest`, 'to the upper chest', Math.abs( e.barGap ) < 0.06 ],
+			[ 'Bar past the face', e.clear > 0 ? `${ ( e.clear * 100 ).toFixed( 1 ) } cm clear` : 'touches the face', e.clear > 0.005 ? 'clears it' : 'clears it. Lean back a little more', e.clear > 0.005 ],
 			[ 'Arm at the top', `${ a.elbow.toFixed( 0 ) }° bend`, a.elbow < 20 ? 'under 20°' : 'under 20°. The seat is on its lowest pin: widen the grip or use a machine with a longer cable', a.elbow < 20 ],
 			[ 'Shoulder blade', `${ Math.abs( a.scapula - b.scapula ).toFixed( 0 ) }° of travel`, 'moves before the arm', Math.abs( a.scapula - b.scapula ) > 8 ],
 			[ 'Wrist over elbow', `${ b.forearmFront.toFixed( 0 ) }° off, from the front`, 'within 20°', b.forearmFront < 20 ],

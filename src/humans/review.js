@@ -18,8 +18,8 @@ scene.add( human.root ); window.__h = human;
 if ( q.get( 'kit' ) === 'studio' ) { const { Editor } = await import( './editor.js' ), ed = window.__ed = await Editor.load( human ); await ed.exercise( q.get( 'ex' ) ?? 'press' ); const v = Object.fromEntries( ( q.get( 'edit' ) ?? '' ).split( ',' ).filter( Boolean ).map( ( x ) => x.split( ':' ) ).map( ( [ k, x ] ) => [ k, + x ] ) ), t = performance.now(); ed.set( v ); window.__edit = { ms: performance.now() - t, m: ed.measure() }; human.paint( { top: 0x23262b, bottom: 0x15171a, shoe: 0xd8d8d4, socks: 0xe6e4de } ); }
 if ( pose !== null ) {
 
-	const ex = q.get( 'ex' ) ?? 'campaign', sp = window.__sp = ex === 'campaign' ? await EXERCISES.press.campaign( human ) : await make( ex, human ); scene.add( sp.m ); if ( ex !== 'campaign' ) window.__form = assess( ex, sp ); if ( q.get( 'raw' ) ) sp.raw = true;
-	const r = sp.solve( { p: Number( pose ), effort: 0.5 } ); window.__r = { max: sp.max, slack: r.slack, grip: sp.gripReport( Number( pose ) ) };
+	const ex = q.get( 'ex' ) ?? 'campaign', sp = window.__sp = ex === 'campaign' ? await EXERCISES.press.campaign( human ) : await make( ex, human ); scene.add( sp.m ); if ( q.get( 'thumb' ) ) { sp.thumb = q.get( 'thumb' ); window.__ms = performance.now(); sp.wrap(); window.__ms = performance.now() - window.__ms; } if ( ex !== 'campaign' ) window.__form = assess( ex, sp ); if ( q.get( 'raw' ) ) sp.raw = true;
+	const r = sp.solve( { p: Number( pose ), effort: 0.5 } ); window.__r = { max: sp.max, slack: r.slack, grip: sp.grip, ms: window.__ms };
 	human.commit( 0, 0 );
 
 } else human.commit( 0, 0 );
@@ -33,5 +33,6 @@ let [ tgt, dist, az, el ] = views[ q.get( 'view' ) ?? 'full' ];
 if ( q.get( 'az' ) ) az = Number( q.get( 'az' ) );
 cam.position.set( Math.sin( az ) * Math.cos( el ), Math.sin( el ), Math.cos( az ) * Math.cos( el ) ).multiplyScalar( dist ).add( tgt ); cam.lookAt( tgt );
 renderer.render( scene, cam ); renderer.render( scene, cam );
+window.__shoot = ( t, d, a, e ) => { tgt = t; cam.position.set( Math.sin( a ) * Math.cos( e ), Math.sin( e ), Math.cos( a ) * Math.cos( e ) ).multiplyScalar( d ).add( tgt ); cam.lookAt( tgt ); renderer.render( scene, cam ); };
 window.__info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
 window.__ready = true;

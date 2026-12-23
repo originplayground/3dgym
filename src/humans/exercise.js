@@ -1,6 +1,7 @@
 // What every exercise shares: hands that close on a real bar, legs planted on a real floor, correctives, and form measurement.
 import * as THREE from 'three';
-import { axisQ, eul, between } from './pose.js';
+import { eul, between } from './pose.js';
+import { closeHand, fingerSizes, mirrorQ } from './grip.js';
 
 const V = ( x = 0, y = 0, z = 0 ) => new THREE.Vector3( x, y, z ), rad = Math.PI / 180;
 const clamp = THREE.MathUtils.clamp;
@@ -9,11 +10,12 @@ export class Exercise {
 
 	constructor( human, machine, { barR = 0.019, palm = 0.86 } = {} ) { this.h = human; this.m = machine; this.barR = barR; this.palm = palm; } // palm: where the bar crosses it, wrist to knuckles
 
-	/** Curl the fingers of one hand to the contact angles wrap() found, a touch tighter with effort. */
-	fingers( s, i, effort = 0 ) {
+	/** Put the closed hand wrap() found on one side, a touch tighter with effort. */
+	fingers( s, i ) {
 
-		const P = this.h.pose;
-		for ( const [ k, ax, ang ] of this.curl[ i ] ) ang.forEach( ( deg, j ) => { const n = `finger${ k }-${ j + 1 }.${ s }`; P.local( n, ( j || k > 1 ) ? axisQ( ax.x, ax.y, ax.z, deg * ( 1 + effort * 0.012 ) ) : ang.base ); P.fk( n ); } );
+		const P = this.h.pose, G = this.grips[ i ] ?? this.grips[ 0 ];
+		for ( const k in G.meta ) { const n = `metacarpal${ k }.${ s }`; P.local( n, G.meta[ k ][ i ] ); P.fk( n ); }
+		for ( let k = 1; k <= 5; k ++ ) G.fingers[ k ].forEach( ( q, j ) => { const n = `finger${ k }-${ j + 1 }.${ s }`; P.local( n, q[ i ] ); P.fk( n ); } );
 
 	}
 
@@ -65,42 +67,11 @@ export class Exercise {
 
 	}
 
-	/** Close each finger joint by joint until it touches the bar, for this hand on this bar. */
-	wrap() {
+	/** Close both hands on this bar. thumb: around, hook or same (see grip.js). */
+	wrap( { thumb = this.thumb ?? 'around', barR = this.barR, palm = this.palm } = {} ) {
 
-		const P = this.h.pose, FLESH = [ 0, 0.0105, 0.0092, 0.0082 ].map( ( x ) => x * this.h.body.height / 1.8 );
-		this.curl = [ 'L', 'R' ].map( ( s, i ) => {
-
-			const H = this.hand[ i ], r = ( n ) => P.r( `${ n }.${ s }` ), w = r( 'wrist' );
-			// the bar in the hand's rest frame
-			const bar = w.clone().addScaledVector( H.d, H.len * this.palm ).addScaledVector( H.n, this.barR + H.len * 0.115 );
-			const dist = ( p ) => { const d = p.clone().sub( bar ); return d.addScaledVector( H.a, - d.dot( H.a ) ).length() - this.barR; };
-			return [ 1, 2, 3, 4, 5 ].map( ( k ) => {
-
-				const j = [ 1, 2, 3 ].map( ( n ) => r( `finger${ k }-${ n }` ) ), tip = j[ 2 ].clone().addScaledVector( j[ 2 ].clone().sub( j[ 1 ] ), 0.85 ), pts = [ ...j, tip ];
-				const ang = [ 0, 0, 0 ]; let q = new THREE.Quaternion(), at = j[ 0 ].clone(), ax = H.k, from = 0;
-				if ( k === 1 ) { // thumb: swing under the bar first, then close toward the little finger
-
-					const T0 = j[ 1 ].clone().sub( j[ 0 ] ).normalize(), goal = H.n.clone().multiplyScalar( 0.86 ).addScaledVector( H.d, 0.10 ).addScaledVector( H.a, 0.10 ).normalize();
-					ang.base = new THREE.Quaternion().setFromUnitVectors( T0, goal ); q = ang.base.clone(); ax = T0.clone().cross( H.a.clone().multiplyScalar( 0.8 ).addScaledVector( H.d, 0.6 ).normalize() ).normalize();
-					at.add( j[ 1 ].clone().sub( j[ 0 ] ).applyQuaternion( q ) ); from = 1;
-
-				}
-
-				const cap = k === 1 ? [ 0, 80, 85 ] : [ 92, 112, 80 ];
-				for ( let n = from; n < 3; n ++ ) {
-
-					const seg = pts[ n + 1 ].clone().sub( pts[ n ] ); let best = 0;
-					for ( let a = 0; a <= cap[ n ]; a += 1 ) { if ( dist( at.clone().add( seg.clone().applyQuaternion( q.clone().multiply( axisQ( ax.x, ax.y, ax.z, a ) ) ) ) ) < FLESH[ n + 1 ] ) break; best = a; }
-					ang[ n ] = best; q.multiply( axisQ( ax.x, ax.y, ax.z, best ) ); at.add( seg.applyQuaternion( q ) );
-
-				}
-
-				return [ k, ax, ang ];
-
-			} );
-
-		} );
+		this.thumb = thumb; const P = this.h.pose, H = { ...this.hand[ 0 ] }, G = closeHand( P, H, fingerSizes( this.h ), { barR, palm, thumb } ), both = ( q ) => [ q, mirrorQ( q ) ];
+		this.grips = [ { ...G, meta: Object.fromEntries( Object.entries( G.meta ).map( ( [ k, q ] ) => [ k, both( q ) ] ) ), fingers: Object.fromEntries( Object.entries( G.fingers ).map( ( [ k, l ] ) => [ k, l.map( both ) ] ) ) } ]; return this.grip = G.report;
 
 	}
 

@@ -13,7 +13,7 @@ const body = ( az ) => ( a ) => ( { stand: true, at: V( 0, a.H * 0.5, 0 ), dist:
 export const second = ( ex ) => Math.abs( EXERCISES[ ex ].view?.az ?? 0 ) > 0.85 && EXERCISES[ ex ].move ? 'Front' : 'Side';
 const lift = ( side ) => ( a ) => {
 
-	const e = a.recipe.exercise, X = EXERCISES[ e ]; if ( X.move ) { const f = a.fr, v = X.view, front = second( e ) === 'Front', q = side ? front ? { az: X.front?.az ?? 0, el: X.front?.el ?? 0.06 } : { az: v.az < 0 ? - 1.5 : 1.5, el: 0.05 } : v; return { at: f.at.clone(), dist: Math.max( f.h * 1.18, f.w * 1.36, 1.5 ) / ( 2 * Math.tan( 12 * Math.PI / 180 ) ), az: q.az, el: q.el ?? 0.05, live: true, word: X.word }; }
+	const e = a.recipe.exercise, X = EXERCISES[ e ]; if ( X.move ) { const f = a.fr, v = X.view, front = second( e ) === 'Front', q = side ? front ? { az: X.front?.az ?? 0, el: X.front?.el ?? 0.06 } : { az: v.az < 0 ? - 1.5 : 1.5, el: 0.05 } : v; return { at: f.at.clone(), dist: Math.max( f.h * 1.18, f.w * 1.5, 1.5 ) / ( 2 * Math.tan( 12 * Math.PI / 180 ) ), az: q.az, el: q.el ?? 0.05, live: true, word: X.word }; }
 	const at = { squat: V( 0, 0.95, - 0.05 ), pulldown: V( 0, 1.12, - 0.1 ), press: V( 0.1, 0.98, 0.1 ) }[ e ], az = { squat: [ 0.12, 1.42 ], pulldown: [ - 0.95, - 1.52 ], press: [ 0.35, 1.45 ] }[ e ][ side ]; return { at, dist: { squat: 4.4, pulldown: 4.7, press: 4.2 }[ e ], az, el: 0.05, live: true, word: X.word };
 
 };

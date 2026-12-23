@@ -4,7 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadHuman } from '../humans/human.js';
 import { Editor } from '../humans/editor.js';
 import { Performance } from '../humans/performance.js';
-import { LOOK, TEMPO } from '../humans/athlete.js';
+import { LOOK } from '../humans/athlete.js';
+import { tempoOf } from '../humans/library.js';
 import { createStage } from '../humans/stage.js';
 import { Picture } from '../humans/picture.js';
 import { WORLDS } from '../humans/looks.js';
@@ -59,7 +60,7 @@ export class Scene {
 		if ( rig !== this.e?.m ) { if ( this.e ) this.g.remove( this.e.m ); this.g.add( rig ); coat( rig, this.mix ); }
 		if ( this.P !== P ) { if ( this.P ) this.g.remove( this.P.h.root ); this.g.add( P.h.root ); } if ( fresh || dressed ) { P.h.ease = P.ease = 0; P.glow.clear(); }
 		Object.assign( this, { P, e, X, key, rigId } ); this.work = workOf( key, e ); e.startsTop ??= X.startsTop; e.stick ??= X.stick; e.period ??= X.period; this.fr = this.measure();
-		const old = fresh ? null : this.act, a = this.act = new Performance( P.h, e, { reps: 10, rest: 4, time: X.still ? { up: 1.4, hold: 8, down: 1.4, pause: 1.2 } : TEMPO, on: { rep: ( r ) => this.on.rep?.( r ), phase: ( p ) => this.on.phase?.( p ) } } ); if ( old ) { a.clock = old.clock; a.rep = old.rep; a.set = old.set; a.s = old.s; a.t = old.t; }
+		const old = fresh ? null : this.act, a = this.act = new Performance( P.h, e, { reps: 10, rest: 4, time: tempoOf( X ), on: { rep: ( r ) => this.on.rep?.( r ), phase: ( p ) => this.on.phase?.( p ) } } ); if ( old ) { a.clock = old.clock; a.rep = old.rep; a.set = old.set; a.s = old.s; a.t = old.t; }
 		const p = fresh ? ( e.startsTop ? 1 : 0 ) : this.p; if ( this.playing ) a.update( 1e-4, this.cam ); else this.pose( p ); this.muscles(); if ( fresh ) { if ( P.h.hair ) P.h.hair.fresh = true; this.frame( this.view ?? 'main', ! this.shown ); this.shown = true; }
 		if ( this.tier !== 'low' && ( fresh || ! same ) ) this.floor(); this.settling = this.settle( P, e, `${ rigId }-${ JSON.stringify( [ form, thumb ] ) }`, stale ); return e;
 

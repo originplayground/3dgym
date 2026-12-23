@@ -22,7 +22,7 @@ const SETS = {
 };
 if ( ! existsSync( join( work, 'take.json' ) ) ) console.log( run( 'node', [ join( here, 'dump.mjs' ), work, o.url, JSON.stringify( { recipe, fps: + o.fps } ), ...( o.chromium ? [ o.chromium ] : [] ) ] ).trim() );
 // an atlas exercise brings the view the studio shows it in
-const view = JSON.parse( readFileSync( join( work, 'take.json' ), 'utf8' ) ).view, SET = SETS[ recipe.exercise ] ?? { shot: { az: view.az, el: view.el, dist: Math.max( view.h * 1.18, view.w * 1.36, 1.5 ) / 0.425, at: view.at, cam: 0.0006 }, world: 'ultramarine' };
+const view = JSON.parse( readFileSync( join( work, 'take.json' ), 'utf8' ) ).view, SET = SETS[ recipe.exercise ] ?? { shot: { az: view.az, el: view.el, dist: Math.max( view.h * 1.18, view.w * 1.5, 1.5 ) / 0.425, at: view.at, cam: 0.0006 }, world: 'ultramarine' };
 const world = WORLDS[ o.world ?? recipe.world ?? SET.world ] ?? WORLDS[ SET.world ];
 const n = JSON.parse( readFileSync( join( work, 'take.json' ), 'utf8' ) ).frames.length, left = () => { const have = new Set( readdirSync( work ).filter( ( f ) => /^\d+\.png$/.test( f ) ) ); return ( o.only ? o.only.split( ',' ).map( Number ) : [ ...Array( n ).keys() ] ).filter( ( i ) => ! have.has( `${ String( i ).padStart( 4, '0' ) }.png` ) ); };
 const { cam, ...shot } = SET.shot;

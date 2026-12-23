@@ -25,7 +25,7 @@ Every card opens with one-tap starting points. Each one only moves the same slid
 | Hair colour | Ten, soft black to silver |
 | Body | Nine builds, runner to powerlifter |
 | Head | Seven outlines: as scanned, oval, round, square, heart, diamond, long. Seven skin tones |
-| Clothing | Nine colourways |
+| Clothing | Ten colourways |
 | Movement | Four rhythms |
 
 Hairstyles and colours follow 2026 stylist and magazine round-ups ([men](https://www.latest-hairstyles.com/galleries/trending-haircuts-for-men-in-2026.html), [most searched](https://therighthairstyles.com/the-most-searched-hairstyles-of-2026-uk-and-us/), [gym hair](https://www.gymshark.com/blog/article/best-workout-hairstyles), [hair colour](https://www.marieclaire.com/beauty/hair/spring-2026-hair-color-trends/), [activewear colour](https://www.whowhatwear.com/fashion/trends/activewear-trends-2026)). Those are editors' picks, not sales figures. The builds and rhythms are this project's own set; no source ranks them.

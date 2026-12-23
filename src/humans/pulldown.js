@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { DIM } from '../assets/lat-pulldown/index.js';
 import { eul } from './pose.js';
-import { Exercise } from './exercise.js';
+import { Exercise, swivel } from './exercise.js';
 
 const V = ( x = 0, y = 0, z = 0 ) => new THREE.Vector3( x, y, z ), lerp = THREE.MathUtils.lerp, ss = THREE.MathUtils.smoothstep;
 
@@ -21,6 +21,7 @@ export class LatPulldown extends Exercise {
 
 	fit( width = this.width ) {
 
+		this.D = undefined;
 		this.width = width; const P = this.h.pose, B = DIM.bar, drop = B.drop * Math.PI / 180, m = this.m;
 		const half = P.r( 'upperarm01.L' ).x * width, s = Math.max( ( half - B.half ) / Math.cos( drop ), 0 );
 		// grip centres on the sloped ends, in the bar's own frame (the machine is turned to face the lifter, so left and right swap)
@@ -33,8 +34,8 @@ export class LatPulldown extends Exercise {
 		for ( let k = 0; k < 5; k ++ ) {
 
 			// lowest: bar level with the top of the breastbone; highest: arms long, shoulders carried up by the bar
-			let lo = 0, hi = 1; for ( let n = 0; n < 14; n ++ ) { const u = ( lo + hi ) / 2; this.u1 = u; this.solve( { p: 1 } ); const c = this.chest(); if ( this.barAt( u ).y > c.y ) lo = u; else hi = u; }
-			this.u1 = lo; this.solve( { p: 1 } ); this.hipZ += this.barAt( lo ).z - this.gap - this.chest().z; this.hipZ = Math.min( Math.max( this.hipZ, - DIM.seat.z - 0.09 ), - DIM.seat.z + 0.10 );
+			let lo = 0, hi = 1; for ( let n = 0; n < 14; n ++ ) { const u = ( lo + hi ) / 2; this.u1 = u; this.solve( { p: 1 } ); const c = this.chest(); if ( this.barAt( u ).y > c.y && this.fold < 138 ) lo = u; else hi = u; }
+			this.u1 = lo; this.solve( { p: 1 } ); const low = this.barAt( lo ), c = this.chest(); this.hipZ += low.z - this.gap - c.z - Math.max( 0, low.y - c.y ) * 0.25; this.hipZ = Math.min( Math.max( this.hipZ, - DIM.seat.z - 0.09 ), - DIM.seat.z + 0.10 );
 			lo = 0; hi = 0.6; for ( let n = 0; n < 12; n ++ ) { const u = ( lo + hi ) / 2; this.u0 = u; if ( this.reach() > 0.0002 ) lo = u; else hi = u; } this.u0 = hi;
 			// sit a little further back if the bar or its hook would come within 12 mm of the face
 			if ( k < 4 ) this.gap = Math.min( Math.max( this.gap + 0.013 - this.clearance(), 0.030 ), 0.058 );
@@ -88,9 +89,9 @@ export class LatPulldown extends Exercise {
 
 			const sg = i ? - 1 : 1, b = this.bar( p, i );
 			P.world( `clavicle.${ s }`, eul( 0, sg * back * 0.75, sg * up * 0.62 ).multiply( top ) ); P.world( `shoulder01.${ s }`, eul( 0, sg * back, sg * up ).multiply( top ) ); P.fk( `clavicle.${ s }` );
-			const S = P.at( `upperarm01.${ s }` ).clone(), pole = S.clone().add( V( sg * lerp( 0.75, 0.42, p ), - 1, lerp( 0.55, 0.10, p ) ) );
+			const S = P.at( `upperarm01.${ s }` ).clone(), pole = S.clone().add( V( sg * lerp( 0.75, 0.42, p ), - 1, lerp( 0.55, 0.10, p ) ) ), D = this.D ??= { upper: P.r( 'upperarm01.L' ).distanceTo( P.r( 'lowerarm01.L' ) ), fore: P.r( 'lowerarm01.L' ).distanceTo( P.r( 'wrist.L' ) ), arm: 0 }; D.arm = D.upper + D.fore;
 			// wrist in line with the forearm: two passes, since the forearm depends on the wrist
-			let d = b.p.clone().sub( S ).normalize(), r, k; for ( let n = 0; n < 3; n ++ ) { k = this.hold( b, i, d ); r = P.limb( `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }`, k.wrist, pole, k.q, { twist: 0.35, roll: 0.6, reach: 0.994 } ); d = b.p.clone().sub( r.elbow ).normalize().multiplyScalar( 0.8 ).add( V( 0, 0.2, - 0.03 ) ); }
+			let d = b.p.clone().sub( S ).normalize(), r, k; for ( let n = 0; n < 3; n ++ ) { k = this.hold( b, i, d ); const el = swivel( S, k.wrist, pole, b.a, D, 1.4 ); r = P.limb( `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }`, k.wrist, el, k.q, { twist: 0.35, roll: 0.6, reach: 0.994 } ); d = b.p.clone().sub( r.elbow ).normalize().multiplyScalar( 0.8 ).add( V( 0, 0.2, - 0.03 ) ); this.fold = r.elbow.clone().sub( S ).angleTo( k.wrist.clone().sub( r.elbow ) ) * 180 / Math.PI; }
 			slack = Math.max( slack, r.over ); hands.push( { ...r, grip: b.p, wrist: k.wrist } ); this.fingers( s, i, effort );
 
 		} );

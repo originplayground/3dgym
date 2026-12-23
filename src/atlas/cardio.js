@@ -1,0 +1,99 @@
+// Rhythmic exercise. p is the phase of one full cycle, 0 to 1, left foot first.
+// Walking and running use the mean joint angles of real people measured in a motion laboratory (gait.json), not hand-drawn curves.
+import * as THREE from 'three';
+import { V, eul, lerp, clamp, smooth, rad, SIDES } from './move.js';
+import * as K from './kit.js';
+import GAIT from './gait.json';
+
+const sg = ( i ) => i ? - 1 : 1, DOWN = V( 0, - 1, 0 ), none = [];
+const build = ( id, o = {}, turn = 0 ) => async () => { const m = await K.machine( id, o ), g = K.group( m ); m.rotation.y = turn; g.userData.k = m; g.updateMatrixWorld( true ); return g; };
+/** Smooth periodic curve through evenly spaced samples (Catmull-Rom). */
+const curve = ( a, x ) => { const n = a.length, t = ( ( x % 1 ) + 1 ) % 1 * n, k = Math.floor( t ), f = t - k, g = ( j ) => a[ ( k + j + n ) % n ]; return 0.5 * ( 2 * g( 0 ) + ( g( 1 ) - g( - 1 ) ) * f + ( 2 * g( - 1 ) - 5 * g( 0 ) + 4 * g( 1 ) - g( 2 ) ) * f * f + ( 3 * g( 0 ) - g( - 1 ) - 3 * g( 1 ) + g( 2 ) ) * f * f * f ); };
+const wrap = ( x ) => ( ( x % 1 ) + 1 ) % 1;
+
+/** Work out one gait cycle for this leg length: where the ankles are, how high the hips ride, how fast the belt runs. */
+function stride( e, G, run ) {
+
+	const D = e.D, P = e.h.pose, tilt = ( x ) => G.tilt ? curve( G.tilt, x ) : 5.5, N = 100, ank = [], ball = P.r( 'toe1-1.L' ).clone().sub( P.r( 'foot.L' ) ).setX( 0 ), heel = V( 0, - D.ankle, - 0.055 * D.H ); ball.y = - D.ankle + 0.012;
+	const toe = ( x, ft ) => clamp( - ft, 0, 46 ) * ( 1 - smooth( x, off - 0.02, off + 0.16 ) ), tipOf = ( q, t ) => ball.clone().applyQuaternion( q ).add( V( 0, 0, 0.086 * D.H ).applyQuaternion( q.clone().multiply( eul( - t, 0, 0 ) ) ) );
+	const off = run ? 0.36 : 0.62; // toe-off: walking about 60 % of the cycle, running before 40 %
+	const at = ( x ) => { const th = curve( G.hip, x ) - tilt( x ), sh = th - curve( G.knee, x ), ft = sh + curve( G.ankle, x ), a = V( 0, - Math.cos( th * rad ) * D.thigh - Math.cos( sh * rad ) * D.shank, Math.sin( th * rad ) * D.thigh + Math.sin( sh * rad ) * D.shank ), q = eul( - ft, 0, 0 ), tip = ball.clone().applyQuaternion( q ), hl = heel.clone().applyQuaternion( q ), t = toe( x, ft ), under = Math.min( tip.y, hl.y, tipOf( q, t ).y ) - 0.014 * clamp( - ft / 25, 0, 1 ); return { a, ft, t, under, low: a.y + under, th, sh }; };
+	for ( let k = 0; k < N; k ++ ) ank.push( at( k / N ) );
+	let sx = 0, sy = 0, sxx = 0, sxy = 0, n = 0; const a0 = run ? 0.04 : 0.08, a1 = run ? 0.27 : 0.42; for ( let x = a0; x < a1; x += 0.01 ) { const z = at( x ).a.z; sx += x; sy += z; sxx += x * x; sxy += x * z; n ++; } const v = ( n * sxy - sx * sy ) / ( n * sxx - sx * sx ), z0 = ( sy - v * sx ) / n; // metres per cycle under the standing foot
+	const hip = ( x ) => { const l = at( x ).low, r = at( x + 0.5 ).low; if ( ! run ) return - Math.min( l, r ); return - Math.min( l, r ); };
+	const soft = ( a, w ) => a.map( ( _, k ) => { let s = 0, t = 0; for ( let j = - 9; j <= 9; j ++ ) { const g = Math.exp( - j * j / ( 2 * w * w ) ); s += a[ ( k + j + N ) % N ] * g; t += g; } return s / t; } );
+	// never higher than the standing leg can reach
+	const plan = ( x ) => { const st = smooth( x, 0, 0.08 ) * ( 1 - smooth( x, off * 0.72, off + 0.04 ) ); return lerp( at( x ).a.z, z0 + v * x, st ); }, cap = ( a ) => a.map( ( h, k ) => { for ( const d of [ 0, 0.5 ] ) { const x = wrap( k / N + d ); if ( x < off * 0.92 ) h = Math.min( h, - at( x ).under + Math.sqrt( ( D.leg * 0.996 ) ** 2 - plan( x ) ** 2 - 0.0012 ) ); } return h; } );
+	let H = cap( soft( Array.from( { length: N }, ( _, k ) => hip( k / N ) ), 3 ) );
+	if ( run ) { // flight: both feet are off, the body follows a ballistic arc between toe-off and the next landing
+
+		const T = - v / G.speed, fl = ( 0.5 - off ) * T, h0 = H.slice(); for ( let k = 0; k < N; k ++ ) { const x = ( k / N ) % 0.5, t = ( x - off ) / ( 0.5 - off ); if ( t > 0 ) H[ k ] = lerp( h0[ Math.round( off * N ) ], h0[ 0 ], t ) + 9.81 * fl * fl / 2 * t * ( 1 - t ); }
+
+	}
+	H = cap( soft( cap( soft( H, 1.6 ) ), 1.2 ) );
+	return { at, v: - v, z0, H, off, T: - v / G.speed };
+
+}
+function gait( e, p, top ) {
+
+	const S = e.S, R = S.R, D = e.D, run = S.run, G = S.G, hy = top + curve( R.H, p ), sway = run ? 0.008 : 0.018, shift = Math.sin( ( p + 0.02 ) * 2 * Math.PI ) * sway * ( run ? 1 : 1 ), turn = Math.sin( ( p - 0.02 ) * 2 * Math.PI ) * ( run ? 5 : 4 );
+	const foot = SIDES.map( ( s, i ) => {
+
+		const x = wrap( p + ( i ? 0.5 : 0 ) ), g = R.at( x ), st = smooth( x, 0, 0.08 ) * ( 1 - smooth( x, R.off * 0.72, R.off + 0.04 ) ), plan = R.z0 - R.v * ( x > 0.9 ? x - 1 : x ), a = g.a.clone(); a.z = lerp( a.z, plan, clamp( st, 0, 1 ) );
+		const q = e.footQ( s, run ? 3 : 7 ).multiply( eul( - g.ft, 0, 0 ) ), y = hy + a.y; const lo = y + g.under; const fix = lo < top + ( x > R.off * 0.9 && x < 0.97 ? 0.006 : 0 ) ? top + ( x > R.off * 0.9 && x < 0.97 ? 0.006 : 0 ) - lo : x < R.off * 0.9 ? top - lo : 0;
+		return { at: V( sg( i ) * ( run ? 0.035 : 0.062 ), y + fix, S.z + a.z ), q, pole: V( sg( i ) * 0.08, 0.1, 1.4 ), toes: g.t };
+
+	} );
+	const swing = Math.cos( ( p - 0.0 ) * 2 * Math.PI ); // arms swing against the legs
+	return { hips: V( shift, hy, S.z ), q: eul( run ? 7 : 3, turn, 0 ), spine: [ run ? 2 : 0, 0, - turn * 1.9 ], neck: [ run ? - 6 : - 2, turn * 0.9, 0 ], foot, hand: () => SIDES.map( ( s, i ) => { const w = ( i ? 1 : - 1 ) * swing, f = run ? 0 + w * 34 : 4 + w * 19; return { u: V( sg( i ) * 0.14, - Math.cos( f * rad ), Math.sin( f * rad ) ), w: V( - sg( i ) * ( run ? 0.28 : 0.12 ), 0.1, 1 ), elbow: run ? 92 + w * 14 : 20 + w * 12, palm: V( - sg( i ), 0, run ? 0 : - 0.25 ), rest: true, scap: [ 0, w * 3 ] }; } ) };
+
+}
+const tread = ( key, run, o ) => ( {
+	group: 'Cardio', kit: 'Treadmill', loads: none, cycle: true, grip: false, view: { az: 1.15, el: 0.08 }, form: {}, ...o, rig: build( 'treadmill' ),
+	setup( e ) { const S = e.S; S.run = run; S.G = GAIT[ key ]; S.R = stride( e, S.G, run ); const m = e.m.userData.k; S.z = - 0.12; S.top = K.hit( m, V( 0, 0.7, S.z ), DOWN ).p.y; e.m.userData.top = S.top; e.period = S.R.T; m.userData.setSpeed( S.G.speed / 0.44704 ); S.loop = beltLoop( m ); },
+	pose( e, p, o2 = {} ) { const S = e.S; const turns = ( ( o2.cycles ?? 0 ) + p ) * S.R.v / S.loop; e.m.userData.k.userData.setBeltPhase( wrap( turns ) ); return gait( e, p, S.top ); },
+} );
+/** Length of the running belt, from its own geometry: twice the distance between the rollers plus one turn round them. */
+function beltLoop( m ) { const a = m.getObjectByName( 'roller-front' ) ?? m.userData.parts.rollers?.front, b = m.getObjectByName( 'roller-rear' ) ?? m.userData.parts.rollers?.rear, A = new THREE.Box3().setFromObject( a ), B = new THREE.Box3().setFromObject( b ), r = ( A.max.y - A.min.y ) / 2; return 2 * A.getCenter( V() ).distanceTo( B.getCenter( V() ) ) + 2 * Math.PI * r; }
+
+export const CARDIO = {
+	walk: tread( 'walk', false, { label: 'Treadmill walk', phases: { press: 'Heel first, roll through', hold: 'Tall and relaxed', lower: 'Push off behind you', pause: 'Arms swing' }, muscles: { calves: 0.7, glutes: 0.5, quads: 0.45, hams: 0.4, shins: 0.5 } } ),
+	run: tread( 'run', true, { label: 'Treadmill run', phases: { press: 'Land under the body', hold: 'Tall, slight forward lean', lower: 'Push off', pause: 'Quick, light steps' }, muscles: { calves: 1, quads: 0.8, glutes: 0.75, hams: 0.65, hipFlexors: 0.5, shins: 0.4 } } ),
+	bike: {
+		label: 'Air bike', group: 'Cardio', kit: 'Fan bike', loads: none, cycle: true, view: { az: 1.15, el: 0.06 }, period: 1.0, barR: 0.0191, phases: { press: 'Push and pull', hold: 'Knee stays bent at the bottom', lower: 'Smooth circles', pause: 'Relax the shoulders' }, muscles: { quads: 1, glutes: 0.7, hams: 0.5, calves: 0.45, pecs: 0.3, lats: 0.3, triceps: 0.3, biceps: 0.3 }, form: { knee: { label: 'Knee bend at the bottom', min: 25, max: 40, step: 1, unit: '°', male: 32, female: 32 } }, rig: build( 'air-bike' ),
+		setup( e, f ) {
+
+			const S = e.S, D = e.D, m = e.m.userData.k, ud = m.userData; S.low = ( a ) => { ud.setCrank( a ); m.updateMatrixWorld( true ); return pedal( m, 'left' ).p; };
+			let best = 1, d = 9, bt = 0, y = 9; for ( let k = 0; k < 60; k ++ ) { const p = S.low( k / 60 ); if ( p.y < y ) { y = p.y; bt = k / 60; } } S.bt = bt; ud.setSeatFore( 3 );
+			for ( let h = 1; h <= 11; h ++ ) { ud.setSeatHeight( h ); m.updateMatrixWorld( true ); const hip = seatHip( e, m ), a = S.low( bt ).add( V( 0, D.ankle, - D.foot * 0.86 ) ), L = a.sub( hip ).setX( 0 ).length(), k = Math.acos( clamp( ( L * L - D.thigh ** 2 - D.shank ** 2 ) / ( 2 * D.thigh * D.shank ), - 1, 1 ) ) / rad; if ( Math.abs( k - f.knee ) < d ) { d = Math.abs( k - f.knee ); best = h; } } ud.setSeatHeight( best ); S.pad = best; m.updateMatrixWorld( true ); S.hip = seatHip( e, m ); e.period = 1.0;
+			S.g = SIDES.map( ( s, i ) => { const side = i ? 'right' : 'left', arm = m.userData.parts.arms[ side ] ?? m.getObjectByName( `arm-${ side }` ), g = ud.grips[ side ], c = g.root.clone().lerp( g.tip, 0.5 ); return { arm, c, a: g.tip.clone().sub( g.root ).normalize() }; } ); const flip = S.g[ 0 ].c.x < 0; if ( flip ) S.g.reverse(); S.flip = flip; e.wrap(); for ( S.lean = 12; S.lean < 34; S.lean += 1 ) { let w = 0; for ( const p of [ 0, 0.1, 0.4, 0.5, 0.6, 0.9 ] ) w = Math.max( w, e.solve( { p } ).slack ); if ( w < 0.002 ) break; }
+
+		},
+		pose( e, p ) { const S = e.S, D = e.D, m = e.m.userData.k; m.userData.setCrank( p ); m.updateMatrixWorld( true ); const g = S.g.map( ( x ) => ( { p: x.c.clone().applyMatrix4( x.arm.matrixWorld ), a: x.a.clone().transformDirection( x.arm.matrixWorld ) } ) ), lean = S.lean ?? 12; return { hips: S.hip, q: eul( lean, 0, 0 ), neck: [ - 10 ], foot: SIDES.map( ( s, i ) => { const c = pedal( m, S.flip ? ( i ? 'left' : 'right' ) : ( i ? 'right' : 'left' ) ), up = clamp( ( c.p.y - 0.30 ) / 0.34, - 0.5, 0.5 ), q = e.footQ( s, 4 ).multiply( eul( 17 + up * 8, 0, 0 ) ), ball = V( 0, - D.ankle - 0.004, D.foot * 0.86 ); return { at: c.p.clone().sub( ball.applyQuaternion( q ) ), q, pole: V( sg( i ) * 0.12, 0.8, 1.2 ) }; } ), hand: () => SIDES.map( ( s, i ) => ( { p: g[ i ].p, a: g[ i ].a, pole: V( sg( i ) * 0.6, - 0.8, - 0.3 ), scap: [ 0, 5 ] } ) ) }; },
+	},
+	rowing: {
+		label: 'Rowing machine', group: 'Cardio', kit: 'Flywheel rower', loads: none, cycle: true, view: { az: 1.3, el: 0.08 }, period: 2.5, barR: 0.0165, phases: { press: 'Legs, then back, then arms', hold: 'Handle to the lower ribs', lower: 'Arms, body, then slide', pause: 'Shins upright' }, muscles: { quads: 0.9, glutes: 0.75, lats: 0.8, erectors: 0.6, rhomboids: 0.6, hams: 0.5, biceps: 0.5, calves: 0.3 }, form: {}, rig: build( 'rower' ),
+		setup( e ) { const S = e.S, D = e.D, m = e.m.userData.k; m.userData.setStroke( 0 ); m.updateMatrixWorld( true ); S.up = e.probe( 80, 88, { scap: [ 0, 9 ] } ); const g = K.gripNear( m.getObjectByName( 'handle' ), V( 0.22, 0, 0 ), { name: /handle \(grip/ } ); e.barR = g.r; S.h = m.getObjectByName( 'handle' ); S.g = [ g, K.gripNear( S.h, V( - 0.22, 0, 0 ), { name: /handle \(grip/ } ) ]; S.seatTop = 0.383 + 0.03; const f = K.hit( m, V( 0.13, 0.9, 0.10 ), DOWN, /foot/ ); S.F = f.p; S.N = V( 0, Math.SQRT1_2, - Math.SQRT1_2 ); S.t = V( 0, Math.SQRT1_2, Math.SQRT1_2 ); { // this body's own slide: hips open enough at the catch, knees not locked at the finish
+				const y = S.seatTop + D.under * 0.98, A = e.ankleAt( { p: S.F, n: S.N, t: S.t, out: 3, pitch: 0 }, 0 )[ 0 ]; let zc0 = 9, zf0 = - 9; const all = Array.from( { length: 40 }, ( _, k ) => { m.userData.setStroke( k / 40 ); return m.userData.state.seatZ; } ); zc0 = Math.max( ...all ); zf0 = Math.min( ...all ); const zf = Math.max( zf0, A.z - Math.sqrt( ( D.leg * 0.992 ) ** 2 - ( y - A.y ) ** 2 ) ); S.zc0 = zc0; S.zc = zc0 - 0.03; const slide = () => { S.k = ( S.zc - zf ) / ( zc0 - zf0 ); }; slide(); e.wrap(); for ( let n = 0; n < 16; n ++ ) { e.solve( { p: 0 } ); if ( e.angles().L.hipFlex < 131 ) break; S.zc -= 0.015; slide(); } } e.period = 60 / 24; e.wrap(); void D; },
+		pose( e, p ) { const S = e.S, D = e.D, m = e.m.userData.k; m.userData.setStroke( p ); m.updateMatrixWorld( true ); const g = S.g.map( ( x, i ) => { const a = x.a.clone().transformDirection( S.h.matrixWorld ); if ( a.x * sg( i ) < 0 ) a.negate(); return { p: x.p.clone().applyMatrix4( S.h.matrixWorld ), a }; } ), st = m.userData.state;
+			const hip = V( 0, S.seatTop + D.under * 0.98, S.zc + ( st.seatZ - S.zc0 ) * S.k ); m.userData.parts.seat.position.z += hip.z - st.seatZ; const reach = ( l ) => { const sh = S.up.S.clone().setX( 0 ).applyQuaternion( eul( l, 0, 0 ) ).add( hip ); return Math.hypot( g[ 0 ].p.y - sh.y, g[ 0 ].p.z - sh.z, g[ 0 ].p.x - S.up.S.x ); }; let lo = - 16, hi = 32; for ( let n = 0; n < 16; n ++ ) { const c = ( lo + hi ) / 2; if ( reach( c ) > S.up.L * 0.985 ) lo = c; else hi = c; } const want = hi, lean = clamp( want, - 14, 30 ); const back = - 14 + ( lean + 14 ); const near = clamp( ( S.up.L * 0.985 - reach( - 14 ) ) / 0.4, 0, 1 );
+			return { hips: hip, q: eul( back * 0.5, 0, 0 ), spine: [ back * 0.62 + 3 ], neck: [ - back * 0.55 ], foot: SIDES.map( ( s, i ) => { const bend = smooth( st.seatU ?? 0, 0, 0.35 ), q = e.ankleAt( { p: S.F, n: S.N, t: S.t, out: 3, pitch: lerp( 14, 0, bend ) }, i ); return { at: q[ 0 ].setX( sg( i ) * 0.13 ), q: q[ 1 ], pole: V( sg( i ) * 0.2, 1.2, 0.4 ), toes: lerp( 14, 0, bend ) }; } ), hand: () => SIDES.map( ( s, i ) => ( { p: g[ i ].p, a: g[ i ].a, pole: V( sg( i ) * lerp( 0.3, 0.42, near ), - 0.7, - 0.6 ), scap: [ 0, lerp( 10, - 10, near ) ], reach: 0.999 } ) ) }; },
+	},
+	stairs: {
+		label: 'Stair climber', group: 'Cardio', kit: 'Stair machine', loads: none, cycle: true, view: { az: 2.35, el: 0.16 }, period: 2.0, grip: false, phases: { press: 'Whole foot on the step', hold: 'Stand tall', lower: 'Push through the heel', pause: 'Rails only for balance' }, muscles: { glutes: 1, quads: 0.9, calves: 0.5, hams: 0.45 }, form: {}, rig: build( 'stair-climber', {}, Math.PI ),
+		setup( e ) { // steps come down towards the climber; each foot rides one step down and then steps up past the other
+
+			const S = e.S, m = e.m.userData.k, kin = m.userData.kin, D = e.D; e.period = 2.0; S.nose = ( u ) => { const q = kin.poseOf( 0, u ); return V( 0, q.y, - q.z ); }; let u0 = 0; for ( let u = 0; u < 12; u += 0.05 ) { const y = S.nose( u ).y; if ( y > 0.55 && y < 0.95 && S.nose( u + 0.1 ).y < y ) { u0 = u; if ( y < 0.80 ) break; } } S.u0 = u0; e.m.userData.top = 0.1; S.down = S.nose( u0 + 1 ).sub( S.nose( u0 ) ); void D;
+
+		},
+		pose( e, p ) {
+
+			const S = e.S, D = e.D, m = e.m.userData.k, u = p * 2; m.userData.setStairPhase( wrap( u + S.u0 ) ); m.updateMatrixWorld( true ); const on = 1.24, tread = 0.05; // a foot rides 62 % of the cycle
+			const foot = SIDES.map( ( s, i ) => { const x = wrap( p + ( i ? 0.5 : 0 ) ) * 2, at = ( v ) => S.nose( S.u0 + v ).add( V( 0, 0, tread ) ); let q; if ( x <= on ) q = { p: at( x ), h: smooth( x, on * 0.72, on ) * 22 }; else { const t = ( x - on ) / ( 2 - on ), a = at( on ), b = at( 0 ), k = smooth( t, 0, 1 ); q = { p: a.clone().lerp( b, k ), h: lerp( 22, 0, smooth( t, 0, 0.6 ) ) }; q.p.y += Math.sin( Math.PI * t ) * 0.075 + 0.07 * Math.sin( Math.PI * smooth( t, 0, 0.9 ) ); q.p.z -= Math.sin( Math.PI * Math.min( 1, t * 1.15 ) ) * 0.10; } const A = e.ankleAt( { p: q.p.clone().setX( sg( i ) * 0.095 ), out: 5, pitch: q.h }, i ); return { at: A[ 0 ], q: A[ 1 ], toes: q.h, pole: V( sg( i ) * 0.18, 0.3, 1.3 ), x }; } );
+			const mid = S.nose( S.u0 + 0.62 ), sup = V( 0, S.nose( S.u0 ).y + S.down.y * 0.62, 0 ), lean = 7, hy = mid.y * 0 + sup.y + D.ankle + D.leg * 0.93 - 0.012 * Math.cos( p * 4 * Math.PI ); return { hips: V( Math.sin( p * 2 * Math.PI ) * 0.022, hy, S.nose( S.u0 + 0.5 ).z + 0.02 ), q: eul( lean, 0, 0 ), neck: [ - 6 ], foot, hand: () => SIDES.map( ( s, i ) => ( { u: V( sg( i ) * 0.10, - 1, 0.10 + ( i ? 1 : - 1 ) * Math.cos( p * 2 * Math.PI ) * 0.28 ), w: V( - sg( i ) * 0.2, 0.2, 1 ), elbow: 42, palm: V( - sg( i ), 0, - 0.2 ), rest: true } ) ) };
+
+		},
+	},
+};
+const pedal = ( m, side ) => { const g = m.userData.parts.pedals[ side ]; let lo; g.traverse( ( o ) => { if ( o.isMesh && /\(pedal\)/.test( o.name ) ) lo = o; } ); const b = new THREE.Box3().setFromObject( lo ), c = b.getCenter( V() ); return { p: c.setY( b.max.y + 0.012 ) }; };
+const seatHip = ( e, m ) => { const b = new THREE.Box3(); m.userData.parts.saddle.traverse( ( o ) => { if ( o.isMesh && /\(saddle\)/.test( o.name ) ) b.expandByObject( o ); } ); return V( 0, b.max.y + e.D.under * 0.78, b.min.z + 0.115 ); };

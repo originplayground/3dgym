@@ -4,14 +4,15 @@ import { createEnvironment } from '../core/environment.js';
 import { loadHuman } from '../humans/human.js';
 import { Editor } from '../humans/editor.js';
 import { LOOK } from '../humans/athlete.js';
+import { Correctives } from './correct.js';
 import { MOVES, makeMove } from './catalogue.js';
 
 const q = new URLSearchParams( location.search ), who = q.get( 'who' ) ?? 'male', renderer = new THREE.WebGLRenderer( { antialias: true, preserveDrawingBuffer: true } );
 renderer.setSize( innerWidth, innerHeight ); document.body.append( renderer.domElement ); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const env = createEnvironment( renderer, 'studio' ), scene = new THREE.Scene(); scene.add( env.stage ); env.apply( scene, renderer ); env.fit( new THREE.Sphere( new THREE.Vector3( 0, 0.9, 0 ), 1.3 ) );
 const cam = new THREE.PerspectiveCamera( 24, innerWidth / innerHeight, 0.02, 60 ), human = await loadHuman( who, { tier: 'low', kit: 'studio' } ); await human.hair?.ready; scene.add( human.root ); const ed = await Editor.load( human ); ed.set( {} ); human.paint( LOOK[ who ] ); human.shades( false );
-const cache = {}; let cur; window.__keys = Object.keys( MOVES ); window.__h = human;
-window.__use = async ( key, o = {} ) => { const id = key + JSON.stringify( o ); if ( cur?.id !== id ) { if ( cur ) scene.remove( cur.m ); cur = cache[ id ] ??= await makeMove( key, human, o ); cur.id = id; if ( ! cur.m.parent ) scene.add( cur.m ); if ( cur.grips ) cur.wrap(); window.__e = cur; } return cur; };
+const cache = {}; let cur, fix; window.__keys = Object.keys( MOVES ); window.__h = human;
+window.__use = async ( key, o = {} ) => { const id = key + JSON.stringify( o ); if ( cur?.id !== id ) { if ( cur ) scene.remove( cur.m ); cur = cache[ id ] ??= await makeMove( key, human, o ); cur.id = id; if ( ! cur.m.parent ) scene.add( cur.m ); if ( cur.grips ) cur.wrap(); window.__e = cur; if ( q.get( 'c' ) ) { const t = performance.now(); fix ??= new Correctives( ed ); await fix.run( cur, { muscles: cur.X.muscles } ); console.log( "took", key, performance.now() - t ); } } return cur; };
 window.__show = async ( key, p, { az, el, dist, at, on, form } = {} ) => {
 
 	const e = await window.__use( key, form ? { form } : {} ), fr = e.fr ??= e.frame(), v = { ...e.X.view, at: fr.at.toArray(), dist: Math.max( fr.h * 1.12, fr.w * 1.15 ) / 0.4 + 0.5 }, r = e.solve( { p, effort: 0.4 } ); human.commit( 0, 0 ); const t = on ? human.pose.at( on ).clone() : new THREE.Vector3( ...( at ?? v.at ) ), A = az ?? v.az, E = el ?? v.el, d = dist ?? ( on ? 1 : v.dist );

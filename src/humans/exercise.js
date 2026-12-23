@@ -4,7 +4,17 @@ import { eul, between } from './pose.js';
 import { closeHand, fingerSizes, mirrorQ } from './grip.js';
 
 const V = ( x = 0, y = 0, z = 0 ) => new THREE.Vector3( x, y, z ), rad = Math.PI / 180;
-const clamp = THREE.MathUtils.clamp;
+const { clamp } = THREE.MathUtils;
+
+/** The bar decides how the hand lies; the elbow then goes where the wrist is straightest, no further from the coached path (pole) than 42 degrees. */
+export function swivel( S, W, pole, a, D, w = 1 ) {
+
+	const d = W.clone().sub( S ), L = clamp( d.length(), 0.05, D.arm * 0.999 ); d.normalize(); const c = ( D.upper ** 2 + L * L - D.fore ** 2 ) / ( 2 * D.upper * L ), r = D.upper * Math.sqrt( Math.max( 0, 1 - c * c ) ), n = pole.clone().sub( S ); n.addScaledVector( d, - n.dot( d ) ).normalize(); const m = d.clone().cross( n ), C = S.clone().addScaledVector( d, D.upper * c ), E = V();
+	const cost = ( t ) => { if ( Math.abs( t ) > 42 ) return 1e6; E.copy( C ).addScaledVector( n, r * Math.cos( t * rad ) ).addScaledVector( m, r * Math.sin( t * rad ) ); const dev = Math.asin( clamp( W.clone().sub( E ).normalize().dot( a ), - 1, 1 ) ) / rad; return dev * dev + ( t * 0.3 / w ) ** 2; };
+	let b = 0, v = cost( 0 ); for ( let st = 6; st > 0.05; st *= 0.7 ) for ( let n = 0; n < 12; n ++ ) { const l = cost( b - st ), h = cost( b + st ); if ( l < v && l <= h ) { v = l; b -= st; } else if ( h < v ) { v = h; b += st; } else break; }
+	cost( b ); return S.clone().add( E.clone().sub( S ).addScaledVector( n, 0.02 * Math.cos( b * rad ) ).addScaledVector( m, 0.02 * Math.sin( b * rad ) ).multiplyScalar( 1.3 ) );
+
+}
 
 export class Exercise {
 
@@ -45,7 +55,7 @@ export class Exercise {
 		const P = this.h.pose, at = ( n ) => P.at( n ), deg = ( a, b ) => a.angleTo( b ) / rad, sub = ( a, b ) => at( a ).clone().sub( at( b ) ), up = V( 0, 1, 0 );
 		const side = ( s ) => { const j = ( n ) => `${ n }.${ s }`, trunk = sub( 'neck01', 'root' ), th = sub( j( 'lowerleg01' ), j( 'upperleg01' ) ), sh = sub( j( 'foot' ), j( 'lowerleg01' ) ), hu = sub( j( 'lowerarm01' ), j( 'upperarm01' ) ), fo = sub( j( 'wrist' ), j( 'lowerarm01' ) );
 			const lat = V( 1, 0, 0 ), sag = ( v ) => V( 0, v.y, v.z );
-			return { elbow: deg( hu, fo ), arm: deg( hu, trunk.clone().negate() ), forearm: deg( fo, up ), forearmFront: Math.abs( Math.atan2( fo.x, fo.y ) ) / rad, hip: 180 - deg( trunk, th ), knee: deg( th, sh ), shank: deg( sag( sh ).negate(), up ), thighDrop: Math.asin( clamp( - th.clone().normalize().y, - 1, 1 ) ) / rad, scapula: 2 * Math.acos( clamp( Math.abs( P.rot( j( 'shoulder01' ) ).clone().premultiply( P.rot( 'spine01' ).clone().invert() ).w ), 0, 1 ) ) / rad, kneeOut: ( () => { const f = at( j( 'foot' ) ), t = at( j( 'toe1-1' ) ), k = at( j( 'lowerleg01' ) ), d = t.clone().sub( f ).setY( 0 ).normalize(), o = k.clone().sub( f ).setY( 0 ); return o.addScaledVector( d, - o.dot( d ) ).dot( lat ) * ( s === 'L' ? 1 : - 1 ); } )() };
+			return { elbow: deg( hu, fo ), humerus: deg( hu, V( 0, - 1, 0 ) ), wristSide: Math.asin( clamp( - fo.clone().normalize().dot( this.hand[ s === 'L' ? 0 : 1 ].a.clone().applyQuaternion( P.rot( j( 'wrist' ) ) ) ), - 1, 1 ) ) / rad, arm: deg( hu, trunk.clone().negate() ), forearm: deg( fo, up ), forearmFront: Math.abs( Math.atan2( fo.x, fo.y ) ) / rad, hip: 180 - deg( trunk, th ), knee: deg( th, sh ), shank: deg( sag( sh ).negate(), up ), thighDrop: Math.asin( clamp( - th.clone().normalize().y, - 1, 1 ) ) / rad, scapula: 2 * Math.acos( clamp( Math.abs( P.rot( j( 'shoulder01' ) ).clone().premultiply( P.rot( 'spine01' ).clone().invert() ).w ), 0, 1 ) ) / rad, kneeOut: ( () => { const f = at( j( 'foot' ) ), t = at( j( 'toe1-1' ) ), k = at( j( 'lowerleg01' ) ), d = t.clone().sub( f ).setY( 0 ).normalize(), o = k.clone().sub( f ).setY( 0 ); return o.addScaledVector( d, - o.dot( d ) ).dot( lat ) * ( s === 'L' ? 1 : - 1 ); } )() };
 
 		};
 		const L = side( 'L' ), R = side( 'R' ), t = sub( 'neck01', 'root' ), t0 = P.r( 'neck01' ).clone().sub( P.r( 'root' ) ), out = { back: at( 'spine02' ).clone(), heel: Math.max( ...[ 'L', 'R' ].map( ( s ) => Math.abs( at( `foot.${ s }` ).y - P.r( `foot.${ s }` ).y ) ) ), trunk: ( Math.atan2( t.z, t.y ) - Math.atan2( t0.z, t0.y ) ) / rad, // against the same line standing upright

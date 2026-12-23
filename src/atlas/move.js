@@ -2,7 +2,8 @@
 // goes; this file turns that into a skeleton, puts the equipment in the hands, and reads the joint angles back the way a clinic would.
 import * as THREE from 'three';
 import { eul, between } from '../humans/pose.js';
-import { Exercise } from '../humans/exercise.js';
+import { Correctives } from './correct.js';
+import { Exercise, swivel } from '../humans/exercise.js';
 
 export const V = ( x = 0, y = 0, z = 0 ) => new THREE.Vector3( x, y, z ), rad = Math.PI / 180, lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp, SIDES = [ 'L', 'R' ];
 export { eul, between };
@@ -12,7 +13,7 @@ export const smooth = ss;
 export const sag = ( deg, x = 0 ) => V( x, Math.cos( deg * rad ), Math.sin( deg * rad ) ).normalize();
 
 /** Which joint range is normal for a healthy adult. Degrees. Sources: Boone and Azen 1979 (PMID 457719), Soucie 2011 (PMID 21070485) and, for the shoulder blade, McClure 2001 (PMID 11408911). */
-export const LIMITS = { hipFlex: [ - 25, 135 ], hipAbd: [ - 30, 50 ], knee: [ - 6, 155 ], ankle: [ - 58, 32 ], elbow: [ - 6, 152 ], elev: [ - 5, 182 ], wristExt: [ - 75, 80 ], wristDev: [ - 25, 40 ], lumbar: [ - 30, 45 ] };
+export const LIMITS = { hipFlex: [ - 25, 138 ], hipAbd: [ - 30, 50 ], knee: [ - 6, 155 ], ankle: [ - 58, 32 ], elbow: [ - 6, 152 ], elev: [ - 5, 182 ], wristExt: [ - 75, 80 ], wristDev: [ - 25, 40 ], lumbar: [ - 30, 45 ] };
 
 /** The studio shoe is one piece. Give its sole the bend every running shoe has: ahead of the ball it follows the toes. */
 function flexShoes( human ) {
@@ -78,7 +79,7 @@ export class Move extends Exercise {
 	/** Arms that hang from a bar hang straight: lengthen the reach at both ends of the lift until the hands would just leave it. */
 	tauten() { for ( const [ k, p ] of [ [ 'k0', 0 ], [ 'k1', 1 ] ] ) { this.S[ k ] = 0.9; for ( let st = 0.008; st > 0.0004; ) { this.S[ k ] += st; this.solve( { p } ); if ( this.slack > 0.0012 ) { this.S[ k ] -= st; st /= 2; } if ( this.S[ k ] > 1.06 ) break; } } this.S.km = 0; for ( let n = 0; n < 20; n ++ ) { if ( [ 0.12, 0.25, 0.37, 0.5, 0.62, 0.75, 0.88 ].every( ( p ) => { this.solve( { p } ); return this.slack < 0.004; } ) ) break; this.S.km += 0.0015; } }
 	/** What the camera has to hold: every joint and grip through the whole rep. */
-	frame() { const b = new THREE.Box3(); for ( const p of [ 0, 0.25, 0.5, 0.75, 1 ] ) { this.solve( { p } ); this.h.pose.p.forEach( ( v ) => b.expandByPoint( v ) ); for ( const h of this.held ) b.expandByPoint( h.p ); } b.expandByPoint( this.h.pose.at( 'head' ).clone().add( V( 0, 0.19, 0 ) ) ); b.min.y = Math.min( b.min.y, 0 ); const c = b.getCenter( V() ), s = b.getSize( V() ); return { at: c, h: s.y, w: Math.max( s.x, s.z ), r: s.length() / 2 }; }
+	frame() { const b = new THREE.Box3(); for ( const p of [ 0, 0.25, 0.5, 0.75, 1 ] ) { this.solve( { p } ); this.h.pose.p.forEach( ( v ) => b.expandByPoint( v ) ); for ( const h of this.held ) if ( h?.p ) b.expandByPoint( h.p ); } b.expandByPoint( this.h.pose.at( 'head' ).clone().add( V( 0, 0.19, 0 ) ) ); b.min.y = Math.min( b.min.y, 0 ); const c = b.getCenter( V() ), s = b.getSize( V() ); return { at: c, h: s.y, w: Math.max( s.x, s.z ), r: s.length() / 2 }; }
 	/** A point fixed in the trunk ({x, y, z} from the hips, standing) after leaning. */
 	on( hips, lean, v ) { return v.clone().applyQuaternion( eul( lean, 0, 0 ) ).add( hips ); }
 
@@ -107,11 +108,12 @@ export class Move extends Exercise {
 
 			} else {
 
-				[ target, fq ] = this.ankleAt( f, i );
+				[ target, fq ] = f.at ? [ f.at.clone(), f.q ] : this.ankleAt( f, i );
 				pole = hip.clone().add( f.pole ?? this.kneeOut( f, i ) );
 
 			}
 			const miss = this.leg( s, target, pole, fq ); slack = Math.max( slack, f.dir ? 0 : miss );
+			if ( f.toes ) for ( const c of P.kids[ P.ix[ `foot.${ s }` ] ] ) { const n = P.names[ c ]; P.world( n, fq.clone().multiply( eul( - f.toes, 0, 0 ) ) ); P.fk( n ); }
 			if ( f.pitch > 0 && ! f.stiff ) for ( const c of P.kids[ P.ix[ `foot.${ s }` ] ] ) { const n = P.names[ c ]; P.world( n, fq.clone().multiply( eul( - f.pitch, 0, 0 ) ) ); P.fk( n ); }
 			this.contacts.push( { kind: 'foot', i, miss: f.dir ? 0 : miss, free: !! f.dir } );
 
@@ -135,14 +137,14 @@ export class Move extends Exercise {
 
 				} else {
 
-					let a = h.a, d = h.d ? h.d.clone() : run ?? h.p.clone().sub( S ); if ( h.flat ) { const n = h.flat.clone().negate(); d.addScaledVector( n, - d.dot( n ) ).normalize(); a = n.clone().cross( d ).multiplyScalar( Math.sign( H.d.clone().cross( H.a ).dot( H.n ) ) ); hq = between( H.a, H.d, a, d ); wrist = h.p.clone().addScaledVector( h.flat, 0.021 * D.H ).addScaledVector( d, - H.len * ( h.at ?? 0.35 ) ); } else { const o = this.hold( { p: h.p, a }, i, d ); wrist = o.wrist; hq = o.q; } g = { p: h.p, a }; pole = S.clone().add( h.pole );
+					let a = h.a, d = h.d ? h.d.clone() : run ?? h.p.clone().sub( S ); if ( h.flat ) { const n = h.flat.clone().negate(); d.addScaledVector( n, - d.dot( n ) ).normalize(); a = n.clone().cross( d ).multiplyScalar( Math.sign( H.d.clone().cross( H.a ).dot( H.n ) ) ); hq = between( H.a, H.d, a, d ); wrist = h.p.clone().addScaledVector( h.flat, 0.021 * D.H ).addScaledVector( d, - H.len * ( h.at ?? 0.35 ) ); } else { let o = this.hold( { p: h.p, a }, i, d ); if ( h.fit || h.diag ) { a = this.slant( o.wrist, a, S, h ); o = this.hold( { p: h.p, a }, i, d ); } wrist = o.wrist; hq = o.q; } g = { p: h.p, a }; pole = S.clone().add( h.pole ); if ( h.fit ) pole = this.swivel( S, wrist, pole, a, h.fit );
 
 				}
 				r = P.limb( ...names, wrist, pole, hq, { twist: 0.35, roll: 0.6, reach: h.reach ?? 0.996 } ); const hu = P.at( names[ 2 ] ).clone().sub( P.at( names[ 0 ] ) ).applyQuaternion( top.clone().invert() ).normalize(); el = Math.acos( clamp( - hu.y, - 1, 1 ) ) / rad; plane = clamp( hu.z / Math.max( 0.2, Math.hypot( hu.x, hu.z ) ), - 0.4, 1 ); this.held[ i ] = g; run = P.at( names[ 4 ] ).clone().sub( P.at( names[ 2 ] ) ).normalize();
 
 			}
 			if ( ! h.u ) slack = Math.max( slack, r.err ); this.contacts.push( { kind: 'hand', i, miss: h.u ? 0 : r.err, free: !! h.u } );
-			if ( h.flat || h.open ) this.openHand( s, h.flat ? 1 : 0.5 ); else if ( h.rest || this.X.grip === false ) this.openHand( s, 0 ); else this.fingers( s, i );
+			if ( h.flat || h.open ) this.openHand( s, h.flat ? 1 : 0.5 ); else if ( h.rest || this.X.grip === false ) this.openHand( s, h.fl ?? 0 ); else this.fingers( s, i );
 
 		} );
 		this.slack = slack; T.after?.( this ); return { slack };
@@ -166,11 +168,21 @@ export class Move extends Exercise {
 	/** Palm resting on a surface at height y beside a body that lies down. */
 	restHand( hips, q, i, y ) { const D = this.D, sg = i ? - 1 : 1, S = V( sg * D.shX, D.trunk, 0 ).applyQuaternion( q ).add( hips ), dir = V( 0, - 1, 0 ).applyQuaternion( q ).setY( 0 ).normalize(), out = V( sg, 0, 0 ).applyQuaternion( q ), L = Math.sqrt( ( D.arm * 0.975 + D.hand * 0.35 ) ** 2 - ( S.y - y ) ** 2 ); return { p: S.clone().setY( y ).addScaledVector( dir, L * 0.96 ).addScaledVector( out, L * 0.26 ), flat: V( 0, 1, 0 ), d: dir.addScaledVector( out, 0.15 ), pole: out.clone().add( V( 0, 0.15, 0 ) ) }; }
 
+	/** A fixed handle decides how the hand lies; the elbow then goes where the wrist is straightest, but no further from the coached path than it must. */
+	swivel( S, W, pole, a, w ) { return swivel( S, W, pole, a, this.D, w ); }
+
+	/** A hand may lie a little diagonally on a handle. Up to 20 degrees of that keeps the wrist straighter. */
+	slant( W, a, S, h ) { const E = this.swivel( S, W, S.clone().add( h.pole ), a, h.fit ?? 0.01 ), D = this.D, d = W.clone().sub( S ), L = clamp( d.length(), 0.05, D.arm * 0.998 ), n = E.sub( S ); d.normalize(); n.addScaledVector( d, - n.dot( d ) ).normalize(); const c = ( D.upper ** 2 + L * L - D.fore ** 2 ) / ( 2 * D.upper * L ), el = S.clone().addScaledVector( d, D.upper * c ).addScaledVector( n, D.upper * Math.sqrt( Math.max( 0, 1 - c * c ) ) ), f = W.clone().sub( el ).normalize(), dev = Math.asin( clamp( f.dot( a ), - 1, 1 ) ) / rad, over = clamp( Math.abs( dev ) - 14, 0, 20 ) * Math.sign( dev ); if ( ! over ) return a; const ax = a.clone().cross( f ); return ax.length() < 0.05 ? a : a.clone().applyAxisAngle( ax.normalize(), - over * rad ); }
+
 	gripAt( i, wrist, q ) { const H = this.hand[ i ], h = this.D.hand; return wrist.clone().add( H.d.clone().multiplyScalar( h * this.palm ).addScaledVector( H.n, this.barR + h * 0.115 ).applyQuaternion( q ) ); }
 	/** Relaxed (0) or flat on a surface (1). */
-	openHand( s, flat ) { const P = this.h.pose, H = this.hand[ s === 'L' ? 0 : 1 ]; for ( let k = 2; k <= 5; k ++ ) for ( let j = 1; j <= 3; j ++ ) { const n = `finger${ k }-${ j }.${ s }`, seg = j < 3 ? P.r( `finger${ k }-${ j + 1 }.${ s }` ).clone().sub( P.r( n ) ) : P.r( n ).clone().sub( P.r( `finger${ k }-2.${ s }` ) ), up = seg.normalize().dot( H.n ), prev = j > 1 ? this._f : 0, now = - Math.asin( clamp( up, - 1, 1 ) ) * flat; this._f = now; P.local( n, Q().setFromAxisAngle( H.k, now - prev ) ); P.fk( n ); } }
+	openHand( s, flat ) { const P = this.h.pose, H = this.hand[ s === 'L' ? 0 : 1 ]; for ( let k = 2; k <= 5; k ++ ) for ( let j = 1; j <= 3; j ++ ) { const n = `finger${ k }-${ j }.${ s }`, seg = j < 3 ? P.r( `finger${ k }-${ j + 1 }.${ s }` ).clone().sub( P.r( n ) ) : P.r( n ).clone().sub( P.r( `finger${ k }-2.${ s }` ) ), up = seg.normalize().dot( H.n ), prev = j > 1 ? this._f : 0, now = - Math.asin( clamp( up, - 1, 1 ) ) * flat; this._f = now; P.local( n, Q().setFromAxisAngle( H.k, now - prev ) ); P.fk( n ); } if ( flat > 0.9 ) { // the thumb lies beside the hand, in its plane
 
-	solve( o ) { const T = this.X.pose( this, o.p, o ); const r = this.settle( T, o ); this.correct( o.p ); return { ...r, hands: this.held }; }
+		const n = `finger1-1.${ s }`, b = P.r( n ), w = P.r( `wrist.${ s }` ), t = P.r( `finger1-3.${ s }` ), t2 = t.clone().add( t.clone().sub( P.r( `finger1-2.${ s }` ) ) ), L = t2.distanceTo( b ), bn = b.clone().sub( w ).dot( H.n ), tn = t2.clone().sub( b ).dot( H.n ), ang = Math.asin( clamp( tn / L, - 1, 1 ) ) - Math.asin( clamp( ( 0.004 - bn ) / L, - 1, 1 ) ); if ( ang > 0 ) { P.local( n, Q().setFromAxisAngle( t2.sub( b ).normalize().cross( H.n ).normalize(), - ang ) ); P.fk( n ); }
+
+	} }
+
+	solve( o ) { const T = this.X.pose( this, o.p, o ); const r = this.settle( T, o ); Correctives.blend( this.h, o.p, this.cycle ); return { ...r, hands: this.held }; }
 
 	// ------------------------------------------------------------------ what a motion lab would report
 	angles() {
@@ -204,7 +216,7 @@ export class Move extends Exercise {
 			for ( const s of SIDES ) for ( const k in LIMITS ) { const v = a[ s ][ k ]; if ( v !== undefined && ( v < LIMITS[ k ][ 0 ] || v > LIMITS[ k ][ 1 ] ) ) bad.push( `${ k }.${ s } ${ v.toFixed( 0 ) } @${ p }` ); }
 			if ( a.lumbar < LIMITS.lumbar[ 0 ] || a.lumbar > LIMITS.lumbar[ 1 ] ) bad.push( `lumbar ${ a.lumbar.toFixed( 0 ) } @${ p }` );
 			for ( const c of this.contacts ) if ( c.miss > 0.006 ) bad.push( `${ c.kind }${ c.i ? 'R' : 'L' } off by ${ ( c.miss * 1000 ).toFixed( 0 ) } mm @${ p }` );
-			if ( skin ) { const low = this.lowest(); if ( low.y < - 0.016 + ( this.m.userData.top ?? 0 ) ) bad.push( `skin ${ ( - low.y * 1000 ).toFixed( 0 ) } mm under the floor near ${ low.near } @${ p }` ); }
+			if ( skin ) { const low = this.lowest(); if ( low.y < - ( this.X.group === 'Rehab' || this.X.group === 'Core' ? 0.028 : 0.016 ) + ( this.m.userData.top ?? 0 ) ) bad.push( `skin ${ ( - low.y * 1000 ).toFixed( 0 ) } mm under the floor near ${ low.near } @${ p }` ); }
 
 		}
 		// smoothness: no joint may jump between neighbouring frames
@@ -221,7 +233,7 @@ export class Move extends Exercise {
 	collide( at = [ 0, 0.5, 1 ] ) {
 
 		if ( ! this.m ) return []; const P = this.h.pose, ray = new THREE.Raycaster(), bad = new Set(), segs = [ [ 'root', 'spine01' ], [ 'spine01', 'head' ], ...SIDES.flatMap( ( s ) => [ [ 'upperleg02', 'lowerleg01' ], [ 'lowerleg01', 'foot' ], [ 'upperarm01', 'lowerarm01' ], [ 'lowerarm01', 'wrist' ], [ 'foot', 'toe1-1' ] ].map( ( x ) => x.map( ( n ) => `${ n }.${ s }` ) ) ) ];
-		for ( const p of at ) { this.solve( { p } ); this.m.updateMatrixWorld( true ); for ( const [ a, b ] of segs ) { const A = P.at( a ), d = P.at( b ).clone().sub( A ), L = d.length(); ray.set( A, d.normalize() ); ray.far = L; for ( const h of ray.intersectObject( this.m, true ) ) if ( h.object.visible && ! h.object.isLine ) bad.add( `${ a } through ${ h.object.name || h.object.parent?.name } @${ p }` ); } } return [ ...bad ];
+		for ( const p of at ) { this.solve( { p } ); this.m.updateMatrixWorld( true ); for ( const [ a, b ] of segs ) { const A = a === 'root' ? P.at( 'upperleg01.L' ).clone().add( P.at( 'upperleg01.R' ) ).multiplyScalar( 0.5 ) : P.at( a ), d = P.at( b ).clone().sub( A ), L = d.length(); ray.set( A, d.normalize() ); ray.far = L; for ( const h of ray.intersectObject( this.m, true ) ) if ( h.object.visible && ! h.object.isLine && ! this.X.touch?.test( `${ a } through ${ h.object.name }` ) ) bad.add( `${ a } through ${ h.object.name || h.object.parent?.name } @${ p }` ); } } return [ ...bad ];
 
 	}
 

@@ -30,15 +30,40 @@ const casts = new THREE.Raycaster();
 /** Height of the first surface of `o` under (x, z), or the hit along any ray. */
 export function hit( o, from, dir, name ) { o.updateMatrixWorld( true ); casts.set( from, dir ); casts.far = 10; const h = casts.intersectObject( o, true ).filter( ( k ) => k.object.isMesh && ( ! name || name.test( k.object.name ) ) )[ 0 ]; return h ? { p: h.point.clone(), n: h.face.normal.clone().transformDirection( h.object.matrixWorld ), o: h.object } : null; }
 
-/** Centre, axis and radius of the rubber grip nearest to a point, read off its own mesh, in `host` space. */
-export function gripNear( host, at, { reach = 0.05, name = /grip|foam|handle/i } = {} ) {
+/** Every separate tube in the meshes with this name: its centre line where it is straight, its radius and its length, in `host` space. */
+const cacheTubes = new WeakMap();
+export function tubes( host, name ) {
 
-	host.updateMatrixWorld( true ); const inv = host.matrixWorld.clone().invert(), v = V(), pts = []; host.traverse( ( o ) => { if ( ! o.isMesh || ! name.test( o.name ) ) return; const p = o.geometry.attributes.position, m = inv.clone().multiply( o.matrixWorld ); for ( let i = 0; i < p.count; i ++ ) { v.fromBufferAttribute( p, i ).applyMatrix4( m ); if ( v.distanceTo( at ) < reach ) pts.push( v.clone() ); } } );
-	if ( pts.length < 12 ) return null; let best = null, cost = 1e9;
-	const c = pts.reduce( ( s, p ) => s.add( p ), V() ).divideScalar( pts.length ); // the axis is the direction round which the points keep one distance
-	const test = ( a, c0 ) => { let s = 0, s2 = 0; for ( const p of pts ) { const d = p.clone().sub( c0 ), r = d.addScaledVector( a, - d.dot( a ) ).length(); s += r; s2 += r * r; } s /= pts.length; return [ s2 / pts.length - s * s, s ]; };
-	for ( let i = 0; i < 1500; i ++ ) { const y = 1 - i / 1500, r = Math.sqrt( 1 - y * y ), t = i * 2.399963, a = V( Math.cos( t ) * r, y, Math.sin( t ) * r ), [ k, rr ] = test( a, c ); if ( k < cost ) { cost = k; best = { a, r: rr }; } }
-	let c1 = c.clone(); for ( let n = 0, st = 0.004; n < 160; n ++ ) { const t = c1.clone().add( V( Math.sin( n * 7.1 ), Math.sin( n * 3.7 + 1 ), Math.sin( n * 5.3 + 2 ) ).multiplyScalar( st ) ), a = best.a.clone().add( V( Math.sin( n * 2.9 ), Math.sin( n * 9.1 + 1 ), Math.sin( n * 4.3 + 2 ) ).multiplyScalar( st * 5 ) ).normalize(), [ k, rr ] = test( a, t ); if ( k < cost ) { cost = k; best = { a, r: rr }; c1 = t; } else st *= 0.975; }
-	return { p: c1, a: best.a, r: best.r, spread: Math.sqrt( cost ) };
+	host.updateMatrixWorld( true ); const inv = host.matrixWorld.clone().invert(), out = [];
+	host.traverse( ( o ) => {
+
+		if ( ! o.isMesh || ! name.test( o.name ) ) return; const g = o.geometry, pos = g.attributes.position; let parts = cacheTubes.get( g );
+		if ( ! parts ) { // vertices that share a place or a triangle belong together
+
+			const id = new Map(), of = new Int32Array( pos.count ), up = []; const find = ( i ) => { while ( up[ i ] !== i ) i = up[ i ] = up[ up[ i ] ]; return i; };
+			for ( let i = 0; i < pos.count; i ++ ) { const k = `${ Math.round( pos.getX( i ) * 5e3 ) },${ Math.round( pos.getY( i ) * 5e3 ) },${ Math.round( pos.getZ( i ) * 5e3 ) }`; let n = id.get( k ); if ( n === undefined ) { n = up.length; up.push( n ); id.set( k, n ); } of[ i ] = n; }
+			const ix = g.index, n = ix ? ix.count : pos.count, at = ( i ) => of[ ix ? ix.getX( i ) : i ]; for ( let i = 0; i < n; i += 3 ) { const a = find( at( i ) ); up[ find( at( i + 1 ) ) ] = a; up[ find( at( i + 2 ) ) ] = a; }
+			const sets = new Map(); for ( let i = 0; i < pos.count; i ++ ) { const r = find( of[ i ] ); ( sets.get( r ) ?? sets.set( r, [] ).get( r ) ).push( V().fromBufferAttribute( pos, i ) ); } parts = [ ...sets.values() ].filter( ( p ) => p.length >= 24 ); cacheTubes.set( g, parts );
+
+		}
+		const m = inv.clone().multiply( o.matrixWorld ); for ( const p of parts ) out.push( p.map( ( v ) => v.clone().applyMatrix4( m ) ) );
+
+	} ); return out;
 
 }
+const longest = ( pts, c ) => { // direction of greatest spread, by power iteration
+	let a = V( 0.3, 0.5, 0.8 ).normalize(); for ( let n = 0; n < 60; n ++ ) { const s = V(); for ( const p of pts ) { const d = p.clone().sub( c ); s.addScaledVector( d, d.dot( a ) ); } a = s.normalize(); } return a; };
+/** Centre, axis and radius of the grip nearest to a point, read off its own mesh, in `host` space. */
+export function gripNear( host, at, { name = /grip|foam|handle/i, half = 0.05 } = {} ) {
+
+	let best, d = 1e9; for ( const p of tubes( host, name ) ) { const b = new THREE.Box3().setFromPoints( p ), k = b.distanceToPoint( at ) + 0.0005 / b.getSize( V() ).length(); if ( k < d ) { d = k; best = p; } } if ( ! best ) return null;
+	const mid = ( q ) => q.reduce( ( s, p ) => s.add( p ), V() ).divideScalar( q.length ), fit = ( q ) => { const c = mid( q ), a = longest( q, c ); let s = 0, s2 = 0, t0 = 9, t1 = - 9; for ( const p of q ) { const e = p.clone().sub( c ), t = e.dot( a ), r = e.addScaledVector( a, - t ).length(); s += r; s2 += r * r; t0 = Math.min( t0, t ); t1 = Math.max( t1, t ); } s /= q.length; return { p: c.addScaledVector( a, ( t0 + t1 ) / 2 ), a, r: s, spread: Math.sqrt( Math.max( 0, s2 / q.length - s * s ) ), len: t1 - t0 }; };
+	let f = fit( best ); if ( f.spread > 0.0035 ) { // a bent handle: keep to the straight piece round the point
+
+		for ( let h = half; h < 0.12; h *= 1.3 ) { const q = best.filter( ( p ) => p.distanceTo( at ) < h + 0.02 ); if ( q.length < 24 ) continue; const g = fit( q ); if ( g.len > g.r * 2.6 ) { f = g; break; } }
+
+	}
+	const t = clampT( at.clone().sub( f.p ).dot( f.a ), Math.max( 0, f.len / 2 - 0.045 ) ); f.p.addScaledVector( f.a, t ); return f;
+
+}
+const clampT = ( x, m ) => Math.max( - m, Math.min( m, x ) );

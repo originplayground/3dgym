@@ -37,7 +37,7 @@ export const STANDING = {
 		phases: { press: 'Push the floor away', hold: 'Hips to the bar, stand tall', lower: 'Hips back, bar on the legs', pause: 'Reset the brace' }, breathe: 'Brace before the bar leaves the floor',
 		muscles: { glutes: 1, hams: 0.8, erectors: 0.9, quads: 0.7, traps: 0.5, lats: 0.4, forearms: 0.6 },
 		form: { stance: width( 'Stance', 0.7, 1.1, 0.8 ), toes: deg( 'Toes out', 0, 25, 12 ) }, rig: barRig,
-		setup( e, f ) { pullSetup( e, { stance: f.stance, toes: f.toes, shank: 11, low: 0.225, gx: e.D.shX * Math.max( 1.18, f.stance + 0.3 ) } ); }, pose: ( e, p ) => pull( e, p, {} ),
+		setup( e, f ) { pullSetup( e, { stance: f.stance, toes: f.toes, shank: 8, low: 0.225, gx: e.D.shX * Math.max( 1.18, f.stance + 0.3 ) } ); }, pose: ( e, p ) => pull( e, p, {} ),
 	},
 	sumo: {
 		straight: true, label: 'Sumo deadlift', group: 'Hinge', kit: '20 kg bar, bumper plates', loads: [ 60, 80, 100, 120, 140, 180, 220 ], unit: 'kg', start: { male: 140, female: 80 }, view: { az: 0.7, el: 0.06, dist: 4.4, at: [ 0, 0.8, 0 ] }, thumbs: [ 'around', 'hook' ], stick: 0.35,
@@ -51,7 +51,7 @@ export const STANDING = {
 			const want = lerp( S.lean0, 0, smooth( p, 0, 1 ) ), hy = Math.min( topY, y + Lp - Math.cos( ( want + tip ) * rad ) * len ), lean = Math.acos( clamp( ( y + Lp - hy ) / len, - 1, 1 ) ) / rad - tip, r = { lean, hip: V( 0, hy, bz + 0.02 * ( 1 - p ) - ( S.tz - O.z ) * smooth( p, 0.5, 1 ) - Math.sin( ( lean + tip ) * rad ) * len ) }; setBar( e, y, bz );
 			return { hips: r.hip, q: eul( r.lean, 0, 0 ), neck: [ - r.lean * 0.28 ], foot: f, breath: 0.5, hand: () => SIDES.map( ( s, i ) => ( { p: V( sg( i ) * S.gx, y, bz ), a: out( i ), d: V( 0, - 1, 0.02 ), pole: V( sg( i ) * 0.5, - 0.4, - 0.6 ), reach: 0.999, scap: [ - 2, 2 ] } ) ) };
 
-		}, ready( e ) { e.S.lean0 = 50; },
+		}, ready( e ) { e.S.lean0 = 46; },
 	},
 	rdl: {
 		straight: true, label: 'Romanian deadlift', group: 'Hinge', kit: '20 kg bar, bumper plates', loads: [ 40, 60, 80, 100, 120, 140 ], unit: 'kg', start: { male: 100, female: 60 }, view: { az: 1.3, el: 0.05, dist: 4.4, at: [ 0, 0.85, 0 ] }, startsTop: true, thumbs: [ 'around', 'hook' ],

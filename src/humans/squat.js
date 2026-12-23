@@ -25,7 +25,7 @@ export class BackSquat extends Exercise {
 		this.shelf = V( 0, y0, z0 - ( this.h.body.cloth ?? 0.003 ) - 0.005 ).sub( P.r( 'spine01' ) );
 		const f = P.r( 'foot.L' ), t = P.r( 'toe1-1.L' ), len = Math.hypot( t.x - f.x, t.z - f.z ); this.mid = this.z; // bar line: over the arch
 		this.feet = [ 1, - 1 ].map( ( sg ) => V( sg * P.r( 'upperarm01.L' ).x * stance, f.y, this.z - len * 0.42 * Math.cos( toes * rad ) ) );
-		this.gripX = P.r( 'upperarm01.L' ).x * 1.95;
+		this.gripX = P.r( 'upperarm01.L' ).x * ( this.h.who === 'male' ? 1.58 : 1.95 );
 		const leg = P.r( 'upperleg01.L' ).distanceTo( P.r( 'lowerleg01.L' ) ) + P.r( 'lowerleg01.L' ).distanceTo( P.r( 'foot.L' ) );
 		this.top = f.y + Math.sqrt( ( leg * 0.9970 ) ** 2 - ( this.feet[ 0 ].x - P.r( 'upperleg01.L' ).x ) ** 2 ) - 0.002; this.low = this.top * 0.5;
 		let lo = f.y + 0.15, hi = this.top - 0.1; for ( let n = 0; n < 18; n ++ ) { const y = ( lo + hi ) / 2, k = this.balance( y ); if ( k.knee.y > y - ( this.deeper ?? 0 ) ) lo = y; else hi = y; } this.low = hi;

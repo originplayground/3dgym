@@ -10,7 +10,8 @@ import UniformTypeIdentifiers
 import WebKit
 
 enum Athlete: String { case both, kai = "male", nova = "female" }
-enum AthleteCamera: String { case full, face, grip, back }
+enum AthleteCamera: String { case film, full, face, grip, back }
+enum AthleteWorld: String { case ultramarine, chalk, oxblood, noir }
 
 enum AthleteEvent: Equatable {
     case ready
@@ -22,6 +23,7 @@ enum AthleteEvent: Equatable {
 struct AthletesView: UIViewRepresentable {
     var athlete: Athlete = .both
     var view: AthleteCamera = .full
+    var world: AthleteWorld = .ultramarine
     var isPlaying = true
     var speed = 1.0
     var onEvent: (AthleteEvent) -> Void = { _ in }
@@ -35,7 +37,7 @@ struct AthletesView: UIViewRepresentable {
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.isOpaque = false
-        web.backgroundColor = UIColor(red: 0.047, green: 0.055, blue: 0.067, alpha: 1)
+        web.backgroundColor = UIColor(red: 0.106, green: 0.184, blue: 0.753, alpha: 1)
         web.scrollView.isScrollEnabled = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.navigationDelegate = context.coordinator
@@ -60,7 +62,8 @@ struct AthletesView: UIViewRepresentable {
         parts.scheme = BundleFiles.scheme
         parts.host = "app"
         parts.path = "/index.html"
-        parts.queryItems = [.init(name: "tier", value: "mobile"), .init(name: "show", value: athlete.rawValue), .init(name: "view", value: view.rawValue)]
+        parts.queryItems = [.init(name: "tier", value: "mobile"), .init(name: "show", value: athlete.rawValue), .init(name: "world", value: world.rawValue)]
+        if view != .film { parts.queryItems?.append(.init(name: "view", value: view.rawValue)) }
         return parts.url!
     }
 
@@ -69,17 +72,18 @@ struct AthletesView: UIViewRepresentable {
         weak var web: WKWebView?
         var wanted: AthletesView?
         private var isReady = false
-        private var sent: (Athlete, AthleteCamera, Bool, Double)?
+        private var sent: (Athlete, AthleteCamera, Bool, Double, AthleteWorld)?
 
         /// Sends only what changed, so a SwiftUI refresh never restarts a camera move.
         func sync() {
             guard isReady, let web, let wanted else { return }
             var calls: [String] = []
             if sent?.0 != wanted.athlete { calls.append("gym3d.show('\(wanted.athlete.rawValue)')") }
-            if sent?.1 != wanted.view { calls.append("gym3d.view('\(wanted.view.rawValue)')") }
+            if sent?.1 != wanted.view { calls.append(wanted.view == .film ? "gym3d.film(true)" : "gym3d.view('\(wanted.view.rawValue)')") }
             if sent?.2 != wanted.isPlaying { calls.append("gym3d.play(\(wanted.isPlaying))") }
             if sent?.3 != wanted.speed { calls.append("gym3d.speed(\(wanted.speed))") }
-            sent = (wanted.athlete, wanted.view, wanted.isPlaying, wanted.speed)
+            if sent?.4 != wanted.world { calls.append("gym3d.world('\(wanted.world.rawValue)')") }
+            sent = (wanted.athlete, wanted.view, wanted.isPlaying, wanted.speed, wanted.world)
             if !calls.isEmpty { web.evaluateJavaScript(calls.joined(separator: ";") + ";0") }
         }
 

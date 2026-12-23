@@ -67,6 +67,7 @@
   "strands": 24000,
   "tail": 9000,
   "tailLength": 0.36,
+  "hairlineHeight": 0.064,
   "hairline": "skins/young_african_female/young_darkskinned_female_diffuse.png",
   "hairLevels": [
    0.24,

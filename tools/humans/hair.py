@@ -86,6 +86,8 @@ def make_hair(g, who, c, P, N, T, hv, huv, jt, raw, mpfb):
         A = adjacency(T, len(P)); den = np.where(den > 0, den, 0)
         for _ in range(14): den = .4 * den + .6 * (A @ den)
         ears = (np.abs(P[:, 0]) > .058) & (P[:, 1] < jt['eye.L'][1] + .012) & (P[:, 2] > ez - .022); den = np.where(ears, 0, ss(.02, .95, den) ** 1.5)
+        # the painted line sits high for this skull: bring it down to a natural brow-to-hair distance, falling away at the temples
+        line = jt['eye.L'][1] + c['hairlineHeight'] - 4 * P[:, 0] ** 2 - .5 * np.maximum(ez + .065 - P[:, 2], 0); front = ss(-.003, .022, P[:, 1] - line + rng.normal(0, .002, len(P))) * (P[:, 1] > jt['eye.L'][1] + .012) * (P[:, 2] > ez - .01); den = np.maximum(den, np.where(ears, 0, front))
         for _ in range(4): den = .5 * den + .5 * (A @ den)
     root, nor, d = scatter(P, N, T, np.where(den > .03, den, 0), c['strands'], rng)
     J = jt['head']; ex = {}

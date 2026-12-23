@@ -1,11 +1,12 @@
 // Loads a person (GLB from tools/humans) and gives it skin, eyes, hair and clothes.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { skinMaterial, eyeMaterial, clothMaterial, fibreMaterial, corneaMaterial } from './materials.js';
+import { skinMaterial, eyeMaterial, clothMaterial, metalMaterial, fibreMaterial, corneaMaterial } from './materials.js';
 import { createHair } from './hair.js';
 import { Pose } from './pose.js';
-import { LOOKS } from './looks.js';
+import { LOOKS, WORLDS } from './looks.js';
 
+const STUDIO = { male: new URL( './assets/male-studio.glb', import.meta.url ).href, female: new URL( './assets/female-studio.glb', import.meta.url ).href };
 const FILES = { male: new URL( './assets/male.glb', import.meta.url ).href, female: new URL( './assets/female.glb', import.meta.url ).href };
 
 export const TIERS = {
@@ -15,7 +16,7 @@ export const TIERS = {
 };
 
 /** @returns {Promise<Human>} group in metres, Y up, facing +Z, feet on y = 0 */
-export async function loadHuman( who, { url = FILES[ who ], tier = 'high', look = 0, data, progress } = {} ) {
+export async function loadHuman( who, { kit = 'campaign', url = ( kit === 'studio' ? STUDIO : FILES )[ who ], tier = 'high', world = Object.keys( WORLDS )[ 0 ], data, progress } = {} ) {
 
 	const loader = new GLTFLoader();
 	// a strict content security policy may forbid fetch( blob: ), which three's bitmap path needs; plain images still work
@@ -23,13 +24,13 @@ export async function loadHuman( who, { url = FILES[ who ], tier = 'high', look 
 	if ( ! await fetch( probe ).then( () => true, () => false ) ) loader.register( ( parser ) => { parser.textureLoader = new THREE.TextureLoader( parser.options.manager ); return { name: 'image-textures' }; } );
 	URL.revokeObjectURL( probe );
 	const gltf = data ? await loader.parseAsync( data, '' ) : await loader.loadAsync( url, progress );
-	return new Human( who, gltf, TIERS[ tier ], look );
+	return new Human( who, gltf, TIERS[ tier ], world );
 
 }
 
 export class Human {
 
-	constructor( who, gltf, tier, look ) {
+	constructor( who, gltf, tier, world ) {
 
 		this.who = who; this.tier = tier; this.root = gltf.scene; this.root.name = who;
 		this.meshes = {}; this.info = {};
@@ -45,6 +46,7 @@ export class Human {
 			head: new THREE.Vector3().setFromMatrixPosition( inv[ i ].clone().invert() ),
 		} ) ) );
 		this.morphs = {};
+		const P = this.pose, male = who === 'male', at = { neck: P.r( 'neck01' ).clone(), ankle: P.r( 'foot.L' ).clone(), tag: male ? { tee: new THREE.Vector3( 0, P.r( 'neck01' ).y - 0.365, 0 ), shorts: new THREE.Vector3( 0.215, P.r( 'lowerleg01.L' ).y + 0.082, 0 ) } : { pants: new THREE.Vector3( 0.115, P.r( 'spine05' ).y - 0.135, 0 ) } };
 		for ( const [ name, m ] of Object.entries( this.meshes ) ) {
 
 			const src = m.material; m.frustumCulled = false; m.castShadow = ! /brows|lashes|teeth|tongue|eyes/.test( name ); m.receiveShadow = true;
@@ -54,16 +56,18 @@ export class Human {
 			else if ( name === 'cornea' ) { m.material = corneaMaterial(); m.castShadow = false; }
 			else if ( name === 'brows' ) m.material = fibreMaterial( src, L.browColor, L.browGain );
 			else if ( name === 'lashes' ) m.material = fibreMaterial( src, 0x070504, 1.5 );
-			else if ( name === 'teeth' ) { const c = m.material = src.clone(); c.roughness = 0.24; c.color.set( 0xcfc8bd ); c.envMapIntensity = 0.45; }
+			else if ( name === 'teeth' ) { const c = m.material = src.clone(); c.roughness = 0.24; c.color.set( 0xcfc8bd ); c.envMapIntensity = 0.45; m.visible = false; } // the mouth stays shut, and at a distance teeth glint through the lips
 			else if ( name === 'tongue' ) { const c = m.material = src.clone(); c.map = null; c.color.set( 0x6e302e ); c.roughness = 0.4; c.envMapIntensity = 0.4; }
-			else if ( LOOKS.cloth.includes( name ) ) m.material = clothMaterial( name, { ...L.kit[ look ], ...( L.kit[ look ][ name ] ?? {} ) }, { detail: tier.detail } );
+			else if ( LOOKS.cloth.includes( name ) ) m.material = clothMaterial( name, WORLDS[ world ], { detail: tier.detail, at: { ...at, tag: at.tag[ name ] ?? new THREE.Vector3( 0, - 9, 0 ) } } );
+			else if ( LOOKS.metal.includes( name ) ) m.material = metalMaterial( name, WORLDS[ world ] );
+			if ( L.hide.includes( name ) ) m.visible = false;
 			for ( const k of Object.keys( m.morphTargetDictionary ?? {} ) ) ( this.morphs[ k ] ??= [] ).push( [ m, m.morphTargetDictionary[ k ] ] );
 
 		}
 
 		if ( L.skin.lip ) this.meshes.head.material.userData.uniforms.uLipTint.value.set( ...L.skin.lip );
 		this.hair = createHair( this, gltf, L.hair, tier );
-		this.measure(); this.restPose();
+		this.body = { ...L.fit, height: this.pose.r( 'head' ).y + 0.16 }; this.shades( L.shades ); this.restPose();
 
 	}
 
@@ -71,41 +75,38 @@ export class Human {
 
 	setMorph( name, v ) { for ( const [ m, i ] of this.morphs[ name ] ?? [] ) m.morphTargetInfluences[ i ] = v; }
 
-	setLook( i ) {
+	/** Dye everything worn. w = a WORLDS entry, or any blend of two. */
+	dye( w ) { for ( const n of [ ...LOOKS.cloth, ...LOOKS.metal ] ) this.meshes[ n ]?.material.userData.tone( w ); }
 
-		const L = LOOKS[ this.who ].kit[ i ];
-		for ( const n of LOOKS.cloth ) {
-
-			const u = this.meshes[ n ]?.material.userData.uniforms; if ( ! u ) continue;
-			const p = { ...L, ...( L[ n ] ?? {} ) };
-			u.cA.value.set( p.a ); u.cB.value.set( p.b ); u.cTrim.value.set( p.trim ); u.cGlow.value.set( p.glow ); u.uGlow.value = p.glowPower ?? 1.6;
-
-		}
-
-	}
-
-	/** Body depths the pose needs to sit on real surfaces: how far skin is behind a joint. */
-	measure() {
-
-		const P = this.pose, out = {}, v = new THREE.Vector3();
-		const back = ( y, xw ) => { let z = 9; for ( const n of [ 'body', 'top', 'leggings', 'shorts' ] ) { const a = this.meshes[ n ]?.geometry.attributes.position; if ( ! a ) continue; for ( let i = 0; i < a.count; i ++ ) { v.fromBufferAttribute( a, i ); if ( Math.abs( v.y - y ) < 0.012 && Math.abs( v.x ) < xw && v.z < z ) z = v.z; } } return z; };
-		const s2 = P.r( 'spine02' ), hip = P.r( 'upperleg01.L' );
-		out.upperBack = s2.z - back( s2.y + 0.05, 0.12 );
-		out.butt = hip.z - back( hip.y - 0.02, 0.14 );
-		out.thigh = P.r( 'upperleg02.L' ).z - back( P.r( 'upperleg02.L' ).y - 0.05, 0.16 );
-		out.height = P.r( 'head' ).y + 0.16;
-		this.body = out;
-
-	}
+	shades( on ) { this.meshes.shield.visible = on; }
 
 	setSkin( { sweat, flush } ) { for ( const n of [ 'head', 'body' ] ) { const u = this.meshes[ n ].material.userData.uniforms; if ( sweat !== undefined ) u.uSweat.value = sweat; if ( flush !== undefined ) u.uFlush.value = flush; } }
 
-	/** Push the solved pose to the skeleton and advance hair and luminous seams. */
+	/** New proportions: move the bones to the edited rest pose. */
+	rebind() {
+
+		const R = this.pose.rest, sk = Object.values( this.meshes ).find( ( m ) => m.isSkinnedMesh ).skeleton;
+		this.bones.forEach( ( b, i ) => { const p = this.pose.parent[ i ]; if ( p >= 0 ) b.position.copy( R[ i ] ).sub( R[ p ] ); sk.boneInverses[ i ].makeTranslation( - R[ i ].x, - R[ i ].y, - R[ i ].z ); } );
+		for ( const m of Object.values( this.meshes ) ) if ( m.isSkinnedMesh && m.skeleton !== sk ) m.skeleton.boneInverses = sk.boneInverses;
+
+	}
+
+	/** Colours that are not geometry. */
+	paint( { skin, iris, hair, top, bottom, shoe, socks } ) {
+
+		const M = this.meshes, set = ( n, hex, k = 1.35 ) => { const u = M[ n ]?.material.userData.uniforms; if ( ! u || hex === undefined ) return; u.cA.value.set( hex ); u.cC.value.set( hex ).multiplyScalar( k ).addScalar( 0.04 ); M[ n ].material.sheenColor.copy( u.cC.value ); };
+		if ( skin !== undefined ) { const t = skin, c = t < 0 ? [ 1 + 0.60 * t, 1 + 0.68 * t, 1 + 0.74 * t ] : [ 1 + 0.62 * t, 1 + 0.78 * t, 1 + 0.95 * t ]; for ( const n of [ 'head', 'body' ] ) M[ n ].material.color.setRGB( ...c ); }
+		if ( iris !== undefined ) { const u = M.eyes.material.userData.uniforms; u.uIrisIn.value.set( iris ); u.uIrisOut.value.set( iris ).multiplyScalar( 0.4 ); }
+		if ( hair !== undefined ) { const c = new THREE.Color( hair ); for ( const m of this.hair?.mats ?? [] ) { m.userData.uniforms.cRoot.value.copy( c ).multiplyScalar( 0.45 ); m.userData.uniforms.cTip.value.copy( c ); } M.head.material.userData.uniforms.uHair.value.copy( c ).multiplyScalar( 0.4 ); }
+		for ( const n of [ 'crew', 'tank' ] ) set( n, top ); for ( const n of [ 'short', 'tights' ] ) set( n, bottom ); set( 'shoe', shoe, 1.2 ); set( 'socks', socks, 1.1 );
+
+	}
+
+	/** Push the solved pose to the skeleton and advance the hair. */
 	commit( t, dt ) {
 
 		this.pose.apply( this.bones ); this.root.updateMatrixWorld( true );
 		this.hair?.update( t, dt );
-		for ( const n of LOOKS.cloth ) { const u = this.meshes[ n ]?.material.userData.uniforms; if ( u ) u.uFlow.value = t; }
 
 	}
 

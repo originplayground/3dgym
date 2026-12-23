@@ -1,28 +1,33 @@
-// Art direction in one place: skin response, hair and kit colourways.
-export const LOOKS = {
-	cloth: [ 'top', 'leggings', 'shorts', 'sleeve', 'upper', 'sole' ],
-	male: {
-		label: 'Kai', face: { squint: 0.25, browUp: 0.1 }, // resting expression
+// Art direction in one place. One colour per world: set, machine and clothes share it, and skin is the only thing that does not.
 
+// kit tones, light to dark: a = main cloth, b = deeper cloth, c = raised cloth and foam
+export const WORLDS = {
+	ultramarine: { label: 'Ultramarine', ink: '#ffffff', set: 0x1b2fc0, word: 0x1f35d2, a: 0x2239cf, b: 0x15249a, c: 0x3a55ea, lens: 0x4a63ff, label2: 0xf2f3f7, frame: 0x1c30bd, pad: 0x182aa6, dark: 0x111d78, key: 1, sky: 1, warm: 0xfff3e6 },
+	chalk: { label: 'Chalk', ink: '#16181a', set: 0xc9cbcc, word: 0xd3d5d5, a: 0xcfcfcc, b: 0xb0b2b3, c: 0xe0e0dd, lens: 0x9aa0a6, label2: 0x1c1d1f, frame: 0xd0d2d2, pad: 0xbfc1c2, dark: 0x9c9fa1, key: 0.62, sky: 0.7, warm: 0xfff6ec },
+	oxblood: { label: 'Oxblood', ink: '#ffffff', set: 0x6d0f1a, word: 0x7c121f, a: 0x7a1420, b: 0x4c0b14, c: 0x9a2231, lens: 0xa0202e, label2: 0xf3e9e7, frame: 0x6a101b, pad: 0x570c16, dark: 0x3a0810, key: 1, sky: 1, warm: 0xffeede },
+	noir: { label: 'Noir', ink: '#ffffff', set: 0x1a1b1d, word: 0x202224, a: 0x232527, b: 0x151618, c: 0x36393c, lens: 0x2a2c30, label2: 0xe6e7e8, frame: 0x1c1d1f, pad: 0x17181a, dark: 0x101112, key: 1.12, sky: 1.1, warm: 0xfff0e0 },
+};
+
+export const LOOKS = {
+	cloth: [ 'tee', 'shorts', 'pants', 'top', 'base', 'socks', 'shoe', 'crew', 'tank', 'short', 'tights' ], metal: [ 'shield', 'chain', 'hoops' ],
+	male: {
+		label: 'Kai', face: { squint: 0.22, browUp: 0.06, press: 0.48 }, // resting expression
+		wears: [ 'Heavyweight boxy tee', 'Nylon court short', 'Sculpted foam runner', 'Mirror shield, curb chain' ],
+		fit: { upperBack: 0.0543, butt: 0.0926, thigh: 0.0789 }, // joint to dressed surface, metres: how the body meets the pads
+		shades: true, hide: [ 'hoops' ],
 		skin: { tone: 0xffffff, scatter: 0.75, rough: 0.47 },
 		iris: [ 0x3a2314, 0x1a0f09 ],
 		browColor: 0x0b0706, browGain: 1.5,
 		hair: { root: 0x070504, tip: 0x17100c, spec: 0.5 },
-		kit: [
-			{ name: 'Graphite / Volt', a: 0x15181c, b: 0x2a3037, trim: 0x9aa6b2, glow: 0xb6ff3a, shorts: { a: 0x0b0d10, b: 0x1c2127 }, upper: { a: 0x14171b, b: 0xd9dee2 }, sole: { a: 0xe4e8ea, b: 0x14171b } },
-			{ name: 'Bone / Ember', a: 0xc9c5bb, b: 0x8e8a80, trim: 0x2a2a2a, glow: 0xff5a1f, shorts: { a: 0x1a1a1b, b: 0x2c2c2e }, leggings: { a: 0x232324, b: 0x39393b }, upper: { a: 0xd8d4ca, b: 0x222222 }, sole: { a: 0xf0ece2, b: 0xff5a1f } },
-		],
 	},
 	female: {
-		label: 'Nova', face: { squint: 0.32, browInner: 0.3, browUp: 0.25, smile: 0.12 },
-
+		label: 'Nova', face: { squint: 0.26, browInner: 0.12, browUp: 0.14, press: 0.56 },
+		wears: [ 'Mock-neck rib top', 'Parachute pant', 'Sculpted foam runner', 'Silver hoops' ],
+		fit: { upperBack: 0.0452, butt: 0.1108, thigh: 0.0831 },
+		shades: false, hide: [],
 		skin: { tone: 0xffffff, scatter: 1, rough: 0.46, lip: [ 0.94, 0.74, 0.74 ] },
 		iris: [ 0x5a432a, 0x33301f ], // hazel
 		browColor: 0x1c100a, browGain: 0.9,
 		hair: { root: 0x120a06, tip: 0x3b2114, spec: 0.8 },
-		kit: [
-			{ name: 'Pearl / Ion', a: 0xb9c0c9, b: 0x2b3340, trim: 0xe8eef5, glow: 0x39d5ff, leggings: { a: 0x1d2430, b: 0x5d6a7d }, sleeve: { a: 0x1d2430, b: 0x1d2430 }, upper: { a: 0xdfe4ea, b: 0x1d2430 }, sole: { a: 0xf2f5f8, b: 0x9fb2c6 } },
-			{ name: 'Oxblood / Rose', a: 0x4a1320, b: 0x1c0a10, trim: 0xd9a6a0, glow: 0xff4d7a, upper: { a: 0x4a1320, b: 0xe6d6d2 }, sole: { a: 0xeee3df, b: 0x4a1320 } },
-		],
 	},
 };

@@ -37,7 +37,11 @@ Lever arms swing, carriages slide and weight stacks follow their cables. You can
 
 [![Kai and Nova on the shoulder press](docs/humans/both.jpg)](docs/HUMANS.md)
 
+**[Movement atlas](docs/ATLAS.md):** 61 exercises on these machines, posed to published technique standards, with every claim linked to its source. `npm run dev`, then open `/app.html`. It is ready to host on [Vercel](docs/ATLAS.md#host-it-on-vercel).
+
 Two real-time people, Kai and Nova, train on the shoulder press: `npm run dev`, then open `/humans.html`. [How they are made, the research behind them, and the iOS wrapper](docs/HUMANS.md).
+
+The athlete studio lets you shape a person step by step, check three lifts against exercise science and film them: open `/studio.html`. [How it works](docs/STUDIO.md).
 
 ## Colour presets
 
@@ -358,6 +362,7 @@ npm run check:geometry      # watertight, winding, volume of the geometry kit
 npm run check:finish        # finish slots, types and live changes on every piece
 npm run check:mechanisms    # every control of every moving machine moves the right parts; arms, stacks and cables sweep clear
 npm run check:fit           # bars on rests, plates on sleeves, collars, racks
+npm run check:studio -- http://localhost:5173/   # studio: edits, form, motion, the wizard (needs npm run dev)
 npm run check:humans        # athletes: hands on the bar, feet still, no pops, over a set, a rest and the next set
 ```
 
@@ -386,4 +391,4 @@ EQUIPMENT.md               every piece, its size and what moves
 
 ## Licence
 
-[MIT](LICENSE). The code, the models, the AI-generated pictures in `concepts/` and the stills in `docs/` are all released under the same licence.
+[MIT](LICENSE). The code, the models, the AI-generated pictures in `concepts/` and the stills in `docs/` are all released under the same licence. Third-party parts: [THIRD-PARTY.md](THIRD-PARTY.md).

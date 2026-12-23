@@ -73,7 +73,7 @@ function hairMaterial( look, tail, uniforms ) {
 			.replace( '#include <project_vertex>', /* glsl */`
 				vec4 mvPosition = modelViewMatrix * vec4( transformed, 1.0 );
 				vec3 sideV = normalize( cross( vT, normalize( - mvPosition.xyz ) ) );
-				float wd = max( uWidth * mix( 0.75, 1.3, seed ), - mvPosition.z * uPx * 0.62 ) * ( 1.0 - 0.75 * smoothstep( 0.65, 1.0, along ) )${ tail ? '' : ' * mix( 0.45, 1.0, smoothstep( 0.0, 0.14, along ) )' };
+				float wd = max( uWidth * mix( 0.75, 1.3, seed ), - mvPosition.z * uPx * 0.62 ) * ( 1.0 - 0.75 * smoothstep( 0.65, 1.0, along ) )${ tail ? '' : ' * mix( 0.06, 1.0, smoothstep( 0.0, 0.24, along ) )' };
 				mvPosition.xyz += sideV * position.y * wd * 0.5;
 				gl_Position = projectionMatrix * mvPosition;
 			` );
@@ -121,7 +121,7 @@ class Hair {
 
 		const { look, head } = this, V3 = ( a ) => new THREE.Vector3( ...a );
 		// a power-of-two wide sheet; strands are already in random order, so any prefix is an even thinning
-		const tex = async ( view, len ) => { const b = new Uint16Array( ( await parser.getDependency( 'bufferView', view ) ).slice( 0 ) ), w = 2048, h = Math.ceil( len / w ), a = new Uint16Array( w * h * 4 ); a.set( b ); return dataTexture( a, w, h ); };
+		const tex = async ( view, len ) => { const b = new Uint16Array( ( await parser.getDependency( 'bufferView', view ) ).slice( 0 ) ), w = 2048, h = Math.ceil( len / w ), a = new Uint16Array( w * h * 4 ); a.set( b ); const t = dataTexture( a, w, h ); t.src = b; return t; };
 		const make = ( t, k, segs, count, tail, extra = {} ) => {
 
 			const thin = tier.hair, m = hairMaterial( { ...look, width: ( look.width ?? 0.00016 ) / Math.sqrt( thin ) }, tail, { tStrand: { value: t }, uMin: { value: V3( info.min ) }, uMax: { value: V3( info.max ) }, uK: { value: k }, uCols: { value: 2048 }, ...extra } );
@@ -132,7 +132,8 @@ class Hair {
 
 		};
 
-		head.add( make( await tex( info.view, info.count * info.points ), info.points, info.points, info.count, false ) );
+		const main = await tex( info.view, info.count * info.points ); this.main = { tex: main, src: main.src.slice(), k: info.points, n: Math.floor( info.count * tier.hair ), lo: info.min, hi: info.max }; this.length = 1;
+		head.add( make( main, info.points, info.points, info.count, false ) );
 		if ( info.tail ) {
 
 			this.nodes = Array.from( { length: NODES }, () => V3( [ 0, 0, 0 ] ) ); this.prev = this.nodes.map( ( n ) => n.clone() ); this.sides = this.nodes.map( () => V3( [ 1, 0, 0 ] ) );
@@ -140,9 +141,21 @@ class Hair {
 			const tail = this.tail = make( await tex( info.tail.view, info.tail.count ), 1, 16, info.tail.count, true, { uNode: { value: this.nodes }, uSide: { value: this.sides }, uLen: { value: this.len } } );
 			this.h.root.add( tail );
 			const band = new THREE.Mesh( new THREE.TorusGeometry( 0.0125, 0.0042, 12, 32 ), new THREE.MeshStandardMaterial( { color: 0x15181d, roughness: 0.5 } ) );
-			band.position.copy( this.tie ).addScaledVector( this.out, 0.002 ); band.quaternion.setFromUnitVectors( new THREE.Vector3( 0, 0, 1 ), this.out ); band.castShadow = true; head.add( band );
+			band.position.copy( this.tie ).addScaledVector( this.out, 0.002 ); band.quaternion.setFromUnitVectors( new THREE.Vector3( 0, 0, 1 ), this.out ); band.castShadow = true; head.add( band ); this.band = band;
 
 		}
+
+	}
+
+	/** Follow an edited head: every strand moves with its root; length grows it from there. map: surface row per strand, rows: deltas, hd: how far the head joint itself moved. */
+	reshape( map, rows, hd, length = this.length ) {
+
+		if ( map ) this.last = [ map, rows, hd ]; else if ( this.last ) [ map, rows, hd ] = this.last; this.length = length; const { tex, src, k, n, lo, hi } = this.main ?? {}; if ( ! tex ) return;
+		const a = tex.image.data, s = [ 0, 1, 2 ].map( ( c ) => 65535 / ( hi[ c ] - lo[ c ] ) ), grow = this.tail ? 1 : length;
+		for ( let i = 0; i < n; i ++ ) { const r = map ? map[ i ] * 3 : 0, o = i * k * 4; for ( let c = 0; c < 3; c ++ ) { const m = map ? ( rows[ r + c ] - hd[ c ] ) * s[ c ] : 0, p = src[ o + c ]; for ( let j = 0; j < k; j ++ ) { const v = p + ( src[ o + j * 4 + c ] - p ) * grow + m; a[ o + j * 4 + c ] = v < 0 ? 0 : v > 65535 ? 65535 : v; } } }
+		tex.needsUpdate = true; if ( ! this.tail ) return;
+		this.len0 ??= this.len; this.tie0 ??= this.tie.clone(); this.len = this.len0 * length; this.tail.material.userData.uniforms.uLen.value = this.len; this.fresh = true;
+		if ( map ) { let b = 0, best = 9; for ( let i = 0; i < n; i += 7 ) { let d = 0; for ( let c = 0; c < 3; c ++ ) d += ( src[ i * k * 4 + c ] / s[ c ] + lo[ c ] - this.tie0.getComponent( c ) ) ** 2; if ( d < best ) { best = d; b = map[ i ] * 3; } } this.tie.set( ...[ 0, 1, 2 ].map( ( c ) => this.tie0.getComponent( c ) + rows[ b + c ] - hd[ c ] ) ); this.band?.position.copy( this.tie ).addScaledVector( this.out, 0.002 ); }
 
 	}
 
@@ -153,7 +166,7 @@ class Hair {
 		const inv = this.h.root.matrixWorld.clone().invert().multiply( this.head.matrixWorld ), N = this.nodes, seg = this.len / ( NODES - 1 );
 		const base = this.tie.clone().applyMatrix4( inv ), dir = this.out.clone().transformDirection( inv ), right = new THREE.Vector3( 1, 0, 0 ).transformDirection( inv );
 		const skull = new THREE.Vector3( 0, 0.05, 0.005 ).applyMatrix4( inv ), P = this.h.pose, neck = P.at( 'neck02' ), chest = P.at( 'spine01' );
-		const steps = this.fresh ? 240 : Math.min( 6, Math.max( 1, Math.round( dt * 120 ) ) ), h = 1 / 120;
+		if ( ! dt ) this.fresh = true; const steps = this.fresh ? 240 : Math.min( 6, Math.max( 1, Math.round( dt * 120 ) ) ), h = 1 / 120;
 		if ( this.fresh ) { N.forEach( ( n, i ) => { n.copy( base ).addScaledVector( dir, seg * i ); this.prev[ i ].copy( n ); } ); this.fresh = false; }
 		const v = new THREE.Vector3(), d = new THREE.Vector3(), push = ( n, c, r ) => { d.subVectors( n, c ); const l = d.length(); if ( l < r ) n.addScaledVector( d, ( r - l ) / l ); };
 		for ( let s = 0; s < steps && dt >= 0; s ++ ) {

@@ -1,0 +1,58 @@
+# Movement atlas
+
+61 exercises shown by two lifelike athletes on the machines in this catalogue, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
+
+| Tab | What it holds |
+|---|---|
+| Form | Load, thumb position where there is a real choice, sliders for grip, stance, depth or lean, what was measured on the athlete, live joint angles |
+| Why | Muscles at work, how to do the exercise, the evidence behind it |
+| Coach | A question box, health conditions that change warnings and programme, a week builder |
+
+It is an education tool. It does not diagnose, treat or clear anyone to exercise, and no clinician has reviewed it.
+
+## Where the facts come from
+
+`src/coach/evidence.js` holds every claim as one row: what the app says, the source, and the exact words it rests on. `src/coach/sources.json` holds the sources: guidelines and position statements, systematic reviews and original studies, the US Army's training manual (ATP 7-22.02), NHS pages, StatPearls, and the AO and University of Oklahoma pages on the hand.
+
+- `npm run check:evidence` fetches each source and fails if the quote is not in it word for word.
+- The coach can only return rows from that file. With no matching row it says it has no checked source.
+- Emergency signs are answered before anything else.
+
+A quote shows that a source says something. It does not show that the source is right, or that the row sums up the whole field. Rows say so where evidence is weak or mixed.
+
+ACSM, NSCA, ACE and ExRx pages refused automated reading, so nothing here is quoted from them.
+
+## How a movement is held to its standard
+
+1. `src/atlas/catalogue.js` and its neighbours describe each exercise as contacts and joint angles: hands on the bar, feet on the plate, back on the pad.
+2. The solver poses the skeleton to meet them, inside the limits of every joint.
+3. `src/atlas/standards.js` reads the posed skeleton and compares it with the cited standard. The app shows the same readings under **Measured on the athlete**.
+
+Hands close joint by joint until each finger rests on the bar and its neighbour. The thumb wraps the bar by default. The open thumb is offered only on pin-loaded machines, and the hook grip only on pulls from the floor, as the Army manual sets out.
+
+`npm run check:moves` solves every exercise on both athletes, at both ends of every slider, the lightest and heaviest load and every thumb position. It fails on a joint past its limit, a limb through a machine or the body, a hand off the bar, fingers apart, a jump between frames, or a missed standard.
+
+It also looks inside the trunk: rays run from the spine out to the shirt at 40 points, and equipment that reaches more than 25 mm under the skin fails. Up to 25 mm is what skin and padding give together (a working limit, not a published one).
+
+Machines are set to the athlete, as they are in a gym: seat height, back pad, roller, how far the rower slides. The arm pads of the curl and triceps machines are modelled at full size and are deeper than Nova's upper arm is long, so hers are 6 cm shorter and Kai's 3 cm.
+
+Muscle bars are a coaching judgement of relative emphasis, not recordings.
+
+## Add an exercise
+
+Add an entry to the file that fits (`machines.js`, `standing.js`, `floor.js`, `cardio.js`), its claims to `evidence.js`, and a row to `standards.js`. Then run the checks.
+
+## Host it on Vercel
+
+`vercel.json` holds the settings. In Vercel choose **Add New > Project**, import this repository, pick the branch, and deploy. No environment variables or server functions are needed. Or from a terminal: `npx vercel --prod`.
+
+`npm run build:app` writes the same site to `dist-app/`, and `node tools/serve-app.mjs` serves it with the headers Vercel will send.
+
+## Checks
+
+```bash
+npm run check:moves         # movement and standards. Add exercise keys to narrow it: -- squat,row
+npm run check:evidence      # quotes against their sources. Needs the internet
+npm run check:coach         # answers, emergencies first, honest gaps
+npm run build:app && npm run check:app     # the built site in a real browser, desktop and phone sizes
+```

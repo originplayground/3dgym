@@ -80,7 +80,7 @@ const AP = ( x, t, n = 0 ) => PIV.clone().addScaledVector( AU, t ).addScaledVect
 
 // top plate first: 5 x 10 lb, then 10 x 15 lb = 200 lb; kg labels 5 x 5 + 10 x 7 = 95 kg (published 200 lb / 95 kg)
 export const PLATES = Array.from( { length: 15 }, ( _, i ) => ( i < 5 ? { lb: 10, kg: 5, length: 0.255 } : { lb: 15, kg: 7, length: 0.375 } ) );
-export const DEFAULTS = { curl: 0, selectedPlate: 5, handleAngle: 0, seatPosition: 10, addOn: 0, units: 'lb', shroud: true, wear: 0.1 };
+export const DEFAULTS = { curl: 0, selectedPlate: 5, handleAngle: 0, seatPosition: 10, addOn: 0, units: 'lb', shroud: true, wear: 0.1, armPadTrim: 0 }; // armPadTrim: metres off the user's end of the arm pad, for shorter upper arms
 
 /** Seat outline: wide at the back, waisted sides, narrower rounded nose. Widths follow f( z ), normals too. */
 function contourSeat( geo, len, nose ) {
@@ -618,14 +618,14 @@ export function build( options = {} ) {
 
 	{
 
-		const P = D.pad, nB = P.top - P.crown - P.t; // board plane
+		const cut = o.armPadTrim, P = { ...D.pad, len: D.pad.len - cut, u: D.pad.u - cut / 2 }, nB = P.top - P.crown - P.t; // board plane
 		addPad( host, frame, droopPad( createUpholsteredPadGeometry( { width: P.w, length: P.len, thickness: P.t, crown: P.crown, cornerRadius: 0.02, edgeRadius: 0.024, bottomRadius: 0.008, wrap: 0.03, segments: { side: 0.018, corner: 7, top: 7 } } ), P.len, P.t, 0.028, 0.031 ),
 			basis( UN( P.u, nB ), X, ND, neg( UD ) ), 'arm pad', 12 );
 		// three steel brackets between cross bar and board
 		for ( const x of [ - 0.215, 0, 0.215 ] ) {
 
-			frame.add( 'cap', bb( 0.072, 0.004, 0.13, 0.001 ), basis( UN( 0.034, nB - 0.0022, x ), X, ND, neg( UD ) ) );
-			for ( const u of [ - 0.018, 0.086 ] ) bolt( frame, UN( u, nB - 0.0042, x + 0.022 ), neg( ND ), true );
+			frame.add( 'cap', bb( 0.072, 0.004, 0.13 - Math.max( 0, cut - 0.02 ), 0.001 ), basis( UN( 0.034 - Math.max( 0, cut - 0.02 ) / 2, nB - 0.0022, x ), X, ND, neg( UD ) ) );
+			for ( const u of [ - 0.018, 0.086 - Math.max( 0, cut - 0.02 ) ] ) bolt( frame, UN( u, nB - 0.0042, x + 0.022 ), neg( ND ), true );
 
 		}
 

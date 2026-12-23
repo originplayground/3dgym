@@ -1,84 +1,130 @@
-// A night training hall: graphite ribs, long linear lights, a polished floor that mirrors them.
-// One shadowed key, three cheap edge lights, and a light-box environment so skin, cloth and steel share the same light.
+// The set: a seamless cove poured in one colour, with a word standing in it like architecture. Lit as a photograph is, by one
+// large soft key, light from the whole ceiling, a rim from behind, and whatever the coloured walls throw back.
 import * as THREE from 'three';
+import GLYPHS from './assets/letters.json';
 
-const box = ( w, h, k, pos, c = 0xffffff ) => { const m = new THREE.Mesh( new THREE.PlaneGeometry( w, h ), new THREE.MeshBasicMaterial( { color: new THREE.Color( c ).multiplyScalar( k ), side: THREE.DoubleSide } ) ); m.position.set( ...pos ); m.lookAt( 0, 1, 0 ); return m; };
+const V = ( ...a ) => new THREE.Vector3( ...a ), ease = ( t ) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow( - 2 * t + 2, 3 ) / 2;
+const KEY = V( - 2.7, 4.3, 4.7 ), SKY = V( 0.5, 6, 0.9 ), DEPTH = 0.42, BACK = 2.7;
 
-function environment( renderer ) {
+/** What metal and wet skin reflect: softboxes in a room painted the colour of the world. */
+function environment( renderer, w ) {
 
-	const s = new THREE.Scene();
-	const room = new THREE.Mesh( new THREE.BoxGeometry( 24, 10, 24 ), [ 0.10, 0.10, 0.10, 0.035, 0.12, 0.05 ].map( ( v ) => new THREE.MeshBasicMaterial( { color: new THREE.Color( v * 0.92, v * 0.97, v * 1.08 ), side: THREE.BackSide } ) ) );
-	room.position.y = 4.9; s.add( room );
-	s.add( box( 4, 3, 7.5, [ - 5, 5.6, 6 ], 0xfff1e2 ), box( 5, 2.2, 1.5, [ 4.5, 3, 8.5 ], 0xe4ecff ), box( 0.9, 6, 9, [ - 8, 3.4, - 3 ], 0xdfeaff ), box( 0.9, 6, 9, [ 8, 3.4, - 3 ], 0xfff0e4 ), box( 9, 0.7, 1.1, [ 0, 0.4, 8 ] ) );
-	for ( let x = - 4; x <= 4; x += 2 ) { const l = box( 0.16, 11, 9, [ x, 8, - 0.5 ] ); l.rotation.set( Math.PI / 2, 0, 0 ); s.add( l ); }
-	const g = new THREE.PMREMGenerator( renderer ), t = g.fromScene( s, 0.015, 0.1, 60, { position: new THREE.Vector3( 0, 1.1, 0 ) } ).texture;
-	g.dispose(); s.traverse( ( o ) => { o.geometry?.dispose(); } );
-	return t;
+	const s = new THREE.Scene(), tint = new THREE.Color( w.set ), mat = ( k, grey ) => new THREE.MeshBasicMaterial( { color: tint.clone().lerp( new THREE.Color( 1, 1, 1 ).multiplyScalar( ( tint.r + tint.g + tint.b ) / 3 ), grey ).multiplyScalar( k ).addScalar( 0.012 ), side: THREE.BackSide } );
+	const room = new THREE.Mesh( new THREE.BoxGeometry( 22, 9, 22 ), [ mat( 0.9, 0.1 ), mat( 0.9, 0.1 ), mat( 0.75, 0.3 ), mat( 0.8, 0.05 ), mat( 0.6, 0.15 ), mat( 1.1, 0.05 ) ] ); room.position.y = 4.4; s.add( room );
+	const box = ( W, H, k, p ) => { const m = new THREE.Mesh( new THREE.PlaneGeometry( W, H ), new THREE.MeshBasicMaterial( { color: new THREE.Color( k, k * 0.985, k * 0.965 ), side: THREE.DoubleSide } ) ); m.position.set( ...p ); m.lookAt( 0, 1, 0 ); s.add( m ); };
+	box( 4.6, 4.6, 6.5, [ - 5, 5.4, 6 ] ); box( 1.1, 6.5, 6, [ 7.5, 3.6, - 2.5 ] ); box( 0.7, 6, 4.5, [ - 8, 3.4, - 3.5 ] ); box( 6, 6, 1.7, [ 0, 8.6, 0.5 ] ); box( 2.4, 3.4, 1.1, [ 7, 2.6, 6 ] );
+	const g = new THREE.PMREMGenerator( renderer ), rt = g.fromScene( s, 0.012, 0.1, 60, { position: V( 0, 1.1, 0 ) } ); g.dispose(); s.traverse( ( o ) => { o.geometry?.dispose(); } );
+	return rt;
 
 }
 
-export function createStage( renderer, scene, tier ) {
+function wordGeometry( text ) {
 
-	const env = environment( renderer ), hall = new THREE.Group(); hall.name = 'hall';
-	scene.environment = env; scene.environmentIntensity = 0.95;
-	const bg = new THREE.Color( 0x0c0e11 ); scene.background = bg; scene.fog = new THREE.Fog( bg, 9, 27 );
+	const shapes = []; let x = 0;
+	for ( const ch of text ) {
 
-	// floor: sealed concrete with inlaid joints and a reflection of the ceiling lights faked analytically
-	const fm = new THREE.MeshStandardMaterial( { color: 0x1b1e22, roughness: 0.46, metalness: 0, envMapIntensity: 0.22 } );
-	const feet = Array.from( { length: 4 }, () => new THREE.Vector4( 0, 99, 0, 1 ) );
-	fm.onBeforeCompile = ( s ) => {
+		const g = GLYPHS[ ch ], p = new THREE.ShapePath();
+		for ( const [ o, ...a ] of g.c ) { const q = a.map( ( v, i ) => i % 2 ? v : v + x ); if ( o === 'M' ) p.moveTo( ...q ); else if ( o === 'L' ) p.lineTo( ...q ); else if ( o === 'Q' ) p.quadraticCurveTo( ...q ); else p.bezierCurveTo( ...q ); }
+		shapes.push( ...p.toShapes( true ) ); x += g.w - 0.012;
 
-		s.uniforms.uFeet = { value: feet };
+	}
+
+	const geo = new THREE.ExtrudeGeometry( shapes, { depth: 1, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.007, bevelOffset: - 0.007, bevelSegments: 4, curveSegments: 20 } );
+	geo.translate( - x / 2, 0, - 1 ); return { geo, width: x };
+
+}
+
+export function createStage( renderer, scene, { shadow = true, map = 2048, rays = 96 } = {} ) {
+
+	const group = new THREE.Group(); group.name = 'set'; scene.add( group );
+	// ---- cove
+	const pts = [ new THREE.Vector2( 0.001, 0 ), new THREE.Vector2( 3, 0 ), new THREE.Vector2( 5.4, 0 ) ]; for ( let i = 1; i <= 24; i ++ ) { const a = i / 24 * Math.PI / 2; pts.push( new THREE.Vector2( 5.4 + 2.8 * Math.sin( a ), 2.8 - 2.8 * Math.cos( a ) ) ); } pts.push( new THREE.Vector2( 8.2, 11 ) );
+	const cm = new THREE.MeshStandardMaterial( { roughness: 0.92, envMapIntensity: 0.75, side: THREE.BackSide } ), none = new THREE.DataTexture( new Uint8Array( [ 0, 0, 0, 255 ] ), 1, 1 ); none.needsUpdate = true;
+	const u = { tAO: { value: [ none, none ] }, uPlace: { value: [ new THREE.Vector4( 0, 0, 0, 0 ), new THREE.Vector4( 0, 0, 0, 0 ) ] }, uGlow: { value: 0.2 } };
+	cm.onBeforeCompile = ( s ) => {
+
+		Object.assign( s.uniforms, u );
 		s.vertexShader = s.vertexShader.replace( '#include <common>', '#include <common>\nvarying vec3 vW;' ).replace( '#include <project_vertex>', '#include <project_vertex>\nvW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;' );
 		s.fragmentShader = s.fragmentShader.replace( '#include <common>', /* glsl */`#include <common>
-			varying vec3 vW; uniform vec4 uFeet[ 4 ]; float contact;
+			varying vec3 vW; uniform sampler2D tAO[ 2 ]; uniform vec4 uPlace[ 2 ]; uniform float uGlow;
 			float h2( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 			float vn( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( h2( i ), h2( i + vec2( 1, 0 ) ), f.x ), mix( h2( i + vec2( 0, 1 ) ), h2( i + 1.0 ), f.x ), f.y ); }
-			float cloud( vec2 p ) { return vn( p ) * 0.55 + vn( p * 2.3 + 7.0 ) * 0.3 + vn( p * 5.7 + 3.0 ) * 0.15; }
+			float occl( sampler2D t, vec4 p ) { vec2 d = vW.xz - p.xy; float c = cos( p.z ), s = sin( p.z ); vec2 q = vec2( c * d.x - s * d.y, s * d.x + c * d.y ) / 4.4 + 0.5; vec2 e = smoothstep( vec2( 0.0 ), vec2( 0.06 ), q ) * smoothstep( vec2( 1.0 ), vec2( 0.94 ), q ); return 1.0 - texture2D( t, q, 1.0 ).r * p.w * e.x * e.y; }
 		` ).replace( '#include <map_fragment>', /* glsl */`
-			float cl = cloud( vW.xz * 1.3 ), sp = vn( vW.xz * 240.0 );
-			diffuseColor.rgb *= 0.72 + 0.5 * cl + ( sp - 0.5 ) * 0.12 * exp( - length( vViewPosition ) * 0.25 );
-			vec2 j = abs( fract( vW.xz / 2.4 + 0.5 ) - 0.5 ) * 2.4; float jw = min( j.x, j.y ), fw = fwidth( vW.x ) + fwidth( vW.z );
-			diffuseColor.rgb *= mix( 0.35, 1.0, smoothstep( 0.002, 0.004 + fw, jw ) );
-			// contact shade under each shoe: shadow maps are too coarse for the last centimetre
-			contact = 1.0; for ( int i = 0; i < 4; i ++ ) { vec2 d = vW.xz - uFeet[ i ].xy, f = uFeet[ i ].zw; d = vec2( dot( d, f ) / 0.165, dot( d, vec2( - f.y, f.x ) ) / 0.075 ); contact *= 1.0 - 0.92 * exp( - dot( d, d ) * dot( d, d ) * 0.9 ) - 0.0; }
-			diffuseColor.rgb *= contact;
-		` ).replace( '#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * ( 0.7 + 0.6 * cl );' )
-			.replace( '#include <aomap_fragment>', 'reflectedLight.directSpecular *= 0.22;' )
-			.replace( '#include <opaque_fragment>', /* glsl */`
-				// ceiling lines mirrored in the sealer, broken up by its roughness
-				vec3 rd = reflect( normalize( vW - cameraPosition ), vec3( 0.0, 1.0, 0.0 ) ); float th = 4.4 / max( rd.y, 0.02 ); vec2 hit = vW.xz + rd.xz * th;
-				float blur = 0.10 + 0.05 * th * ( 0.6 + cl ), lane = abs( fract( hit.x / 1.9 + 0.5 ) - 0.5 ) * 1.9;
-				float line = exp( - ( lane * lane ) / ( blur * blur ) ) * ( 0.08 / blur ) * smoothstep( 8.5, 6.0, abs( hit.x ) ) * smoothstep( - 11.0, - 9.0, hit.y ) * smoothstep( 7.0, 5.0, hit.y );
-				float fr = 0.035 + 0.965 * pow( 1.0 - max( rd.y, 0.0 ), 5.0 );
-				outgoingLight += vec3( 0.93, 0.97, 1.0 ) * line * fr * 7.0; outgoingLight *= mix( 0.35, 1.0, contact );
-				#include <opaque_fragment>` );
+			float open = vW.y < 0.02 ? occl( tAO[ 0 ], uPlace[ 0 ] ) * occl( tAO[ 1 ], uPlace[ 1 ] ) : 1.0;
+			diffuseColor.rgb *= 0.985 + 0.03 * vn( vW.xz * 1.7 + vW.y ) + ( vn( vW.xz * 90.0 + vW.y * 70.0 ) - 0.5 ) * 0.03;
+		` ).replace( '#include <aomap_fragment>', /* glsl */`
+			vec3 openT = pow( vec3( open ), 1.35 - 0.5 * diffuseColor.rgb ); reflectedLight.indirectDiffuse *= openT; reflectedLight.indirectSpecular *= open; reflectedLight.directDiffuse *= mix( vec3( 1.0 ), openT, 0.45 );
+			reflectedLight.indirectDiffuse += diffuseColor.rgb * uGlow * smoothstep( 0.0, 3.5, vW.y ); // the background has its own lights
+		` );
 
 	};
-	const floor = new THREE.Mesh( new THREE.PlaneGeometry( 44, 44 ), fm ); floor.rotation.x = - Math.PI / 2; floor.receiveShadow = true; hall.add( floor );
+	const cove = new THREE.Mesh( new THREE.LatheGeometry( pts, 128 ), cm ); cove.position.z = 0.6; cove.receiveShadow = true; group.add( cove );
+	// ---- word
+	const wm = new THREE.MeshPhysicalMaterial( { roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.18, envMapIntensity: 0.9 } ), word = new THREE.Mesh( new THREE.BufferGeometry(), wm ); word.castShadow = word.receiveShadow = true; word.visible = false; group.add( word );
+	const cache = {}; let now = null, next = null, k = 1;
+	const put = ( o ) => { now = o; if ( ! o ) { word.visible = false; return; } const g = cache[ o.text ] ??= wordGeometry( o.text ), sx = Math.min( o.tall, o.fit / g.width ), h = Math.min( o.tall, sx * ( o.stretch ?? 9 ) ), B = o.back ?? BACK; word.geometry = g.geo; word.scale.set( sx, h, DEPTH ); word.rotation.y = o.az; word.position.set( ( o.x ?? 0 ) - Math.sin( o.az ) * B, 0, ( o.z ?? 0 ) - Math.cos( o.az ) * B ); word.visible = true; now.h = h; };
 
-	// ribbed back and side walls, washed from below by a recessed line
-	const rib = new THREE.BoxGeometry( 0.10, 4.6, 0.16 ), wall = new THREE.MeshStandardMaterial( { color: 0x1b1e23, roughness: 0.62, metalness: 0.15, envMapIntensity: 0.5 } );
-	wall.onBeforeCompile = ( s ) => {
+	// ---- light
+	const key = new THREE.SpotLight( 0xffffff, 1, 0, 0.42, 1, 2 ); key.position.copy( KEY ); key.target.position.set( 0, 0.95, 0 ); key.castShadow = shadow; key.shadow.mapSize.set( map, map ); key.shadow.camera.near = 3; key.shadow.camera.far = 13; key.shadow.bias = - 0.00025; key.shadow.normalBias = 0.010; key.shadow.radius = 4;
+	const sky = new THREE.DirectionalLight( 0xffffff, 1 ); sky.position.copy( SKY ); sky.castShadow = shadow; sky.shadow.mapSize.set( map, map ); Object.assign( sky.shadow.camera, { left: - 3.6, right: 3.6, top: 3.6, bottom: - 3.6, near: 1, far: 10 } ); sky.shadow.bias = - 0.0004; sky.shadow.normalBias = 0.015; sky.shadow.radius = 5;
+	const rim = new THREE.DirectionalLight( 0xffffff, 1 ), rim2 = new THREE.DirectionalLight( 0xffffff, 1 ), bounce = new THREE.HemisphereLight( 0xffffff, 0xffffff, 1 ); rim.position.set( 4.2, 3.0, - 4 ); rim2.position.set( - 4.6, 2.4, - 3.4 );
+	scene.add( key, key.target, sky, sky.target, rim, rim2, bounce );
 
-		s.vertexShader = s.vertexShader.replace( '#include <common>', '#include <common>\nvarying float vY;' ).replace( '#include <begin_vertex>', '#include <begin_vertex>\nvY = position.y + 2.3;' );
-		s.fragmentShader = s.fragmentShader.replace( '#include <common>', '#include <common>\nvarying float vY;' ).replace( '#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vec3( 0.62, 0.74, 0.90 ) * 0.17 * exp( - vY * 1.25 ) + vColor.rgb * vec3( 0.9, 0.95, 1.0 ) * 0.045 * exp( ( vY - 4.6 ) * 1.6 );' );
+	let env = null;
+	const api = {
+		group, key, sky,
+		/** Push the walls back so a camera this far away still stands inside. */
+		room( d ) { const k = Math.max( 1, ( d + 0.6 ) / 8.0 ); cove.scale.set( k, 1, k ); },
+		/** w: a WORLDS entry or a blend of two. */
+		paint( w ) {
 
+			cm.color.set( w.set ); wm.color.set( w.word ); key.color.set( w.warm ); key.intensity = 235 * w.key; sky.intensity = 1.05 * w.sky; rim.intensity = 1.7; rim2.intensity = 1.0;
+			bounce.color.set( 0xffffff ); bounce.groundColor.set( w.set ); bounce.intensity = 0.42; scene.environmentIntensity = 0.62; u.uGlow.value = 0.55;
+
+		},
+		reflect( w ) { const old = env; env = environment( renderer, w ); scene.environment = env.texture; old?.dispose(); },
+		/** The word stands opposite the camera. Changing it, or walking round it, sends it into the floor and up again. */
+		word( o, cut = false ) { if ( now && o && o.text === now.text && Math.abs( Math.atan2( Math.sin( o.az - now.az ), Math.cos( o.az - now.az ) ) ) < 0.5 && Math.abs( ( o.x ?? 0 ) - ( now.x ?? 0 ) ) < 0.4 ) { if ( cut ) put( { ...o } ); return; } if ( cut || ! now ) { next = null; put( o && { ...o } ); k = 1; return; } if ( next && next.text === o?.text && Math.abs( next.az - o.az ) < 0.5 ) return; next = { ...o }; if ( k >= 1 ) k = 0; },
+		update( dt ) {
+
+			if ( k >= 1 && ! next ) return false; k = Math.min( 1, k + dt / 1.5 );
+			if ( k >= 0.4 && next ) { put( next ); next = null; }
+			const y = k < 0.4 ? ease( k / 0.4 ) : 1 - ease( ( k - 0.4 ) / 0.6 ); if ( now ) word.position.y = - y * ( now.h + 0.08 ); return true;
+
+		},
+		/** Sky visibility of the floor round a station: its silhouette from many directions, averaged. */
+		ground( i, station ) {
+
+			const N = 512, S = 2.2, rt = new THREE.WebGLRenderTarget( N, N, { depthBuffer: false } ), acc = new THREE.WebGLRenderTarget( N, N, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter } );
+			const s = new THREE.Scene(), cam = new THREE.Camera(), parent = station.parent, hid = [], pos = station.position.clone(), yaw = station.rotation.y, was = renderer.shadowMap.enabled, col = renderer.getClearColor( new THREE.Color() ), alpha = renderer.getClearAlpha();
+			s.overrideMaterial = new THREE.MeshBasicMaterial( { color: 0xffffff, side: THREE.DoubleSide, depthTest: false } ); cam.matrixAutoUpdate = false; station.position.set( 0, 0, 0 ); station.rotation.y = 0; s.add( station );
+			station.traverse( ( o ) => { if ( /hair|ponytail|cornea/.test( o.name ) && o.visible ) { o.visible = false; hid.push( o ); } o.userData.fc = o.frustumCulled; o.frustumCulled = false; } ); renderer.shadowMap.enabled = false;
+			const quad = new THREE.Mesh( new THREE.PlaneGeometry( 2, 2 ), new THREE.MeshBasicMaterial( { map: rt.texture, color: new THREE.Color().setScalar( 1 / rays ), blending: THREE.AdditiveBlending, depthTest: false, transparent: true, toneMapped: false } ) ); quad.frustumCulled = false; const qs = new THREE.Scene(); qs.add( quad ); const flat = new THREE.OrthographicCamera( - 1, 1, 1, - 1, - 1, 1 );
+			renderer.setClearColor( 0x000000, 1 ); renderer.setRenderTarget( acc ); renderer.clear();
+			for ( let n = 0; n < rays; n ++ ) {
+
+				const r = Math.sqrt( ( n + 0.5 ) / rays ) * 0.985, a = n * 2.39996, y = Math.sqrt( 1 - r * r ), kx = r * Math.cos( a ) / y, kz = r * Math.sin( a ) / y;
+				cam.projectionMatrix.set( 1 / S, - kx / S, 0, 0, 0, - kz / S, 1 / S, 0, 0, - 0.1, 0, 0, 0, 0, 0, 1 ); cam.projectionMatrixInverse.copy( cam.projectionMatrix ).invert();
+				renderer.setRenderTarget( rt ); renderer.clear(); renderer.render( s, cam ); renderer.autoClear = false; renderer.setRenderTarget( acc ); renderer.render( qs, flat ); renderer.autoClear = true;
+
+			}
+
+			renderer.setRenderTarget( null ); renderer.setClearColor( col, alpha ); renderer.shadowMap.enabled = was; for ( const o of hid ) o.visible = true; station.traverse( ( o ) => { o.frustumCulled = o.userData.fc; delete o.userData.fc; } );
+			parent.add( station ); station.position.copy( pos ); station.rotation.y = yaw; rt.dispose(); quad.geometry.dispose(); u.tAO.value[ i ] = acc.texture;
+
+		},
+		place( i, station ) { u.uPlace.value[ i ].set( station.position.x, station.position.z, station.rotation.y, station.visible ? 1 : 0 ); },
+		/** One sample of the real, large lights. n < 0 puts them back. */
+		sample( n ) {
+
+			if ( n < 0 ) { key.position.copy( KEY ); sky.position.copy( SKY ); key.shadow.radius = 4; sky.shadow.radius = 5; return; }
+			const f = ( b ) => { let i = n + 1, r = 0, q = 1 / b; while ( i ) { r += q * ( i % b ); i = Math.floor( i / b ); q /= b; } return r; }, a = f( 2 ) * 6.2832, r = Math.sqrt( f( 3 ) ), z = Math.sqrt( f( 5 ) ) * 0.94, b = f( 7 ) * 6.2832;
+			const side = V( 0, 1, 0 ).cross( KEY ).normalize(), up = KEY.clone().normalize().cross( side ); key.position.copy( KEY ).addScaledVector( side, Math.cos( a ) * r * 0.62 ).addScaledVector( up, Math.sin( a ) * r * 0.62 );
+			sky.position.set( Math.cos( b ) * z, Math.sqrt( 1 - z * z ), Math.sin( b ) * z ).multiplyScalar( 6 ); key.shadow.radius = sky.shadow.radius = 2;
+
+		},
 	};
-	const n = 262, ribs = new THREE.InstancedMesh( rib, wall, n * 2 ), m4 = new THREE.Matrix4(), tint = new THREE.Color();
-	for ( let i = 0; i < n; i ++ ) { const a = ( i / n - 0.5 ) * Math.PI * 2; m4.makeRotationY( - a ).setPosition( Math.sin( a ) * 12, 2.3, - Math.cos( a ) * 11 + 1.2 ); ribs.setMatrixAt( i, m4 ); m4.makeRotationY( - a ).scale( new THREE.Vector3( 3.2, 1, 0.3 ) ).setPosition( Math.sin( a ) * 12.15, 2.3, - Math.cos( a ) * 11.15 + 1.2 ); ribs.setMatrixAt( n + i, m4 ); ribs.setColorAt( i, tint.setScalar( 1.5 ) ); ribs.setColorAt( n + i, tint.setScalar( 0.28 ) ); }
-	hall.add( ribs );
-	const lit = ( k, c = 0xeaf3ff ) => new THREE.MeshBasicMaterial( { color: new THREE.Color( c ).multiplyScalar( k ), fog: true } );
-	const cove = new THREE.Mesh( new THREE.CylinderGeometry( 1, 1, 0.03, 128, 1, true ), lit( 2.2 ) ); cove.material.side = THREE.DoubleSide; cove.scale.set( 11.85, 1, 10.85 ); cove.position.set( 0, 0.05, 1.2 ); hall.add( cove );
-	const bars = new THREE.InstancedMesh( new THREE.BoxGeometry( 0.05, 0.03, 16 ), lit( 3.2 ), 7 );
-	for ( let i = 0; i < 7; i ++ ) bars.setMatrixAt( i, m4.identity().setPosition( ( i - 3 ) * 1.9, 4.4, - 2 ) ); hall.add( bars );
-	const ceiling = new THREE.Mesh( new THREE.PlaneGeometry( 44, 44 ), new THREE.MeshBasicMaterial( { color: 0x090a0c } ) ); ceiling.rotation.x = Math.PI / 2; ceiling.position.y = 4.62; hall.add( ceiling );
-	scene.add( hall );
-
-	const key = new THREE.SpotLight( 0xffeedd, 150, 0, 0.36, 0.85, 2 ); key.position.set( - 3.1, 5.4, 5.6 ); key.target.position.set( 0, 0.95, 0.1 );
-	key.castShadow = tier.shadow; key.shadow.mapSize.set( tier.map ?? 2048, tier.map ?? 2048 ); key.shadow.camera.near = 3; key.shadow.camera.far = 13; key.shadow.bias = - 0.00025; key.shadow.normalBias = 0.012; key.shadow.radius = 5;
-	const dir = ( c, i, p ) => { const l = new THREE.DirectionalLight( c, i ); l.position.set( ...p ); return l; };
-	scene.add( key, key.target, dir( 0xbfd8ff, 2.5, [ 4.5, 3.2, - 4.2 ] ), dir( 0xffe2c8, 1.7, [ - 4.6, 2.6, - 3.6 ] ), dir( 0xdce8ff, 0.42, [ 3.5, 1.6, 4.5 ] ) );
-	return { hall, key, feet };
+	return api;
 
 }

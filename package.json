@@ -10,12 +10,19 @@
 		"build": "vite build",
 		"preview": "vite preview --port 4173 --strictPort",
 		"build:humans": "vite build --config vite.humans.config.js",
+		"build:studio": "vite build --config vite.studio.config.js",
+		"check:studio": "node tools/studio/check-studio.mjs",
 		"check:humans": "node tools/humans/check-motion.mjs",
 		"stills": "node tools/render-stills.mjs",
 		"check:geometry": "node tools/check-geometry.mjs",
 		"check:finish": "node tools/check-finish.mjs",
 		"check:mechanisms": "node tools/check-mechanisms.mjs",
-		"check:fit": "node tools/check-fit.mjs"
+		"check:fit": "node tools/check-fit.mjs",
+		"build:app": "vite build --config vite.app.config.js",
+		"check:moves": "node tools/check-moves.mjs",
+		"check:evidence": "node tools/evidence/check.mjs",
+		"check:coach": "node tools/evidence/ask.mjs",
+		"check:app": "node tools/check-app.mjs"
 	},
 	"dependencies": {
 		"three": "^0.187.0"

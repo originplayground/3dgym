@@ -1,0 +1,13 @@
+{"body":[
+["height","Height","macro:height",0.12],["weight","Body fat","macro:weight",0.42],["muscle","Muscle","macro:muscle",0.35],
+["shoulders","Shoulder width","torso/measure-shoulder-dist",0.7],["vshape","V-taper","torso/torso-vshape",0.7],["chest","Chest","torso/torso-muscle-pectoral",0.8],["lats","Lats","torso/torso-muscle-dorsi",0.9],
+["waist","Waist","torso/measure-waist-circ",0.7],["abs","Abdominal tone","stomach/stomach-tone",0.4],["hips","Hip width","hip/hip-scale-horiz",0.7],["glutes","Glutes","buttocks/buttocks-volume",0.7],
+["delts","Deltoids","arms/upperarm-shoulder-muscle",0.7],["arms","Upper arms","arms/upperarm-muscle",0.8],["forearms","Forearms","arms/lowerarm-muscle",0.8],["thighs","Thighs","legs/upperleg-muscle",0.8],["calves","Calves","legs/lowerleg-muscle",0.8],
+["armLength","Arm length","arms/measure-upperarm-length+arms/measure-lowerarm-length",0.5],["legLength","Leg length","legs/measure-upperleg-height+legs/measure-lowerleg-height",0.5],["neck","Neck","neck/neck-scale-horiz+neck/neck-scale-depth",0.7]],
+"face":[
+["faceShape","Face shape","head/head-square|head/head-oval",0.7],["faceWidth","Face width","head/head-scale-horiz",0.6],["age","Age","head/head-age",0.7],["fullness","Face fullness","head/head-fat",0.7],["forehead","Forehead","forehead/forehead-scale-vert",0.8],
+["brow","Brow height","eyebrows/eyebrows-trans-down|eyebrows/eyebrows-trans-up",0.8],["browAngle","Brow angle","eyebrows/eyebrows-angle-down|eyebrows/eyebrows-angle-up",0.8],
+["eyeSize","Eye size","eyes/eye-scale",0.6],["eyeSpacing","Eye spacing","eyes/eye-trans-in|eyes/eye-trans-out",0.6],["eyeTilt","Eye tilt","eyes/eye-corner2-down|eyes/eye-corner2-up",0.8],["eyeOpen","Eye opening","eyes/eye-height2",0.6],
+["noseWidth","Nose width","nose/nose-nostrils-width+nose/nose-width3",0.7],["noseBridge","Nose bridge","nose/nose-width1+nose/nose-width2",0.7],["noseLength","Nose length","nose/nose-scale-vert",0.7],["noseHump","Bridge profile","nose/nose-hump",0.7],["noseTip","Nose tip","nose/nose-point-down|nose/nose-point-up",0.7],
+["cheekbones","Cheekbones","cheek/cheek-bones",0.7],["cheeks","Cheeks","cheek/cheek-volume",0.7],["mouthWidth","Mouth width","mouth/mouth-scale-horiz",0.7],["upperLip","Upper lip","mouth/mouth-upperlip-volume",0.8],["lowerLip","Lower lip","mouth/mouth-lowerlip-volume",0.8],["mouthCorners","Mouth corners","mouth/mouth-angles-down|mouth/mouth-angles-up",0.6],
+["jaw","Jaw","chin/chin-bones",0.8],["chinWidth","Chin width","chin/chin-width",0.8],["chinHeight","Chin height","chin/chin-height",0.7],["chin","Chin projection","chin/chin-prominent",0.7],["ears","Ear size","ears/ear-scale",0.7],["earWing","Ear angle","ears/ear-wing",0.7]]}

@@ -1,0 +1,138 @@
+// The picture: one athlete, one exercise, on a set poured in one colour. Knows nothing about panels.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { loadHuman } from '../humans/human.js';
+import { Editor } from '../humans/editor.js';
+import { Performance } from '../humans/performance.js';
+import { LOOK, TEMPO } from '../humans/athlete.js';
+import { createStage } from '../humans/stage.js';
+import { Picture } from '../humans/picture.js';
+import { WORLDS } from '../humans/looks.js';
+import { MOVES, makeMove } from './catalogue.js';
+import { Correctives } from './correct.js';
+import { MuscleMap } from './muscles.js';
+import { coat } from './coat.js';
+
+const V = ( ...a ) => new THREE.Vector3( ...a ), colour = ( v ) => new THREE.Color( v ), FOV = 20, TAN = Math.tan( FOV * Math.PI / 360 ) * 2, { clamp } = THREE.MathUtils;
+const WORD = { Legs: 'LEGS', Pull: 'PULL', Shoulders: 'DELTS', Hinge: 'HINGE', Push: 'PUSH', Arms: 'ARMS', Rehab: 'REHAB', Squat: 'SQUAT', Core: 'CORE', Cardio: 'CARDIO' };
+
+export class Scene {
+
+	/** el: the box to draw in. free(): the part of the window no panel covers, { l, r, t, b } in pixels. on: { rep, phase, view, ready } */
+	constructor( el, { tier, still = false, calm = false, free, on = {} } ) {
+
+		Object.assign( this, { el, tier, still, calm, free, on, people: {}, playing: ! calm, speed: 1, view: 'main', turn: 0, mix: {}, rested: 0 } ); const phone = this.phone = matchMedia( '(pointer: coarse)' ).matches;
+		const r = this.r = new THREE.WebGLRenderer( { antialias: tier !== 'high', powerPreference: 'high-performance', preserveDrawingBuffer: still } ); r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; el.append( r.domElement );
+		this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera( FOV, 1, 0.1, 40 ); this.stage = createStage( r, this.scene, { shadow: tier !== 'low', map: tier === 'high' ? 2048 : 1024, rays: tier === 'high' ? 64 : 24 } );
+		this.pic = new Picture( r, { direct: tier !== 'high', exposures: phone ? 32 : 64 } ); this.g = new THREE.Group(); this.scene.add( this.g );
+		const o = this.orbit = new OrbitControls( this.cam, r.domElement ); Object.assign( o, { enableDamping: true, dampingFactor: 0.07, enablePan: false, minDistance: 0.8, maxDistance: 14, minPolarAngle: 0.25, maxPolarAngle: 1.62, rotateSpeed: 0.7 } );
+		o.addEventListener( 'start', () => { this.fly = null; if ( this.view ) { this.view = null; on.view?.( null ); } } ); o.addEventListener( 'end', () => { const c = this.cam.position, t = o.target; this.letter( Math.atan2( c.x - t.x, c.z - t.z ) ); } );
+		this.dpr = Math.min( devicePixelRatio, phone ? 2 : 1.75 ); this.ms = 16; this.count = 0; this.seen = new THREE.Matrix4(); this.last = performance.now(); r.domElement.addEventListener( 'webglcontextlost', ( e ) => { e.preventDefault(); r.setAnimationLoop( null ); on.lost?.(); } );
+
+	}
+
+	// ---- athlete and exercise
+	person( who, progress ) {
+
+		return this.people[ who ] ??= ( async () => { const h = await loadHuman( who, { tier: this.tier, kit: 'studio', progress } ), ed = await Editor.load( h ); await h.hair?.ready; h.shades( false ); if ( h.meshes.hoops ) h.meshes.hoops.visible = who === 'female'; h.paint( LOOK[ who ] ); h.root.traverse( ( o ) => { if ( o.isMesh ) o.frustumCulled = false; } ); const fix = new Correctives( ed ); return { who, h, ed, fix, map: new MuscleMap( fix ) }; } )().catch( ( e ) => { delete this.people[ who ]; throw e; } );
+
+	}
+
+	/** Set up one exercise. Same equipment stays standing when only technique changed. body: { shape, look } from the studio. */
+	async use( { who, key, form, load, thumb, body }, progress ) {
+
+		const n = ++ this.turn, stale = () => this.turn !== n, P = await this.person( who, progress ); if ( stale() ) return null; const rigId = `${ key }-${ load }-${ who }`, same = this.rigId === rigId, fresh = this.key !== key || this.P !== P;
+		const sig = JSON.stringify( body ?? 0 ), dressed = P.sig !== sig; if ( dressed ) { P.sig = sig; P.ed.set( body?.shape ?? {} ); P.h.paint( { ...LOOK[ who ], ...body?.look } ); P.h.hair?.reshape( null, null, null, body?.look?.length ?? 1 ); }
+		const X = MOVES[ key ], rig = same && ! dressed ? this.e.m : await X.rig( P.h, load ?? X.start?.[ who ] ); if ( stale() ) return null; if ( P.h.hair ) P.h.hair.backZ = undefined;
+		const e = await makeMove( key, P.h, { form, load, thumb, rig } ); if ( stale() ) return null;
+		if ( rig !== this.e?.m ) { if ( this.e ) { this.g.remove( this.e.m ); this.e.m.traverse( ( o ) => o.geometry?.dispose() ); } rig.traverse( ( o ) => { if ( o.isMesh ) o.castShadow = o.receiveShadow = true; } ); this.g.add( rig ); coat( rig, this.mix ); }
+		if ( this.P !== P ) { if ( this.P ) this.g.remove( this.P.h.root ); this.g.add( P.h.root ); } if ( fresh || dressed ) P.fix.clear();
+		Object.assign( this, { P, e, X, key, rigId } ); e.startsTop ??= X.startsTop; e.stick ??= X.stick; e.period ??= X.period; this.fr = this.measure();
+		const old = fresh ? null : this.act, a = this.act = new Performance( P.h, e, { reps: 10, rest: 4, time: X.still ? { up: 1.4, hold: 8, down: 1.4, pause: 1.2 } : TEMPO, on: { rep: ( r ) => this.on.rep?.( r ), phase: ( p ) => this.on.phase?.( p ) } } ); if ( old ) { a.clock = old.clock; a.rep = old.rep; a.set = old.set; a.s = old.s; a.t = old.t; }
+		const p = fresh ? ( e.startsTop ? 1 : 0 ) : this.p; if ( this.playing ) a.update( 1e-4, this.cam ); else this.pose( p ); this.muscles(); if ( fresh ) { if ( P.h.hair ) P.h.hair.fresh = true; this.frame( this.view ?? 'main', ! this.shown ); this.shown = true; }
+		if ( this.tier !== 'low' && ( fresh || ! same ) ) this.floor(); this.settling = ( async () => { const done = await P.fix.run( e, { muscles: X.muscles, stop: stale } ); if ( stale() ) return; if ( done && ! this.playing ) this.pose( this.p ); this.rested = 0; return done; } )(); return e;
+
+	}
+
+	floor() { this.g.updateMatrixWorld( true ); this.stage.ground( 0, this.g ); this.stage.place( 0, this.g ); this.stage.place( 1, { position: V(), rotation: V(), visible: false } ); }
+
+	/** The body through the whole movement, and as much of the equipment as belongs in the picture. */
+	measure() { const f = this.e.frame(), b = new THREE.Box3( V( f.at.x - f.w / 2, f.at.y - f.h / 2, f.at.z - f.w / 2 ), V( f.at.x + f.w / 2, f.at.y + f.h / 2, f.at.z + f.w / 2 ) ), m = new THREE.Box3().setFromObject( this.e.m ), lim = b.clone().expandByScalar( 0.12 ); if ( ! m.isEmpty() ) b.union( m.intersect( lim ) ); b.min.y = Math.max( 0, b.min.y ); const c = b.getCenter( V() ), s = b.getSize( V() ); return { at: c, h: s.y, w: Math.max( s.x, s.z ), body: f }; }
+
+	pose( p, effort = 0.4 ) { this.p = p; if ( ! this.e ) return; const h = this.P.h; this.e.solve( { p, effort } ); this.act.eyes( 0, 2 ); this.act.blinkT = 9; this.act.face( 0, { effort, exhale: 0, breath: 0, f: 0, calm: 0 } ); h.commit( this.act.t, 0 ); this.rested = 0; }
+	/** Put the movement at p and hold it there. */
+	seek( p ) { this.play( false ); this.pose( p ); if ( this.act.cyc ) this.act.clock = p * ( this.e.period ?? 1 ); }
+	play( on ) { this.playing = on; this.rested = 0; }
+
+	// ---- muscles
+	/** only: one muscle, or null for all that work. */
+	muscles( on = this.glow, only = this.only ) { this.glow = on; this.only = only; if ( ! this.P ) return; const m = this.P.map; m.show = on || only ? 1 : 0; if ( on || only ) m.paint( only ? { [ only ]: 1 } : this.X.muscles ); this.rested = 0; }
+
+	// ---- colour
+	world( name, cut = this.calm || this.still ) { const to = WORLDS[ name ]; this.dye = { from: this.mix.set === undefined ? to : { ...this.mix }, to, k: cut ? 1 : 0, lit: false }; if ( cut ) this.blend( 0 ); }
+	blend( dt ) {
+
+		const d = this.dye; if ( ! d ) return false; d.k = Math.min( 1, d.k + dt / 1.1 ); const e = d.k * d.k * ( 3 - 2 * d.k );
+		for ( const [ n, v ] of Object.entries( d.to ) ) if ( ! /label$|ink/.test( n ) ) this.mix[ n ] = /^(key|sky)$/.test( n ) ? d.from[ n ] + ( v - d.from[ n ] ) * e : colour( d.from[ n ] ).lerp( colour( v ), e ).getHex();
+		this.stage.paint( this.mix ); ( this.scene.background ??= new THREE.Color() ).set( this.mix.set ); if ( this.e ) coat( this.e.m, this.mix ); if ( ! d.lit && d.k >= 0.5 ) { this.stage.reflect( d.to ); d.lit = true; } if ( d.k === 1 ) this.dye = null; this.rested = 0; return true;
+
+	}
+
+	// ---- camera
+	letter( az, cut = false ) {
+
+		if ( ! this.e ) return; const { w, h } = this.size, f = this.free(), back = Math.max( 2.3, this.fr.w / 2 + 1.1 ), d = this.dist + back, see = TAN * d, tall = see * ( f.b - f.t ) / h * 0.94, fit = see * this.cam.aspect * ( f.r - f.l ) / w * 0.9;
+		this.stage.word( { text: WORD[ this.X.group ] ?? 'GYM3D', az, x: this.fr.at.x, z: this.fr.at.z, back, fit, tall: Math.min( 3.3, tall ), stretch: 2.2 }, cut );
+
+	}
+
+	/** Where to stand for a view: { t, d, az, el } */
+	spot( view ) {
+
+		const v = this.X.view ?? { az: 0.6, el: 0.05 }, F = this.fr, { w, h } = this.size, f = this.free(), dist = ( H, W ) => Math.max( H * h / ( f.b - f.t ), W * w / ( f.r - f.l ) / this.cam.aspect ) / TAN;
+		if ( view === 'grip' && this.e.held?.length ) return this.closeup( dist );
+		const front = view === 'front' && this.X.front, az = { front: front ? front.az : 0, side: Math.PI / 2 * ( Math.sin( v.az ) < 0 ? - 1 : 1 ), back: Math.PI }[ view ] ?? v.az, d = dist( F.h * 1.06, F.w * 1.04 ) + F.body.w * 0.2; return { t: F.at.clone(), d, az, el: view === 'main' ? v.el : front ? front.el : 0.05 };
+
+	}
+	closeup( dist ) { // the side of the hand nothing stands in front of, knuckles and thumb in sight
+
+		const P = this.P.h.pose, i = Math.sin( ( this.X.view?.az ?? 0.6 ) ) < 0 ? 1 : 0, s = 'LR'[ i ], W = P.at( `wrist.${ s }` ).clone(), T = P.at( `finger1-3.${ s }` ), K = P.at( `finger3-1.${ s }` ), t = W.clone().lerp( K, 0.8 ), out = t.clone().sub( P.at( 'spine02' ) ).setY( 0 ).normalize(), thumb = T.clone().sub( K ).normalize(), ray = new THREE.Raycaster(); let best, score = - 9; const elbow = P.at( `lowerarm01.${ s }` ), head = P.at( 'head' );
+		const near = ( a, dir, r ) => { const v = a.clone().sub( t ), k = v.dot( dir ); return k > 0 && v.addScaledVector( dir, - k ).length() < r; };
+		for ( let a = 0; a < 24; a ++ ) for ( const el of [ - 0.05, 0.2, 0.45 ] ) { const az = a / 24 * Math.PI * 2, dir = V( Math.sin( az ) * Math.cos( el ), Math.sin( el ), Math.cos( az ) * Math.cos( el ) ); if ( t.y + dir.y * 1.5 < 0.05 ) continue; ray.set( t.clone().addScaledVector( dir, 0.07 ), dir ); ray.far = 1.6; const blocked = ray.intersectObject( this.e.m, true ).length || near( elbow, dir, 0.1 ) || near( head, dir, 0.18 ) || near( P.at( 'spine02' ), dir, 0.24 ); const q = dir.dot( thumb ) * 0.8 + dir.dot( out ) * 0.35 - Math.abs( el - 0.2 ) * 0.3 - ( blocked ? 3 : 0 ); if ( q > score ) { score = q; best = { t, az, el }; } }
+		return { ...best, d: Math.max( 0.95, dist( 0.36, 0.36 ) ) };
+
+	}
+	frame( view, cut = false ) {
+
+		if ( ! this.e ) return; this.view = view; const s = this.spot( view ), to = V( Math.sin( s.az ) * Math.cos( s.el ), Math.sin( s.el ), Math.cos( s.az ) * Math.cos( s.el ) ).multiplyScalar( s.d ).add( s.t ); if ( view !== 'grip' ) { this.dist = s.d; this.stage.room( Math.max( 9, s.d * 1.2 ) ); } this.orbit.maxDistance = Math.max( 9, s.d * 1.2 ); this.letter( s.az, cut || this.calm || this.still );
+		if ( cut || this.calm || this.still ) { this.cam.position.copy( to ); this.orbit.target.copy( s.t ); this.orbit.update(); this.fly = null; } else this.fly = { k: 0, p0: this.cam.position.clone(), t0: this.orbit.target.clone(), p1: to, t1: s.t }; this.rested = 0;
+
+	}
+	glide( dt ) {
+
+		const m = this.fly; if ( ! m ) return; m.k = Math.min( 1, m.k + dt / 0.9 ); const e = 1 - ( 1 - m.k ) ** 4, a = new THREE.Spherical().setFromVector3( m.p0.clone().sub( m.t0 ) ), b = new THREE.Spherical().setFromVector3( m.p1.clone().sub( m.t1 ) ); let da = b.theta - a.theta; da -= Math.round( da / ( 2 * Math.PI ) ) * 2 * Math.PI;
+		this.orbit.target.lerpVectors( m.t0, m.t1, e ); a.set( a.radius + ( b.radius - a.radius ) * e, a.phi + ( b.phi - a.phi ) * e, a.theta + da * e ); this.cam.position.setFromSpherical( a ).add( this.orbit.target ); if ( m.k === 1 ) this.fly = null;
+
+	}
+	resize() {
+
+		const w = this.el.clientWidth, h = this.el.clientHeight, f = this.free(); this.size = { w, h }; this.cam.aspect = w / h; this.cam.setViewOffset( w, h, Math.round( w / 2 - ( f.l + f.r ) / 2 ), Math.round( h / 2 - ( f.t + f.b ) / 2 ), w, h ); this.r.setPixelRatio( this.dpr ); this.r.setSize( w, h ); this.pic.resize(); this.rested = 0;
+
+	}
+
+	// ---- loop
+	start() { this.last = performance.now(); this.r.setAnimationLoop( ( t ) => this.tick( t ) ); }
+	stop() { this.r.setAnimationLoop( null ); this.r.dispose(); this.r.domElement.remove(); }
+	draw() { this.pic.live( this.scene, this.cam ); }
+	lens() { const dir = this.cam.getWorldDirection( V() ), focus = this.orbit.target.clone().sub( this.cam.position ).dot( dir ); return { focus, lens: Math.min( 0.02, 0.0036 * focus ) }; }
+	tick( now ) {
+
+		const raw = Math.min( 100, Math.max( 0, now - this.last ) ), dt = raw / 1000; this.last = now; const busy = this.blend( dt ) | this.stage.update( dt ); this.glide( dt ); this.orbit.update();
+		if ( this.playing && this.act ) { this.act.update( dt * this.speed, this.cam ); this.p = this.act.p; } if ( this.P && this.act ) this.P.map.effort = this.playing ? this.act.s.effort.x : 0.6; this.on.tick?.( now );
+		this.cam.updateMatrixWorld(); const same = this.cam.matrixWorld.equals( this.seen ); this.seen.copy( this.cam.matrixWorld );
+		if ( this.playing || busy || ! same || this.rested < 6 ) { this.rested = this.playing || busy || ! same ? 0 : this.rested + 1; this.draw(); } else { this.pic.expose( this.scene, this.cam, this.stage, this.lens() ); return; } // at rest the photograph develops
+		this.ms += ( raw - this.ms ) * 0.05; if ( ++ this.count > 90 ) { this.count = 0; const top = Math.min( devicePixelRatio, this.phone ? 2 : 1.75 ), c = clamp( this.ms > 21 ? this.dpr * 0.86 : this.ms < 12.5 ? this.dpr * 1.08 : this.dpr, 0.8, Math.max( 0.8, top ) ); if ( Math.abs( c - this.dpr ) > 0.04 ) { this.dpr = c; this.resize(); } }
+
+	}
+
+}

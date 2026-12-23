@@ -18,7 +18,7 @@ def qmat(q):
 
 class Correctives:
     def __init__(self, path, P, N, T, W, names, J):
-        self.P, self.N, self.T = P, N, T; self.s = []
+        self.P, self.N, self.T = P, N, T; self.s = []; self.rt = []; self.names = names
         self.collar = J[names.index('neck01')][1] - .035
         if not os.path.exists(path): return
         A = adjacency(T, len(P)); d = json.load(open(path))
@@ -37,18 +37,21 @@ class Correctives:
         j = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, j, 1); w /= w.sum(1, keepdims=True)
         arm = grp('upperarm', 'lowerarm'); sh = [J[names.index(f'upperarm01.{s}')] for s in 'LR']; el = [J[names.index(f'lowerarm01.{s}')] for s in 'LR']
         flex = np.zeros(len(P))
-        for a, b in zip(sh, el):  # deltoid cap and triceps swell under load
-            ax = unit(b - a); L = np.linalg.norm(b - a); q = P - a; t = (q @ ax) / L; r = q - np.outer(q @ ax, ax); ru = unit(r)
-            out = unit(np.array([np.sign(a[0]), .6, 0.])); back = np.array([0, 0, -1.])
-            near = np.exp(-(np.linalg.norm(r, axis=1) / .11) ** 4) * arm
-            flex += near * (np.exp(-((t - .18) / .20) ** 2) * np.clip(ru @ out, 0, 1) * 1.0 + np.exp(-((t - .52) / .22) ** 2) * np.clip(ru @ back, 0, 1) * .8)
+        kind = d.get('exercise', 'press'); leg = grp('upperleg', 'pelvis'); hp = [J[names.index(f'upperleg01.{s}')] for s in 'LR']; kn = [J[names.index(f'lowerleg01.{s}')] for s in 'LR']; load = {'press': lambda u: .35 + .65 * u, 'pulldown': lambda u: .25 + .75 * u, 'squat': lambda u: 1 - .75 * u}[kind]
+        def swell(a, b, t0, w_, side, amt, mask, width=.11):  # a muscle belly between two joints, on the side given
+            ax = unit(b - a); L = np.linalg.norm(b - a); q = P - a; t = (q @ ax) / L; r = q - np.outer(q @ ax, ax); return np.exp(-(np.linalg.norm(r, axis=1) / width) ** 4) * mask * np.exp(-((t - t0) / w_) ** 2) * np.clip(unit(r) @ unit(np.array(side, float)), 0, 1) * amt
+        for a, b, h, k in zip(sh, el, hp, kn):
+            o = np.sign(a[0])
+            if kind == 'press': flex += swell(a, b, .18, .20, [o, .6, 0], 1., arm) + swell(a, b, .52, .22, [0, 0, -1], .8, arm)   # deltoid cap, triceps
+            if kind == 'pulldown': flex += swell(a, b, .55, .20, [0, 0, 1], .95, arm) + swell(a, b, .15, .16, [o * .3, 0, -1], .5, arm)  # biceps, rear deltoid
+            if kind == 'squat': flex += swell(h, k, .55, .26, [o * .25, 0, 1], 1.1, leg, .16)  # quadriceps
         for smp in d['samples']:
-            Q = qmat(smp['q']); t = np.array(smp['p']) - np.einsum('nij,nj->ni', Q, J)
+            Q = qmat(smp['q']); t = np.array(smp['p']) - np.einsum('nij,nj->ni', Q, J); self.rt.append((Q, t))
             B = np.einsum('vk,vkij->vij', w, Q[j]); bt = np.einsum('vk,vki->vi', w, t[j])
             X = np.einsum('vij,vj->vi', B, P) + bt
             S = smooth(X); M = S + np.einsum('nij,nj->ni', frames(S), D)
             Y = X + (M - X) * keep[:, None]
-            Y = Y + normals(Y, T) * (flex * .0045 * (.35 + .65 * smp['u']))[:, None]
+            Y = Y + normals(Y, T) * (flex * .0045 * load(smp['u']))[:, None]
             self.s.append((B, bt, Y, normals(Y, T)))
 
     def back(self, B, bt, p, n, P0, N0):
@@ -63,7 +66,7 @@ class Correctives:
         v, T, out = p['verts'], p['T'], {}
         e = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); a, b = e.T
         L0 = np.linalg.norm(p['P'][a] - p['P'][b], axis=1); deg = np.maximum(np.bincount(np.r_[a, b], minlength=len(v)), 1)[:, None]
-        A = adjacency(T, len(v)); loose = dict(shorts=1.0, top=.8, leggings=.45, sleeve=.3).get(name, .3)
+        A = adjacency(T, len(v)); loose = dict(top=.8, base=.45, socks=.5, crew=1.35, short=1.2, tank=.55, tights=.40).get(name, .3)
         rng = np.random.default_rng(3); seed = rng.normal(0, 1, len(v))
         for _ in range(9): seed = .4 * seed + .6 * (A @ seed)
         seed /= seed.std()

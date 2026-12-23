@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { DIM } from '../assets/shoulder-press/index.js';
 import { eul, between } from './pose.js';
 import { Exercise } from './exercise.js';
+import { PALM } from './grip.js';
 
 const V = ( x = 0, y = 0, z = 0 ) => new THREE.Vector3( x, y, z ), rad = Math.PI / 180;
 const lerp = THREE.MathUtils.lerp;
@@ -96,7 +97,7 @@ export class ShoulderPress extends Exercise {
 			const tilt = lerp( 24, 14, p ) * rad, d = V( - sg * 0.10, Math.cos( tilt ), - Math.sin( tilt ) );
 			const a = bar.a.clone(); d.addScaledVector( a, - d.dot( a ) ).normalize();
 			const q = between( H.a, H.d, a, d ), n = H.n.clone().applyQuaternion( q );
-			const wrist = bar.p.clone().addScaledVector( d, - H.len * this.palm ).addScaledVector( n, - ( BAR_R + H.len * 0.115 ) );
+			const wrist = bar.p.clone().addScaledVector( d, - H.len * this.palm ).addScaledVector( n, - ( BAR_R + H.len * PALM ) );
 			if ( tremor ) wrist.addScaledVector( n, 0 );
 			const S = P.at( `upperarm01.${ s }` );
 			// elbow travels just in front of the shoulder plane, then under the hand

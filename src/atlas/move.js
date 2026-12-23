@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { eul, between } from '../humans/pose.js';
 import { Correctives } from './correct.js';
 import { Exercise, swivel } from '../humans/exercise.js';
+import { PALM } from '../humans/grip.js';
 
 export const V = ( x = 0, y = 0, z = 0 ) => new THREE.Vector3( x, y, z ), rad = Math.PI / 180, lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp, SIDES = [ 'L', 'R' ];
 export { eul, between };
@@ -181,7 +182,7 @@ export class Move extends Exercise {
 	/** A hand may lie a little diagonally on a handle. Up to 20 degrees of that keeps the wrist straighter. */
 	slant( W, a, S, h ) { const E = this.swivel( S, W, S.clone().add( h.pole ), a, h.fit ?? 0.01 ), D = this.D, d = W.clone().sub( S ), L = clamp( d.length(), 0.05, D.arm * 0.998 ), n = E.sub( S ); d.normalize(); n.addScaledVector( d, - n.dot( d ) ).normalize(); const c = ( D.upper ** 2 + L * L - D.fore ** 2 ) / ( 2 * D.upper * L ), el = S.clone().addScaledVector( d, D.upper * c ).addScaledVector( n, D.upper * Math.sqrt( Math.max( 0, 1 - c * c ) ) ), f = W.clone().sub( el ).normalize(), dev = Math.asin( clamp( f.dot( a ), - 1, 1 ) ) / rad, over = clamp( Math.abs( dev ) - 14, 0, 20 ) * Math.sign( dev ); if ( ! over ) return a; const ax = a.clone().cross( f ); return ax.length() < 0.05 ? a : a.clone().applyAxisAngle( ax.normalize(), - over * rad ); }
 
-	gripAt( i, wrist, q ) { const H = this.hand[ i ], h = this.D.hand; return wrist.clone().add( H.d.clone().multiplyScalar( h * this.palm ).addScaledVector( H.n, this.barR + h * 0.115 ).applyQuaternion( q ) ); }
+	gripAt( i, wrist, q ) { const H = this.hand[ i ], h = this.D.hand; return wrist.clone().add( H.d.clone().multiplyScalar( h * this.palm ).addScaledVector( H.n, this.barR + h * PALM ).applyQuaternion( q ) ); }
 	/** Relaxed (0) or flat on a surface (1). */
 	openHand( s, flat ) { const P = this.h.pose, H = this.hand[ s === 'L' ? 0 : 1 ]; for ( let k = 2; k <= 5; k ++ ) for ( let j = 1; j <= 3; j ++ ) { const n = `finger${ k }-${ j }.${ s }`, seg = j < 3 ? P.r( `finger${ k }-${ j + 1 }.${ s }` ).clone().sub( P.r( n ) ) : P.r( n ).clone().sub( P.r( `finger${ k }-2.${ s }` ) ), up = seg.normalize().dot( H.n ), prev = j > 1 ? this._f : 0, now = - Math.asin( clamp( up, - 1, 1 ) ) * flat; this._f = now; P.local( n, Q().setFromAxisAngle( H.k, now - prev ) ); P.fk( n ); } if ( flat > 0.9 ) { // the thumb lies beside the hand, in its plane
 

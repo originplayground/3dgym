@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Uses the built site (npm run build:app) the way a visitor would, served with the headers from vercel.json.   node tools/check-app.mjs [job,job]
+// Uses the built site (npm run build:app) the way a visitor would, served with the headers from vercel.json.   node tools/check-app.mjs [job,job]   (PARTS=1 does one at a time, for a small machine; PICK=male,0 runs one half of one athlete’s exercises)
 import { chromium } from 'playwright';
 import { serve } from './serve-app.mjs';
 const only = process.argv[ 2 ]?.split( ',' ), site = await serve(), browser = await chromium.launch( { executablePath: process.env.CHROMIUM || undefined, args: [ '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist' ] } ); let bad = 0, n = 0;
@@ -53,6 +53,6 @@ const JOBS = {
 
 	},
 };
-const list = [ [ 'pick', 'male', 0 ], [ 'pick', 'male', 1 ], [ 'pick', 'female', 0 ], [ 'pick', 'female', 1 ], [ 'form' ], [ 'coach' ], [ 'phone' ], [ 'studio' ] ].filter( ( [ j ] ) => ! only || only.includes( j ) ); let next = 0;
-await Promise.all( Array.from( { length: 4 }, async () => { while ( next < list.length ) { const [ j, ...a ] = list[ next ++ ]; await JOBS[ j ]( ...a ).catch( ( e ) => ok( `${ j } ${ a.join( ' ' ) }`, false, e.message.slice( 0, 300 ) ) ); } } ) );
+const list = process.env.PICK ? [ [ 'pick', ...process.env.PICK.split( ',' ).map( ( v, i ) => i ? Number( v ) : v ) ] ] : [ [ 'pick', 'male', 0 ], [ 'pick', 'male', 1 ], [ 'pick', 'female', 0 ], [ 'pick', 'female', 1 ], [ 'form' ], [ 'coach' ], [ 'phone' ], [ 'studio' ] ].filter( ( [ j ] ) => ! only || only.includes( j ) ); let next = 0;
+await Promise.all( Array.from( { length: Number( process.env.PARTS ?? 4 ) }, async () => { while ( next < list.length ) { const [ j, ...a ] = list[ next ++ ]; await JOBS[ j ]( ...a ).catch( ( e ) => ok( `${ j } ${ a.join( ' ' ) }`, false, e.message.slice( 0, 300 ) ) ); } } ) );
 await browser.close(); site.close(); console.log( `${ n - bad } of ${ n } checks pass` ); process.exit( bad ? 1 : 0 );

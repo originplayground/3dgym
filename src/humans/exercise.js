@@ -1,7 +1,7 @@
 // What every exercise shares: hands that close on a real bar, legs planted on a real floor, correctives, and form measurement.
 import * as THREE from 'three';
 import { eul, between } from './pose.js';
-import { closeHand, fingerSizes, mirrorQ } from './grip.js';
+import { PALM, closeHand, fingerSizes, mirrorQ } from './grip.js';
 
 const V = ( x = 0, y = 0, z = 0 ) => new THREE.Vector3( x, y, z ), rad = Math.PI / 180;
 const { clamp } = THREE.MathUtils;
@@ -34,7 +34,7 @@ export class Exercise {
 
 		const H = this.hand[ i ], a = b.a; d = d.clone().addScaledVector( a, - d.dot( a ) ).normalize();
 		const q = between( H.a, H.d, a, d ), n = H.n.clone().applyQuaternion( q );
-		return { q, wrist: b.p.clone().addScaledVector( d, - H.len * this.palm ).addScaledVector( n, - ( this.barR + H.len * 0.115 ) ) };
+		return { q, wrist: b.p.clone().addScaledVector( d, - H.len * this.palm ).addScaledVector( n, - ( this.barR + H.len * PALM ) ) };
 
 	}
 

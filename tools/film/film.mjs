@@ -16,9 +16,9 @@ const here = dirname( fileURLToPath( import.meta.url ) ), recipe = JSON.parse( r
 const run = ( c, a, soft ) => { const r = spawnSync( c, a, { stdio: [ 'ignore', 'pipe', 'inherit' ], encoding: 'utf8', maxBuffer: 1 << 28 } ); if ( r.status !== 0 ) { console.error( r.signal ?? '', r.stdout?.slice( - 2000 ) ); if ( soft ) return null; process.exit( r.status || 1 ); } return r.stdout; }; // a killed process has no status, only a signal
 // one camera and one world per lift: the working joints side-on enough to judge, the face still visible
 const SET = {
-	squat: { shot: { az: 0.13, el: 0.05, dist: 3.7, at: [ 0, 1.0, 0 ], cam: 0.0006 }, world: 'ultramarine' },
+	squat: { shot: { az: 0.38, el: 0.06, dist: 3.7, at: [ 0, 1.0, 0 ], cam: 0.0006 }, world: 'ultramarine' },
 	pulldown: { shot: { az: - 1.0, el: 0.05, dist: 4.4, at: [ 0, 1.1, - 0.32 ], cam: 0.0006 }, world: 'oxblood' },
-	press: { shot: { az: 0.6, el: 0.05, dist: 3.8, at: [ 0.1, 0.92, 0.1 ], cam: 0.0006 }, world: 'chalk' },
+	press: { shot: { az: 0.6, el: 0.05, dist: 4.25, at: [ 0.1, 0.9, 0.12 ], cam: 0.0006 }, world: 'chalk' },
 }[ recipe.exercise ];
 if ( ! existsSync( join( work, 'take.json' ) ) ) console.log( run( 'node', [ join( here, 'dump.mjs' ), work, o.url, JSON.stringify( { recipe, fps: + o.fps } ), ...( o.chromium ? [ o.chromium ] : [] ) ] ).trim() );
 const world = WORLDS[ o.world ?? recipe.world ?? SET.world ] ?? WORLDS[ SET.world ];

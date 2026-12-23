@@ -3,7 +3,7 @@ LOOKS = dict(
     male=dict(iris=0x7a4a28, hairRoot=0x0a0706, melanin=.98, redness=.2, hairRough=.34, vellus=.75, down=.95, bodyHair=9000, brow=1500, stubble=9000,
               skin=dict(gain=(1.0, 1.06, 1.12), lip=(.86, .70, .70), rough=.43, scatter=.0019, sweat=.16),
               wear=dict(tee=(0x1d1e20, 'jersey'), shorts=(0x141517, 'nylon'), crew=(0x24272b, 'interlock'), short=(0x16181a, 'interlock'), socks=(0xd8d6d0, 'knit'), shoe=(0xcfcfcb, 'foam'))),
-    female=dict(iris=0x9a7648, hairRoot=0x1c110b, melanin=.80, redness=.45, vellus=.22, down=.35, bodyHair=6000, bodyHairLength=.6, brow=1100,
+    female=dict(scalp=3.5, hairWidth=.00011, hairRootWidth=.85, iris=0x9a7648, hairRoot=0x1c110b, melanin=.91, redness=.45, vellus=.22, down=.35, bodyHair=6000, bodyHairLength=.6, brow=1100,
                 skin=dict(gain=(1.02, 1.0, .98), lip=(.92, .68, .68), rough=.42, scatter=.0034, sweat=.12),
                 wear=dict(top=(0x2a2b2e, 'knit'), tank=(0x2b3036, 'interlock'), tights=(0x17191c, 'interlock'), socks=(0xd8d6d0, 'knit'), shoe=(0xd9d9d5, 'foam'))))
 

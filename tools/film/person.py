@@ -80,7 +80,7 @@ def skin(name, img, nrm, look, head):
     if head:
         lips = N('ShaderNodeSeparateColor', Color=N('ShaderNodeTexImage', dict(image=look['mask']), Vector=uv).outputs[0]).outputs[0]; lips = N.ramp(lips, .25, .7)
         ro = N('ShaderNodeMix', _0=lips, _2=ro, _3=.36).outputs[0]; col = N.mix(N.math('MULTIPLY', lips, .55), col, N.mix(1., col, (*look['lip'], 1), 'MULTIPLY'))
-        oil = at('oil').outputs['Fac']; ro = N.math('SUBTRACT', ro, N.math('MULTIPLY', oil, .10)); shade = at('scalp').outputs['Fac']; col = N.mix(N.math('MULTIPLY', shade, .8), col, look['root'])
+        oil = at('oil').outputs['Fac']; ro = N.math('SUBTRACT', ro, N.math('MULTIPLY', oil, .10)); shade = at('scalp').outputs['Fac']; col = N.mix(N.math('MINIMUM', N.math('MULTIPLY', shade, look.get('scalp', .8)), .97), col, look['root'])
     p = N('ShaderNodeBsdfPrincipled', dict(subsurface_method='RANDOM_WALK_SKIN'), Base_Color=col, Roughness=ro, IOR=1.42, Subsurface_Weight=1., Subsurface_Scale=look.get('scatter', .0032), Subsurface_Radius=look.get('radius', (1., .46, .28)), Subsurface_Anisotropy=.8, Normal=bump,
           Coat_Weight=look.get('sweat', .12), Coat_Roughness=.24, Coat_IOR=1.36)
     N.out(cut(N, p.outputs[0], N.math('GREATER_THAN', at('edge').outputs['Fac'], -.010))); return m  # skin well under cloth is never seen, and must not poke through
@@ -139,7 +139,7 @@ class Actor:
         # hair curves
         h = g.j['extras']['hair']; K = h['points']; raw = getattr(g, 'strands', None); raw = np.frombuffer(g.view(h['view']), '<u2') if raw is None else raw.ravel(); a = raw[:h['count'] * K * 4].reshape(h['count'], K, 4)[:, :, :3] / 65535.; lo, hi = np.array(h['min']), np.array(h['max']); self.hair = lo + a * (hi - lo)
         hr = hair_mat('hair', look['melanin'], look.get('redness', .35), rough=look.get('hairRough', .28)); fine = hair_mat('fine', min(1, look['melanin']), .4, .35)
-        self.hs = Strands('hair', len(a), K, look.get('hairWidth', .000040), hr, root=.6 if look.get('stubble') else .22); self.tail = None
+        self.hs = Strands('hair', len(a), K, look.get('hairWidth', .000040), hr, root=look.get('hairRootWidth', .6 if look.get('stubble') else .22)); self.tail = None
         if 'tail' in h:
             t = np.frombuffer(g.view(h['tail']['view']), '<u2').reshape(-1, 4) / 65535.; self.tail = t; self.ts = Strands('tail', len(t), 24, .000036, hr); self.tie, self.outw = np.array(getattr(g, 'tie', None) or h['tie']), np.array(h['out'])
             bpy.ops.mesh.primitive_torus_add(major_radius=.0125, minor_radius=.0042); self.band = bpy.context.object; self.band.data.materials.append(cloth('band', lin(0x15181d), 'knit')); self.band.rotation_mode = 'QUATERNION'

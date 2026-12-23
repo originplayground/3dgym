@@ -6,6 +6,8 @@ import { axisQ } from './pose.js';
 
 const V = ( x = 0, y = 0, z = 0 ) => new THREE.Vector3( x, y, z ), Q = () => new THREE.Quaternion(), rad = Math.PI / 180, clamp = THREE.MathUtils.clamp;
 
+export const PALM = 0.125; // how far the bar's surface sits from the bones of the palm, as a share of hand length
+
 /** Where the thumb goes. Definitions: US Army ATP 7-22.02, paragraphs 2-14, 2-15 and 2-19. */
 export const THUMBS = {
 	around: { label: 'Around (closed)', note: 'Thumb wraps the bar opposite to the fingers and overlaps them. The default on every lift.' },
@@ -42,7 +44,7 @@ const segPoint = ( p, a, b, out ) => { const d = V().subVectors( b, a ), t = cla
 export function closeHand( P, H, S, { barR, palm, thumb = 'around', open = 0 } ) {
 
 	const r = ( n ) => P.r( `${ n }.L` ), w = r( 'wrist' ), lat = ( p ) => p.dot( H.a ), flexQ = ( deg ) => axisQ( H.k.x, H.k.y, H.k.z, deg );
-	const bar = w.clone().addScaledVector( H.d, H.len * palm ).addScaledVector( H.n, barR + H.len * 0.115 ), v = V();
+	const bar = w.clone().addScaledVector( H.d, H.len * palm ).addScaledVector( H.n, barR + H.len * PALM ), v = V();
 	const toBar = ( p ) => { v.copy( p ).sub( bar ); return v.addScaledVector( H.a, - v.dot( H.a ) ).length() - barR; };
 	const yaw = ( seg, want ) => { const p = seg.clone().addScaledVector( H.n, - seg.dot( H.n ) ), L = p.length(), x = clamp( want / L, - 0.5, 0.5 ); return Q().setFromUnitVectors( p.normalize(), H.a.clone().multiplyScalar( x ).addScaledVector( H.d, Math.sqrt( 1 - x * x ) ) ); };
 

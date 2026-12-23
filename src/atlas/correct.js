@@ -124,6 +124,9 @@ export class Correctives {
 
 	}
 
+	/** Back to plain skinning, until the next movement has been worked out. */
+	clear() { for ( let k = 0; k < STEPS; k ++ ) { this.h.setMorph( `c${ k }`, 0 ); this.h.morphs[ `c${ k }` ] = []; } }
+
 	install( out ) {
 
 		const H = this.h, E = this.e; E.ex = null; for ( let k = 0; k < STEPS; k ++ ) H.morphs[ `c${ k }` ] = [];

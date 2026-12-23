@@ -1,6 +1,8 @@
 // One WebGL context for the whole canvas of cards: every preview is rendered here and copied into the card's own 2D canvas.
 import * as THREE from 'three';
-import { createEnvironment } from '../core/environment.js';
+import { createStage } from '../humans/stage.js';
+import { WORLDS } from '../humans/looks.js';
+import { coat } from '../atlas/coat.js';
 import { Athlete } from '../humans/athlete.js';
 import { LOOKS } from '../humans/looks.js';
 import { EXERCISES } from '../humans/exercises.js';
@@ -17,14 +19,18 @@ export const TEN = [ [ 'Body', [ 'body-front', 'body-left', 'body-back' ] ], [ '
 
 export class Viewer {
 
-	constructor( { tier = 'high', max = [ 1200, 1200 ] } = {} ) {
+	constructor( { tier = 'high', world, max = [ 1200, 1200 ] } = {} ) {
 
 		this.tier = tier; const r = this.r = new THREE.WebGLRenderer( { antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' } ); r.setPixelRatio( 1 ); r.setSize( ...max, false ); this.max = max;
-		r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.setScissorTest( true );
-		this.scene = new THREE.Scene(); const env = createEnvironment( r, 'studio' ); this.scene.add( env.stage ); env.apply( this.scene, r ); env.fit( new THREE.Sphere( V( 0, 0.9, 0 ), 1.25 ) );
+		r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.setScissorTest( true );
+		this.scene = new THREE.Scene(); this.stage = createStage( r, this.scene, { map: tier === 'high' ? 2048 : 1024 } ); this.world( WORLDS[ world ] ? world : 'ultramarine' );
 		this.cam = new THREE.PerspectiveCamera( 24, 1, 0.05, 60 ); this.people = {}; this.time = 0;
 
 	}
+
+	/** The set, one colour. */
+	world( name ) { const w = this.w = WORLDS[ name ]; this.stage.paint( w ); this.stage.reflect( w ); this.scene.background = new THREE.Color( w.set ); this.coated = null; if ( this.a?.rig ) this.dress(); }
+	dress() { const m = this.a.rig; if ( m && this.coated !== m ) { coat( m, this.w ); this.coated = m; } }
 
 	async use( who, progress ) {
 
@@ -33,7 +39,7 @@ export class Viewer {
 	}
 
 	/** Bring the athlete to a recipe. Calls run one after another. */
-	apply( recipe ) { return this.queue = ( this.queue ?? Promise.resolve() ).catch( () => {} ).then( async () => { const a = await this.use( recipe.who ); const r = await a.apply( recipe ); a.H = a.editor.measure().height / 100; this.standing = undefined; return r; } ); }
+	apply( recipe ) { return this.queue = ( this.queue ?? Promise.resolve() ).catch( () => {} ).then( async () => { const a = await this.use( recipe.who ); const r = await a.apply( recipe ); a.H = a.editor.measure().height / 100; this.standing = undefined; this.dress(); return r; } ); }
 
 	pose( stand, dt ) {
 
@@ -50,6 +56,7 @@ export class Viewer {
 		if ( neutral ) a.human.paint( { top: 0x8d8f91, bottom: 0x7d7f82, shoe: 0xb9b9b6, socks: 0xb9b9b6 } );
 		const az = s.az + orbit[ 0 ], el = THREE.MathUtils.clamp( ( s.el ?? 0.03 ) + orbit[ 1 ], - 0.12, 1.2 ), d = s.dist * orbit[ 2 ] * Math.max( 1, ( s.stand ? 0.44 : 0.78 ) / ( w / h ) );
 		c.aspect = w / h; c.position.set( Math.sin( az ) * Math.cos( el ), Math.sin( el ), Math.cos( az ) * Math.cos( el ) ).multiplyScalar( d ).add( s.at ); c.position.y = Math.max( 0.06, c.position.y ); c.lookAt( s.at ); c.updateProjectionMatrix();
+		this.stage.word( s.stand ? null : { text: { squat: 'SQUAT', pulldown: 'PULL', press: 'PRESS' }[ a.recipe.exercise ], az, x: s.at.x, z: s.at.z, back: 2.4, fit: 0.44 * ( d + 2.4 ) * c.aspect * 0.92, tall: 0.44 * ( d + 2.4 ) * 0.86, stretch: 2.2 }, true );
 		this.r.setViewport( 0, 0, w, h ); this.r.setScissor( 0, 0, w, h ); this.r.render( this.scene, c ); canvas.getContext( '2d' ).drawImage( this.r.domElement, 0, this.max[ 1 ] - h, w, h, 0, 0, canvas.width, canvas.height );
 		if ( neutral ) a.human.paint( a.recipe.look );
 

@@ -12,7 +12,7 @@ export const EXERCISES = {
 		phases: { lower: 'Sit down between the hips', pause: 'Hip level with knee', press: 'Drive the floor away', hold: 'Stand tall' },
 		muscles: { quads: 1, glutes: 0.95, adductors: 0.7, erectors: 0.65, hams: 0.45, calves: 0.3 },
 		loads: [ 20, 60, 80, 100, 120, 140, 180 ], unit: 'kg', start: { male: 100, female: 60 },
-		form: { stance: { label: 'Stance', min: 0.85, max: 1.5, step: 0.05, unit: '× shoulders', male: 1.05, female: 1.05 }, toes: { label: 'Toes out', min: 5, max: 35, step: 1, unit: '°', male: 18, female: 18 } },
+		form: { stance: { label: 'Stance', min: 0.85, max: 1.5, step: 0.05, unit: '× shoulders', male: 1.05, female: 1.05 }, toes: { label: 'Toes out', min: 5, max: 30, step: 1, unit: '°', male: 18, female: 18 } },
 		async rig( human, load ) {
 
 			const [ rack, bp ] = await Promise.all( [ import( '../assets/power-rack/index.js' ), import( '../assets/bumper-plates/index.js' ) ] ), plates = []; let left = ( load - 20 ) / 2; for ( const k of [ 20, 15, 10, 5 ] ) while ( left >= k ) { plates.push( k ); left -= k; }
@@ -54,7 +54,7 @@ export const EXERCISES = {
 		phases: { press: 'Press overhead', hold: 'Tall, not locked', lower: 'Lower under control', pause: 'Reset the blades' },
 		muscles: { delts: 1, triceps: 0.8, traps: 0.5, pecs: 0.4, abs: 0.35 },
 		loads: [ 2, 4, 6, 8, 10, 12 ], unit: 'plates', start: { male: 8, female: 4 },
-		form: { grip: { label: 'Hands inward', min: 0.5, max: 0.74, step: 0.02, unit: '', male: 0.6, female: 0.72 } },
+		form: { grip: { label: 'Hands inward', min: 0.5, max: 0.7, step: 0.02, unit: '', male: 0.6, female: 0.7 } },
 		async rig( human, load ) { const { build } = await import( '../assets/shoulder-press/index.js' ); return build( { finish: 'Stealth Black', selectedPlate: load } ); },
 		// set the seat as a coach would: the pin whose bottom, top and forearm line are closest to the standard
 		on: ( human, m, { grip } ) => {

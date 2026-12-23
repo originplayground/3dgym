@@ -63,7 +63,7 @@ export function createStage( renderer, scene, { shadow = true, map = 2048, rays 
 	// ---- word
 	const wm = new THREE.MeshPhysicalMaterial( { roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.18, envMapIntensity: 0.9 } ), word = new THREE.Mesh( new THREE.BufferGeometry(), wm ); word.castShadow = word.receiveShadow = true; word.visible = false; group.add( word );
 	const cache = {}; let now = null, next = null, k = 1;
-	const put = ( o ) => { now = o; if ( ! o ) { word.visible = false; return; } const g = cache[ o.text ] ??= wordGeometry( o.text ), h = o.tall; word.geometry = g.geo; word.scale.set( Math.min( h, o.fit / g.width ), h, DEPTH ); word.rotation.y = o.az; word.position.set( ( o.x ?? 0 ) - Math.sin( o.az ) * BACK, 0, - Math.cos( o.az ) * BACK ); word.visible = true; now.h = h; };
+	const put = ( o ) => { now = o; if ( ! o ) { word.visible = false; return; } const g = cache[ o.text ] ??= wordGeometry( o.text ), sx = Math.min( o.tall, o.fit / g.width ), h = Math.min( o.tall, sx * ( o.stretch ?? 9 ) ), B = o.back ?? BACK; word.geometry = g.geo; word.scale.set( sx, h, DEPTH ); word.rotation.y = o.az; word.position.set( ( o.x ?? 0 ) - Math.sin( o.az ) * B, 0, ( o.z ?? 0 ) - Math.cos( o.az ) * B ); word.visible = true; now.h = h; };
 
 	// ---- light
 	const key = new THREE.SpotLight( 0xffffff, 1, 0, 0.42, 1, 2 ); key.position.copy( KEY ); key.target.position.set( 0, 0.95, 0 ); key.castShadow = shadow; key.shadow.mapSize.set( map, map ); key.shadow.camera.near = 3; key.shadow.camera.far = 13; key.shadow.bias = - 0.00025; key.shadow.normalBias = 0.010; key.shadow.radius = 4;
@@ -74,6 +74,8 @@ export function createStage( renderer, scene, { shadow = true, map = 2048, rays 
 	let env = null;
 	const api = {
 		group, key, sky,
+		/** Push the walls back so a camera this far away still stands inside. */
+		room( d ) { const k = Math.max( 1, ( d + 0.6 ) / 8.0 ); cove.scale.set( k, 1, k ); },
 		/** w: a WORLDS entry or a blend of two. */
 		paint( w ) {
 

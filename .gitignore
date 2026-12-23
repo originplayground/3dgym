@@ -11,3 +11,4 @@ renders/
 .DS_Store
 Thumbs.db
 dist-studio/
+dist-app/

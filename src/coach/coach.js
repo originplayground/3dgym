@@ -90,7 +90,8 @@ export function ask( text, { names = {}, now, has = [] } = {} ) {
 	const score = claims.map( ( c ) => {
 
 		const T = c.tags.map( stem ); let s = 0, tagged = 0; ( rest.length ? rest : S ).forEach( ( w ) => { if ( T.includes( w ) ) { s += 3 / Math.sqrt( freq[ w ] ); tagged ++; } else if ( w.length > 3 && stem( c.say.toLowerCase() ).split( /[^a-z0-9-]+/ ).some( ( x ) => stem( x ) === w ) ) s += 0.4; } );
-		for ( const m of mine ) if ( CONDITIONS[ m ].claims.includes( c.id ) ) { s += 3 - CONDITIONS[ m ].claims.indexOf( c.id ) * 0.35; tagged ++; if ( about && CONDITIONS[ m ].care[ about ] === c.id ) s += 2.5; }
+		for ( const m of mine ) if ( about && CONDITIONS[ m ].care[ about ] === c.id ) { s += 6; tagged ++; }
+		for ( const m of mine ) if ( CONDITIONS[ m ].claims.includes( c.id ) ) { s += 3 - CONDITIONS[ m ].claims.indexOf( c.id ) * 0.35; tagged ++; }
 		if ( about ) { if ( c.moves.includes( about ) ) { s += tagged ? 1.6 : 0.5; if ( W.length <= 1 ) s += 1; } else if ( c.moves.length && ! tagged ) s = 0; else if ( c.moves.length && tagged ) s *= 0.8; } else if ( now && tagged && c.moves.includes( now ) ) s += 0.25;
 		return { c, s, tagged };
 

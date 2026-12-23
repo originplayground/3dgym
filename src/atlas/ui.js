@@ -1,0 +1,73 @@
+// Panels: Form, Why, Coach. Text about training only ever comes from the checked claims in src/coach.
+import { MOVES, formOf, thumbsOf } from './catalogue.js';
+import { LIMITS } from './move.js';
+import { THUMBS } from '../humans/grip.js';
+import { byId, source, forMove, MUSCLES, CONDITIONS, GOALS, advise, plan, ask } from '../coach/coach.js';
+
+export const esc = ( s ) => String( s ).replace( /[&<>"]/g, ( c ) => ( { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } )[ c ] );
+export const NAMES = Object.fromEntries( Object.entries( MOVES ).map( ( [ k, x ] ) => [ k, x.label ] ) ), GROUPS = [ 'Squat', 'Hinge', 'Legs', 'Push', 'Pull', 'Shoulders', 'Arms', 'Core', 'Rehab', 'Cardio' ];
+const pressed = ( b ) => `aria-pressed="${ !! b }"`;
+
+const THUMB_CLAIM = { around: 'closed', same: 'open', hook: 'hook' };
+
+export const cite = ( c ) => { const s = source( c.src ); return `<details class="cite"><summary>${ esc( s.line ) }</summary><blockquote>“${ esc( c.quote ) }”</blockquote><a href="${ esc( s.url ) }" target="_blank" rel="noopener">${ esc( s.t ) }</a></details>`; };
+const claim = ( c ) => `<li class="claim"><p>${ esc( c.say ) }</p>${ cite( c ) }</li>`;
+const rows = ( l ) => `<ul class="rows">${ l.map( claim ).join( '' ) }</ul>`;
+const care = ( key, has ) => advise( key, has ).filter( ( a ) => a.level === 'care' ).map( ( a ) => `<div class="note"><p><b>${ esc( a.who ) }: read this first.</b> ${ esc( a.claim.say ) }</p>${ cite( a.claim ) }</div>` ).join( '' );
+export const unitOf = ( f, v ) => `${ f.step < 0.1 ? v.toFixed( 2 ) : v }${ f.unit === '°' ? '°' : f.unit ? ` ${ f.unit }` : '' }`;
+
+// ---- joints on show: the ones that travel
+const JOINTS = { hipFlex: 'Hip bend', hipAbd: 'Hip outward', knee: 'Knee bend', ankle: 'Ankle', elev: 'Arm raise', elbow: 'Elbow bend', wristExt: 'Wrist', lumbar: 'Low back' };
+const val = ( s, k, side ) => k === 'lumbar' ? s.lumbar : s[ side ][ k ];
+export function joints( samples ) {
+
+	const out = []; for ( const k in JOINTS ) { let best; for ( const side of [ 'L', 'R' ] ) { const v = samples.map( ( s ) => val( s, k, side ) ).filter( Number.isFinite ); if ( ! v.length ) continue; const lo = Math.min( ...v ), hi = Math.max( ...v ); if ( ! best || hi - lo > best.hi - best.lo + 1 ) best = { k, side, lo, hi, label: JOINTS[ k ] }; } if ( best ) out.push( best ); }
+	return out.sort( ( a, b ) => ( b.hi - b.lo ) - ( a.hi - a.lo ) ).slice( 0, 5 );
+
+}
+const pct = ( k, v ) => Math.min( 100, Math.max( 0, ( v - LIMITS[ k ][ 0 ] ) / ( LIMITS[ k ][ 1 ] - LIMITS[ k ][ 0 ] ) * 100 ) );
+export function liveJoints( root, list, a ) { for ( const j of list ) { const o = root.querySelector( `[data-j=${ j.k }]` ); if ( ! o ) continue; const v = val( a, j.k, j.side ); o.querySelector( 's' ).style.left = `${ pct( j.k, v ) }%`; o.querySelector( '.num' ).textContent = `${ Math.round( v ) || 0 }°`; } }
+
+export function formTab( S, live ) {
+
+	const X = MOVES[ S.key ], f = { ...formOf( X, S.who ), ...S.form }, T = thumbsOf( S.key ), loads = X.loads ?? [], load = S.load ?? X.start?.[ S.who ], i = loads.indexOf( load ), w = byId[ THUMB_CLAIM[ S.thumb ] ];
+	return care( S.key, S.has )
+		+ ( loads.length ? `<div class="field first"><div><span>Load</span></div><div class="step"><button data-load="-1" aria-label="Lighter" ${ i <= 0 ? 'disabled' : '' }>−</button><output>${ load } ${ esc( X.unit ?? '' ) }</output><button data-load="1" aria-label="Heavier" ${ i >= loads.length - 1 ? 'disabled' : '' }>+</button></div></div>` : '' )
+		+ ( T.length ? `<div class="field ${ loads.length ? '' : 'first' }"><div><span>Thumb</span>${ T.length === 1 ? `<b>${ esc( THUMBS[ T[ 0 ] ].label ) }</b>` : '' }</div>${ T.length === 1 ? '' : `<div class="pick" role="group" aria-label="Thumb" style="margin-top:8px">${ T.map( ( k ) => `<button data-thumb="${ k }" ${ pressed( S.thumb === k ) }>${ esc( THUMBS[ k ].label ) }</button>` ).join( '' ) }</div>` }<div class="soft">${ esc( w.say ) }</div>${ cite( w ) }${ T.length === 1 ? `<p class="soft">${ esc( byId.open.say ) }</p>` : '' }</div>` : '' )
+		+ Object.entries( X.form ?? {} ).map( ( [ k, o ] ) => `<div class="field"><div><label for="f-${ k }">${ esc( o.label ) }</label><output data-o="${ k }">${ unitOf( o, f[ k ] ) }</output></div><input type="range" id="f-${ k }" data-form="${ k }" min="${ o.min }" max="${ o.max }" step="${ o.step }" value="${ f[ k ] }"></div>` ).join( '' )
+		+ `<h2>Measured on the athlete</h2><div id="checks">${ checks( live ) }</div>`
+		+ `<h2>Joint angles now</h2><div id="joints">${ jointRows( live ) }</div><p class="soft" style="margin-top:10px">Full bar: the range the model may never leave. Shaded: the range this movement uses.</p>${ cite( byId.romdb ) }`
+		+ ( S.custom ? `<p style="margin-top:22px">Body from your Studio athlete, ${ esc( S.custom ) }. <button class="link" id="plain">Use the original</button></p>` : '' );
+
+}
+export const jointRows = ( live ) => ( live?.joints ?? [] ).map( ( j ) => `<div class="joint" data-j="${ j.k }"><span>${ j.label }</span><i><u style="left:${ pct( j.k, j.lo ) }%;right:${ 100 - pct( j.k, j.hi ) }%"></u><s></s></i><span class="num"></span></div>` ).join( '' );
+export const checks = ( live ) => live?.list?.length ? `<ul class="rows">${ live.list.map( ( c ) => `<li><div class="check"><b>${ esc( c.label ) }</b><span class="num ${ c.ok ? '' : 'off' }">${ esc( c.value ) }</span><span class="soft">Standard: ${ esc( c.target ) }${ c.ok ? '' : '. Outside it now.' }</span></div>${ cite( byId[ c.claim ] ) }</li>` ).join( '' ) }</ul>` : '<p class="soft">No numeric standard was found for this exercise. The joints still stay inside normal limits.</p>';
+
+export function whyTab( S ) {
+
+	const X = MOVES[ S.key ], L = forMove( S.key ), mus = Object.entries( X.muscles ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] );
+	return `<h2>Muscles at work</h2><p class="soft" style="margin-bottom:8px">Bars show this exercise’s relative emphasis, a coaching judgement and not a recording. Choose one to see it on the body.</p>${ mus.map( ( [ k, v ] ) => { const m = MUSCLES[ k ]; return `<button class="muscle" data-muscle="${ k }" aria-expanded="${ S.only === k }"><b>${ esc( m?.[ 0 ] ?? k ) }</b><i style="transform:scaleX(${ v })"></i></button>${ S.only === k && m ? `<p>${ esc( m[ 1 ] ) }</p>${ cite( { src: m[ 2 ], quote: m[ 3 ] } ) }` : '' }`; } ).join( '' ) }`
+		+ [ [ 'How to do it', [ 'technique', 'grip' ] ], [ 'Stay safe', [ 'safety' ] ], [ 'What the research measured', [ 'mechanics', 'anatomy', 'motor', 'strength', 'athletic' ] ], [ 'In rehab', [ 'physio', 'cardiac', 'ot', 'ergo' ] ] ].map( ( [ t, k ] ) => { const l = L.filter( ( c ) => k.includes( c.topic ) ); return l.length ? `<h2>${ t }</h2>${ rows( l ) }` : ''; } ).join( '' );
+
+}
+
+const TRY = [ 'How wide should I grip?', 'Is this safe with back pain?', 'When can I lift after bypass surgery?', 'How should I set up my desk?', 'How many sets for muscle?' ];
+export function answer( A ) {
+
+	if ( ! A ) return ''; const open = `${ A.lead ? `<p class="lead">${ esc( A.lead ) }</p>` : '' }`, m = A.muscle && MUSCLES[ A.muscle ];
+	if ( A.kind === 'urgent' ) return `<div class="urgent">${ open }${ rows( A.claims ) }</div>`;
+	return `<div class="ans">${ open || '<p class="lead">What the sources say:</p>' }${ rows( A.claims ) }${ m ? `<p class="lead">${ esc( m[ 0 ] ) }</p><p>${ esc( m[ 1 ] ) }</p>${ cite( { src: m[ 2 ], quote: m[ 3 ] } ) }` : '' }${ A.moves.length ? `<p class="lead">Show me</p><div class="chips">${ A.moves.map( ( k ) => `<button data-go="${ k }">${ esc( NAMES[ k ] ) }</button>` ).join( '' ) }</div>` : '' }</div>`;
+
+}
+export function coachTab( S ) {
+
+	const p = S.goal && plan( S.goal, S.days, S.has ), G = S.goal && GOALS[ S.goal ];
+	return `<form class="ask" id="ask"><input name="q" value="${ esc( S.q ?? '' ) }" placeholder="Ask about an exercise, injury or joint" aria-label="Ask the coach" autocomplete="off" maxlength="240"><button>Ask</button></form><div id="answer" aria-live="polite">${ S.answer ? answer( S.answer ) : `<div class="chips">${ TRY.map( ( t ) => `<button data-try="${ t }">${ t }</button>` ).join( '' ) }</div>` }</div>`
+		+ `<h2>About you</h2><p class="soft">Changes the warnings and the programme. It stays in this browser.</p><div class="chips">${ Object.entries( CONDITIONS ).map( ( [ k, c ] ) => `<button data-has="${ k }" ${ pressed( S.has.includes( k ) ) }>${ esc( c.label ) }</button>` ).join( '' ) }</div>`
+		+ `<h2>Build a week</h2><div class="chips" style="margin-top:0">${ Object.entries( GOALS ).map( ( [ k, g ] ) => `<button data-goal="${ k }" ${ pressed( S.goal === k ) }>${ esc( g.label ) }</button>` ).join( '' ) }</div>`
+		+ ( p ? `${ G.days[ 0 ] !== G.days[ 1 ] ? `<div class="pick" role="group" aria-label="Days a week" style="margin-top:12px">${ Array.from( { length: G.days[ 1 ] - G.days[ 0 ] + 1 }, ( _, i ) => G.days[ 0 ] + i ).map( ( d ) => `<button data-days="${ d }" ${ pressed( p.week.length === d ) }>${ d } days a week</button>` ).join( '' ) }</div>` : '' }<p class="lead">${ esc( p.dose ) }</p>${ p.clear ? '<div class="note"><p><b>Get cleared first.</b> Agree this with the clinician who knows your case before you start.</p></div>' : '' }${ p.week.map( ( d ) => `<div class="day"><b>Day ${ d.d }</b>${ d.day.map( ( k ) => `<button data-go="${ k }" aria-current="${ S.key === k }">${ esc( NAMES[ k ] ) }</button>` ).join( '' ) }</div>` ).join( '' ) }${ p.swapped.length ? `<h2>Changed for you</h2><ul class="rows">${ p.swapped.map( ( s ) => `<li class="claim"><p><b>${ esc( NAMES[ s.from ] ) }${ s.to ? `, now ${ esc( NAMES[ s.to ] ) }` : ', left out' }.</b> ${ esc( s.why.say ) }</p>${ cite( s.why ) }</li>` ).join( '' ) }</ul>` : '' }<h2>Why this dose</h2>${ rows( p.claims ) }` : '' )
+		+ '<div class="note plain" style="margin:34px 0 0"><p>General information from published sources, matched by software. It is not a diagnosis, a prescription or medical clearance, and no clinician has reviewed it for you.</p></div>';
+
+}
+export { ask, CONDITIONS as known };
+export const muscleName = ( k ) => MUSCLES[ k ]?.[ 0 ] ?? k;

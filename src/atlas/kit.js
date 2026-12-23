@@ -8,7 +8,7 @@ export async function barbell( load ) { const bp = await import( '../assets/bump
 export async function plainBar() { const m = await import( '../assets/olympic-barbell/index.js' ), g = new THREE.Group(), b = m.build( {} ); b.position.y = - 0.034; g.add( b ); return g; }
 export async function ezBar() { const m = await import( '../assets/ez-curl-bar/index.js' ), g = new THREE.Group(), b = m.build( {} ), s = b.userData.barSpec; b.position.y = - ( s.axisY ?? 0.034 ); g.add( b ); g.userData.camber = b.userData.dims?.camber; return g; }
 export async function dumbbell( kg ) { const m = await import( '../assets/dumbbells/index.js' ), g = new THREE.Group(), b = m.build( { weight: kg, units: 'kg' } ); b.position.y = - b.userData.anchors.grip.position.y; g.add( b ); g.userData.r = b.userData.anchors.grip.radius; g.userData.head = b.userData.anchors.grip.position.y; return g; }
-export async function kettlebell( kg = 16 ) { const m = await import( '../assets/kettlebells/index.js' ), g = new THREE.Group(), b = m.build( { set: 'off', weight: kg } ), a = b.userData.anchors; b.position.copy( a.grip.position ).negate(); g.add( b ); g.userData = { r: a.grip.radius, ball: a.grip.position.y - a.sphere.centre.y, br: a.sphere.radius }; return g; }
+export async function kettlebell( kg = 16 ) { const m = await import( '../assets/kettlebells/index.js' ), g = new THREE.Group(), b = m.build( { set: 'off', weight: kg, bodyColor: '#1c1d1f' } ), a = b.userData.anchors; b.position.copy( a.grip.position ).negate(); g.add( b ); g.userData = { r: a.grip.radius, ball: a.grip.position.y - a.sphere.centre.y, br: a.sphere.radius }; return g; }
 export async function flatBench() { const m = await import( '../assets/adjustable-bench/index.js' ), g = m.build( { ...F, backAngle: 0 } ); return g; }
 export async function adjustable( deg, seat = 15 ) { const m = await import( '../assets/adjustable-bench/index.js' ); return m.build( { ...F, backAngle: deg, seatAngle: seat } ); }
 export async function pressBench() { const m = await import( '../assets/olympic-flat-bench/index.js' ); return m.build( F ); }
@@ -21,9 +21,9 @@ const loaders = {
 };
 const stuff = ( color, roughness ) => new THREE.MeshPhysicalMaterial( { color, roughness, sheen: 0.25, sheenRoughness: 0.8 } );
 /** An exercise mat rolled out on the floor. */
-export function mat( { l = 1.95, w = 0.72, h = 0.018, z = 0, x = 0 } = {} ) { const m = new THREE.Mesh( new RoundedBoxGeometry( w, h, l, 3, h * 0.45 ), stuff( 0x1a1c1f, 0.92 ) ); m.position.set( x, h / 2, z ); m.receiveShadow = m.castShadow = true; m.name = 'mat'; m.userData.h = h; return m; }
+export function mat( { l = 1.95, w = 0.72, h = 0.018, z = 0, x = 0 } = {} ) { const m = new THREE.Mesh( new RoundedBoxGeometry( w, h, l, 3, h * 0.45 ), stuff( 0x1a1c1f, 0.92 ) ); m.userData.dye = 'pad'; m.position.set( x, h / 2, z ); m.receiveShadow = m.castShadow = true; m.name = 'mat'; m.userData.h = h; return m; }
 /** A plain padded step or box of any height. */
-export function box( { w = 0.62, h = 0.2, l = 0.42, x = 0, z = 0 } = {} ) { const m = new THREE.Mesh( new RoundedBoxGeometry( w, h, l, 4, 0.014 ), stuff( 0x17191c, 0.8 ) ); m.position.set( x, h / 2, z ); m.receiveShadow = m.castShadow = true; m.name = 'box'; m.userData.h = h; return m; }
+export function box( { w = 0.62, h = 0.2, l = 0.42, x = 0, z = 0 } = {} ) { const m = new THREE.Mesh( new RoundedBoxGeometry( w, h, l, 4, 0.014 ), stuff( 0x17191c, 0.8 ) ); m.userData.dye = 'frame'; m.position.set( x, h / 2, z ); m.receiveShadow = m.castShadow = true; m.name = 'box'; m.userData.h = h; return m; }
 export const group = ( ...o ) => { const g = new THREE.Group(); g.add( ...o ); return g; };
 
 const casts = new THREE.Raycaster();

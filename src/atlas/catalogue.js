@@ -6,6 +6,8 @@ import { CARDIO } from './cardio.js';
 import { Move } from './move.js';
 import { LIFTS, makeLift } from './lifts.js';
 export const MOVES = { ...LIFTS, ...STANDING, ...FLOOR, ...MACHINES, ...CABLES, ...CARDIO };
+// where the frame of the machine does not stand in front of the lifter (found by casting rays from every joint)
+for ( const [ k, az, el ] of [ [ 'squat', 0.2, 0.05 ], [ 'pendulum', 1.15, 0.2 ], [ 'machinerow', 1.65, 0.12 ], [ 'highrow', 1.6, 0.08 ], [ 'frontpulldown', 1.5, 0.08 ], [ 'machinepress', 0.12, 0.16 ] ] ) MOVES[ k ] = { ...MOVES[ k ], view: { az, el } };
 export const formOf = ( X, who ) => Object.fromEntries( Object.entries( X.form ).map( ( [ k, f ] ) => [ k, f[ who ] ] ) );
 /** rig: reuse equipment that already stands there (only the technique changed). */
 export async function makeMove( key, human, { form = {}, load, thumb, rig } = {} ) {
@@ -14,3 +16,7 @@ export async function makeMove( key, human, { form = {}, load, thumb, rig } = {}
 	return new Move( human, X, rig, f );
 
 }
+
+/** Thumb positions a coach would allow here. An open thumb needs a load that cannot fall on you. */
+const OPEN = new Set( [ 'pulldown', 'press', 'machinecurl', 'machinetriceps' ] );
+export const thumbsOf = ( key ) => { const X = MOVES[ key ]; if ( X.grip === false ) return []; return Array.isArray( X.thumbs ) ? X.thumbs : OPEN.has( key ) ? [ 'around', 'same' ] : [ 'around' ]; };

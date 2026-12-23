@@ -17,7 +17,12 @@
 		"check:geometry": "node tools/check-geometry.mjs",
 		"check:finish": "node tools/check-finish.mjs",
 		"check:mechanisms": "node tools/check-mechanisms.mjs",
-		"check:fit": "node tools/check-fit.mjs"
+		"check:fit": "node tools/check-fit.mjs",
+		"build:app": "vite build --config vite.app.config.js",
+		"check:moves": "node tools/check-moves.mjs",
+		"check:evidence": "node tools/evidence/check.mjs",
+		"check:coach": "node tools/evidence/ask.mjs",
+		"check:app": "node tools/check-app.mjs"
 	},
 	"dependencies": {
 		"three": "^0.187.0"

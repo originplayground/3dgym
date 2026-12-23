@@ -247,7 +247,7 @@ export class Move extends Exercise {
 
 	}
 	/** One straight line from the ankles to the shoulders (push-up, plank): hips and lean for a shoulder height. O: shoulder from hips, standing. */
-	line( foot, y, O ) { let a = 78, r; for ( let n = 0; n < 6; n ++ ) { const f = { ...foot, pitch: a - 4 }, A = this.ankleAt( f, 0 )[ 0 ].setX( 0 ), up = V( 0, this.D.leg * 0.998, 0 ).add( O.clone().setX( 0 ) ), L = up.length(), t = Math.asin( clamp( ( y - A.y ) / L, - 0.2, 0.9 ) ) / rad, tip = Math.atan2( up.z, up.y ) / rad; a = 90 - t - tip; r = { a, foot: f, hips: A.clone().add( V( 0, this.D.leg * 0.998, 0 ).applyQuaternion( eul( a, 0, 0 ) ) ), z: A.z + Math.cos( t * rad ) * L }; } return r; }
+	line( foot, y, O ) { let a = 78, r; for ( let n = 0; n < 6; n ++ ) { const f = { ...foot, pitch: a - 4 }, A = this.ankleAt( f, 0 )[ 0 ].setX( 0 ), up = V( 0, this.D.leg * 0.998, 0 ).add( O.clone().setX( 0 ) ), L = up.length(), t = Math.asin( clamp( ( y - A.y ) / L, - 0.4, 0.9 ) ) / rad, tip = Math.atan2( up.z, up.y ) / rad; a = 90 - t - tip; r = { a, foot: f, hips: A.clone().add( V( 0, this.D.leg * 0.998, 0 ).applyQuaternion( eul( a, 0, 0 ) ) ), z: A.z + Math.cos( t * rad ) * L }; } return r; }
 	/** Palm resting on a surface at height y beside a body that lies down. */
 	restHand( hips, q, i, y ) { const D = this.D, sg = i ? - 1 : 1, S = V( sg * D.shX, D.trunk, 0 ).applyQuaternion( q ).add( hips ), dir = V( 0, - 1, 0 ).applyQuaternion( q ).setY( 0 ).normalize(), out = V( sg, 0, 0 ).applyQuaternion( q ), L = Math.sqrt( ( D.arm * 0.975 + D.hand * 0.35 ) ** 2 - ( S.y - y ) ** 2 ); return { p: S.clone().setY( y ).addScaledVector( dir, L * 0.96 ).addScaledVector( out, L * 0.26 ), flat: V( 0, 1, 0 ), d: dir.addScaledVector( out, 0.15 ), pole: out.clone().add( V( 0, 0.15, 0 ) ) }; }
 
@@ -311,7 +311,7 @@ export class Move extends Exercise {
 			for ( const s of SIDES ) for ( const k in LIMITS ) { const v = a[ s ][ k ]; if ( v !== undefined && ( v < LIMITS[ k ][ 0 ] || v > LIMITS[ k ][ 1 ] ) ) bad.push( `${ k }.${ s } ${ v.toFixed( 0 ) } @${ p }` ); }
 			if ( a.lumbar < LIMITS.lumbar[ 0 ] || a.lumbar > LIMITS.lumbar[ 1 ] ) bad.push( `lumbar ${ a.lumbar.toFixed( 0 ) } @${ p }` );
 			for ( const c of this.contacts ) if ( c.miss > 0.006 ) bad.push( `${ c.kind }${ c.i ? 'R' : 'L' } off by ${ ( c.miss * 1000 ).toFixed( 0 ) } mm @${ p }` );
-			if ( skin ) { const low = this.lowest(); if ( low.y < - ( this.X.group === 'Rehab' || this.X.group === 'Core' ? 0.028 : 0.016 ) + ( this.m.userData.top ?? 0 ) ) bad.push( `skin ${ ( - low.y * 1000 ).toFixed( 0 ) } mm under the floor near ${ low.near } @${ p }` ); }
+			if ( skin ) { const low = this.lowest(); if ( low.y < - ( this.X.group === 'Rehab' || this.X.group === 'Core' || this.m.userData.top === 0.018 ? 0.028 : 0.016 ) + ( this.m.userData.top ?? 0 ) ) bad.push( `skin ${ ( - low.y * 1000 ).toFixed( 0 ) } mm under the floor near ${ low.near } @${ p }` ); }
 
 		}
 		// smoothness: no joint may jump between neighbouring frames

@@ -15,12 +15,14 @@ for ( let i = 0; i < rest.length; i += 2 ) o[ rest[ i ].slice( 2 ) ] = rest[ i +
 const here = dirname( fileURLToPath( import.meta.url ) ), recipe = JSON.parse( readFileSync( recipeFile, 'utf8' ) ), work = o.work ?? join( tmpdir(), 'gym3d-film', basename( out, '.mp4' ) ); mkdirSync( work, { recursive: true } );
 const run = ( c, a, soft ) => { const r = spawnSync( c, a, { stdio: [ 'ignore', 'pipe', 'inherit' ], encoding: 'utf8', maxBuffer: 1 << 28 } ); if ( r.status !== 0 ) { console.error( r.signal ?? '', r.stdout?.slice( - 2000 ) ); if ( soft ) return null; process.exit( r.status || 1 ); } return r.stdout; }; // a killed process has no status, only a signal
 // one camera and one world per lift: the working joints side-on enough to judge, the face still visible
-const SET = {
+const SETS = {
 	squat: { shot: { az: 0.38, el: 0.06, dist: 3.7, at: [ 0, 1.0, 0 ], cam: 0.0006 }, world: 'ultramarine', rim: 25 }, // from this side the rim light glares off the temple
 	pulldown: { shot: { az: - 1.0, el: 0.05, dist: 4.4, at: [ 0, 1.1, - 0.32 ], cam: 0.0006 }, world: 'oxblood' },
 	press: { shot: { az: 0.6, el: 0.05, dist: 4.25, at: [ 0.1, 0.9, 0.12 ], cam: 0.0006 }, world: 'chalk' },
-}[ recipe.exercise ];
+};
 if ( ! existsSync( join( work, 'take.json' ) ) ) console.log( run( 'node', [ join( here, 'dump.mjs' ), work, o.url, JSON.stringify( { recipe, fps: + o.fps } ), ...( o.chromium ? [ o.chromium ] : [] ) ] ).trim() );
+// an atlas exercise brings the view the studio shows it in
+const view = JSON.parse( readFileSync( join( work, 'take.json' ), 'utf8' ) ).view, SET = SETS[ recipe.exercise ] ?? { shot: { az: view.az, el: view.el, dist: Math.max( view.h * 1.18, view.w * 1.36, 1.5 ) / 0.425, at: view.at, cam: 0.0006 }, world: 'ultramarine' };
 const world = WORLDS[ o.world ?? recipe.world ?? SET.world ] ?? WORLDS[ SET.world ];
 const n = JSON.parse( readFileSync( join( work, 'take.json' ), 'utf8' ) ).frames.length, left = () => { const have = new Set( readdirSync( work ).filter( ( f ) => /^\d+\.png$/.test( f ) ) ); return ( o.only ? o.only.split( ',' ).map( Number ) : [ ...Array( n ).keys() ] ).filter( ( i ) => ! have.has( `${ String( i ).padStart( 4, '0' ) }.png` ) ); };
 const { cam, ...shot } = SET.shot;

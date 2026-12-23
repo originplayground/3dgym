@@ -92,6 +92,9 @@ export class Editor {
 
 	}
 
+	/** Take the last exercise's correctives off again. */
+	bare() { const H = this.h; this.ex = null; for ( const k of Object.keys( H.morphs ) ) if ( /^c\d$/.test( k ) ) delete H.morphs[ k ]; for ( const [ n, m ] of Object.entries( H.meshes ) ) { const own = this[ `own-${ n }` ]; if ( ! own || ! m.morphTargetInfluences ) continue; const g = m.geometry, old = m.morphTargetInfluences; g.dispose(); g.morphAttributes.position = own.p.slice(); g.morphAttributes.normal = own.n.slice(); m.morphTargetDictionary = { ...own.d }; m.morphTargetInfluences = own.p.map( ( _, i ) => old[ i ] ?? 0 ); } }
+
 	/** Swap in the correctives baked for an exercise (six shapes, so the cost on the GPU never changes). */
 	async exercise( ex ) {
 

@@ -3,7 +3,7 @@ import { Raycaster } from 'three';
 import { Scene } from './scene.js';
 import { early } from '../humans/pack.js';
 import { STUDIO } from '../humans/files.js';
-import { MOVES, formOf } from './catalogue.js';
+import { MOVES, SECTIONS, inGroup, formOf } from './catalogue.js';
 import { measure } from './standards.js';
 import { WORLDS } from '../humans/looks.js';
 import * as UI from './ui.js';
@@ -33,7 +33,7 @@ function mark() {
 
 }
 function title() { const X = MOVES[ S.key ]; $( '#name' ).textContent = X.label; $( '#kit' ).textContent = X.kit ?? ''; document.title = `${ X.label } · GYM3D Movement Atlas`; cue(); count(); if ( ! narrow.matches ) $( '#index' ).style.top = `${ Math.round( $( '#now' ).getBoundingClientRect().bottom + 14 ) }px`; else $( '#index' ).style.top = ''; }
-function list() { const f = S.find.trim().toLowerCase(), hit = ( k ) => { const X = MOVES[ k ]; return ! f || `${ X.label } ${ X.group } ${ X.kit } ${ Object.keys( X.muscles ).map( UI.muscleName ).join( ' ' ) }`.toLowerCase().includes( f ); }; const h = UI.GROUPS.map( ( g ) => { const l = Object.keys( MOVES ).filter( ( k ) => MOVES[ k ].group === g && hit( k ) ); return l.length ? `<section><h2>${ g }</h2>${ l.map( ( k ) => `<button data-go="${ k }">${ UI.esc( MOVES[ k ].label ) }</button>` ).join( '' ) }</section>` : ''; } ).join( '' ); $( '#list' ).innerHTML = h && h + '<section class="more"><h2>More</h2><button data-studio>Athlete studio</button></section>' || '<p class="none">Nothing by that name. Try a muscle, such as glutes.</p>'; mark(); }
+function list() { const f = S.find.trim().toLowerCase(), hit = ( k ) => { const X = MOVES[ k ]; return ! f || `${ X.label } ${ X.group } ${ Object.keys( SECTIONS ).filter( ( g ) => SECTIONS[ g ].includes( k ) ).join( ' ' ) } ${ X.kit } ${ Object.keys( X.muscles ).map( UI.muscleName ).join( ' ' ) }`.toLowerCase().includes( f ); }; const h = UI.GROUPS.map( ( g ) => { const l = inGroup( g ).filter( hit ); return l.length ? `<section><h2>${ g }</h2>${ l.map( ( k ) => `<button data-go="${ k }">${ UI.esc( MOVES[ k ].label ) }</button>` ).join( '' ) }</section>` : ''; } ).join( '' ); $( '#list' ).innerHTML = h && h + '<section class="more"><h2>More</h2><button data-studio>Athlete studio</button></section>' || '<p class="none">Nothing by that name. Try a muscle, such as glutes.</p>'; mark(); }
 function panel( top = false ) { const b = $( '#body' ), y = b.scrollTop; S.custom = bodyOf( S.who ) ? studio.name ?? 'custom' : null; b.innerHTML = S.tab === 'form' ? UI.formTab( S, live ) : S.tab === 'why' ? UI.whyTab( S ) : UI.coachTab( S ); b.scrollTop = top ? 0 : y; mark(); }
 
 /** Bring the picture in line with the state. Latest call wins. */

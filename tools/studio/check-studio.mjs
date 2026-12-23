@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-// Holds the studio to its promises, in a real browser.   node tools/studio/check-studio.mjs http://localhost:5173/ [chromium] [language|bodies|motion|claude|flow]
+// Holds the studio to its promises, in a real browser.   node tools/studio/check-studio.mjs http://localhost:5173/ [chromium] [language|bodies|motion|claude|film|flow|library|styles|typing]
+//   library   every atlas exercise in the studio, on both people and on a changed body, passes its form checks (SHARD=1/4 takes every fourth)
+//   styles    every ready-made hairstyle grows from the scalp and leaves the face free; every preset is recognised, and undone in one step
+//   typing    words with spaces in them can be typed everywhere, and pick an exercise
 //   language  plain requests become the right changes, and named numbers are met on the tape
 //   bodies    every lift still passes its form checks after strong body edits, for both people; the one exception is a lifter who has used up
 //             the machine itself (seat on its lowest pin, handles at the end of their travel), which the studio reports to the user
@@ -100,6 +103,59 @@ const jobs = {
 			t( r.lift.length === 4 && r.lift.every( ( y ) => y > 0.25 && Math.abs( y - r.lift[ 0 ] ) < 1e-3 ) && r.carriage < 0.0015, `${ exercise } film: the chosen plates rise with the carriage (${ ( r.lift[ 0 ] * 100 ).toFixed( 0 ) } cm)` );
 
 		}
+
+	},
+	async library() {
+
+		const [ shard, of ] = ( process.env.SHARD ?? '1/1' ).split( '/' ).map( Number ); await Promise.all( [ 'male', 'female' ].map( async ( who ) => {
+
+			const p = await open(), keys = await p.evaluate( async () => { const { EXERCISES } = await import( '/src/humans/library.js' ); return Object.keys( EXERCISES ).filter( ( k ) => EXERCISES[ k ].move ); } ); t( keys.length > 80, `${ keys.length } atlas exercises in the studio` );
+			for ( const [ i, exercise ] of keys.entries() ) { if ( i % of !== shard - 1 ) continue; const r = await p.evaluate( async ( [ who, exercise, i ] ) => {
+
+				const v = window.__studio.viewer, o = []; for ( const shape of [ {}, [ { height: 0.8, legLength: 0.4 }, { height: - 0.7 }, { muscle: 0.8, shoulders: 0.5, arms: 0.6 }, { weight: 0.7, waist: 0.4 } ][ i % 4 ] ] ) { try { await v.apply( { who, exercise, shape } ); const a = v.a; for ( let k = 0; k < 40; k ++ ) a.update( 0.1, null ); const bad = a.human.pose.p.some( ( q ) => ! Number.isFinite( q.x + q.y + q.z ) ), f = a.fr; o.push( [ JSON.stringify( shape ), a.report.list.filter( ( c ) => ! c.ok ).map( ( c ) => `${ c.name } ${ c.value }` ), bad || ! ( f.h > 0.3 && f.h < 3.2 ) ] ); } catch ( e ) { o.push( [ JSON.stringify( shape ), [ e.message ], true ] ); } } return o;
+
+			}, [ who, exercise, i ] ); for ( const [ s, f, broken ] of r ) t( ! f.length && ! broken, `${ who } ${ exercise } ${ s }: ${ f.join( '; ' ) || ( broken ? 'broken pose' : 'form' ) }` ); }
+			if ( shard === 1 ) { const s = await p.evaluate( async ( who ) => { const v = window.__studio.viewer; await v.apply( { who, exercise: 'squat' } ); await v.apply( { who, exercise: 'pushup' } ); await v.a.shaped; const on = v.a.human.ease, c = v.a.human.morphs.c0?.length ?? 0; await v.apply( { who, exercise: 'press' } ); return [ on, c, v.a.human.morphs.c0?.length ?? 0, v.a.human.ease, v.a.report.list.every( ( q ) => q.ok ) ]; }, who ); t( s[ 0 ] === 1 && s[ 1 ] > 0 && s[ 2 ] > 0 && s[ 3 ] === 1 && s[ 4 ], `${ who }: muscle and cloth shapes follow from lift to atlas exercise and back (${ s })` ); }
+			await p.close();
+
+		} ) );
+
+	},
+	async styles() {
+
+		const p = await open(); for ( const who of [ 'male', 'female' ] ) {
+
+			const r = await p.evaluate( async ( who ) => {
+
+				const s = window.__studio, { STYLES } = await import( '/src/humans/hairstyles.js' ), o = []; for ( const style of Object.keys( STYLES[ who ] ) ) for ( const length of [ 0.4, 1, 1.7 ] ) {
+
+					await s.viewer.apply( { who, exercise: 'squat', look: { style, length } } ); const H = s.viewer.a.human, h = H.hair, m = h.main, a = m.tex.image.data, b = h.baked, e = H.pose.r( 'eye.L' ).clone().sub( H.pose.r( 'head' ) ), P = ( i, k ) => [ 0, 1, 2 ].map( ( c ) => m.lo[ c ] + a[ ( i * m.k + k ) * 4 + c ] / 65535 * ( m.hi[ c ] - m.lo[ c ] ) ); let off = 0, face = 0, far = 0, n = 0;
+					for ( let i = 0; i < m.n; i += 23 ) { const q = P( i, 0 ); off = Math.max( off, Math.hypot( ...q.map( ( v, c ) => v - ( b.lo[ c ] + b.src[ i * m.k * 4 + c ] / 65535 * ( b.hi[ c ] - b.lo[ c ] ) ) ) ) ); for ( let k = 1; k < m.k; k ++ ) { const x = P( i, k ); n ++; if ( Math.abs( x[ 0 ] ) < 0.045 && x[ 1 ] < e.y + 0.02 && x[ 1 ] > e.y - 0.09 && x[ 2 ] > e.z - 0.01 ) face ++; far = Math.max( far, Math.hypot( ...x.map( ( v, c ) => v - q[ c ] ) ) ); } } o.push( [ style, length, off * 1000, face / n, far, h.style ] );
+
+				} return o;
+
+			}, who ); for ( const [ s, l, off, face, far, on ] of r ) t( on === s && off < 0.5 && face < 0.002 && far < 0.45, `${ who } ${ s } at ${ l }: roots ${ off.toFixed( 2 ) } mm off the scalp, ${ ( face * 100 ).toFixed( 1 ) }% over the face, longest ${ ( far * 100 ).toFixed( 0 ) } cm` );
+			const q = await p.evaluate( async ( who ) => {
+
+				const s = window.__studio, L = await import( '/src/studio/presets.js' ), { STYLES } = await import( '/src/humans/hairstyles.js' ), { LOOK } = await import( '/src/humans/athlete.js' ), o = []; if ( s.S.recipe.who !== who ) { document.querySelector( `[data-who=${ who }]` ).click(); await new Promise( ( f ) => setTimeout( f, 300 ) ); while ( ! s.idle() ) await new Promise( ( f ) => setTimeout( f, 50 ) ); }
+				const ctx = { who, sliders: s.viewer.a.editor.sliders, look: LOOK[ who ], tempo: { up: 1.2, hold: 0.4, down: 2.4, pause: 0.4 } }, known = new Set( ctx.sliders.map( ( x ) => x.key ) );
+				for ( const [ kind, list ] of [ [ 'build', L.BUILDS ], [ 'face', L.FACES ], [ 'style', STYLES[ who ] ], [ 'kit', L.KITS ], [ 'tempo', L.TEMPOS ], [ 'look', L.LOOKS_ALL[ who ] ] ] ) for ( const k of Object.keys( list ) ) { const c = L.changeOf( kind, k, ctx ); await s.change( c, 'look' ); const on = Object.keys( list ).filter( ( j ) => L.isOn( kind, j, s.S.recipe, ctx ) ); o.push( [ `${ kind } ${ k }`, on.length === 1 && on[ 0 ] === k && Object.keys( c.shape ?? {} ).every( ( x ) => known.has( x ) ), on.join() ] ); } return o;
+
+			}, who ); for ( const [ n, ok, on ] of q ) t( ok, `${ who } ${ n } is set and shown as chosen (${ on })` );
+
+		}
+		const say = ( x, stage ) => p.evaluate( ( [ x, stage ] ) => window.__studio.read( x, stage, window.__studio.S.recipe, window.__studio.viewer.a.editor.sliders ), [ x, stage ] );
+		for ( const [ x, stage, f ] of [ [ 'give her a braid', 'hair', ( o ) => o.look.style === 'braid' ], [ 'low ponytail and copper', 'hair', ( o ) => o.look.style === 'lowpony' && o.look.hair === '#8f4522' ], [ 'long bob', 'hair', ( o ) => o.look.style === 'lob' ], [ 'swimmer', 'body', ( o ) => o.shape.shoulders > 0.4 ], [ 'heart shaped face', 'head', ( o ) => o.shape.chinWidth < 0 ], [ 'mocha set', 'kit', ( o ) => o.look.top === '#7a5a48' ], [ 'Nova doing kettlebell swings', 'body', ( o ) => o.exercise === 'kbswing' ], [ 'front squat', 'body', ( o ) => o.exercise === 'frontsquat' ], [ 'heavier', 'body', ( o ) => ! o.exercise ] ] ) { const o = await say( x, stage ); t( o && f( o ), `“${ x }”: ${ JSON.stringify( o ) }` ); } await p.close();
+
+	},
+	async typing() {
+
+		const p = await open(), words = 'make the waist a bit narrower', idle2 = () => idle( p ); await p.click( '#w-new' ); await p.waitForTimeout( 1400 );
+		await p.click( '#exfind' ); await p.keyboard.type( 'split squat' ); t( await p.inputValue( '#exfind' ) === 'split squat', 'a space can be typed in the search' ); const hits = await p.locator( '#exlist button' ).allTextContents(); t( hits.length > 0 && hits.every( ( h ) => /split squat/i.test( h ) ), `search finds ${ hits }` );
+		await p.locator( '#exlist button' ).first().click(); await idle2(); t( await p.evaluate( () => window.__studio.viewer.a.doing === window.__studio.S.recipe.exercise && window.__studio.S.recipe.exercise !== 'squat' ), 'the chosen exercise is on the floor' );
+		await p.click( '#brief' ); await p.keyboard.type( words ); t( await p.inputValue( '#brief' ) === words, 'a space can be typed in the brief' ); await p.evaluate( () => { document.querySelector( '#brief' ).value = ''; return window.__studio.approve( 'previews' ); } ); await idle2();
+		for ( const id of [ 'body', 'hair', 'form' ] ) { await p.evaluate( ( id ) => window.__studio.graph.focus( id, 0 ), id ); await p.waitForTimeout( 500 ); const q = `[data-id=${ id }] .ask textarea`; await p.click( q ); await p.keyboard.type( words ); t( await p.inputValue( q ) === words, `${ id }: “${ await p.inputValue( q ) }”` ); await p.fill( q, '' ); }
+		await p.evaluate( () => window.__studio.graph.focus( 'hair', 0 ) ); await p.waitForTimeout( 500 ); const was = await p.evaluate( () => JSON.stringify( window.__studio.S.recipe ) ); await p.click( '[data-id=hair] [data-preset="style.fade"]' ); await p.waitForTimeout( 400 ); await idle2(); t( await p.evaluate( () => window.__studio.viewer.a.human.hair.style ) === 'fade' && await p.getAttribute( '[data-id=hair] [data-preset="style.fade"]', 'aria-pressed' ) === 'true', 'one tap changes the hairstyle' ); await p.click( '[data-do=undo]' ); await p.waitForTimeout( 400 ); await idle2(); t( await p.evaluate( () => JSON.stringify( window.__studio.S.recipe ) ) === was && await p.evaluate( () => window.__studio.viewer.a.human.hair.style ) === 'crop', 'and one undo takes it back' ); await p.close();
 
 	},
 	async flow() {

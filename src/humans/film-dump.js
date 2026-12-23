@@ -3,16 +3,18 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { Athlete } from './athlete.js';
 import { LOOKS } from './looks.js';
+import { EXERCISES } from './library.js';
 
 const b64 = ( a ) => { const u = new Uint8Array( a.buffer, a.byteOffset, a.byteLength ); let t = ''; for ( let i = 0; i < u.length; i += 32768 ) t += String.fromCharCode( ...u.subarray( i, i + 32768 ) ); return btoa( t ); };
 
 /** recipe: what the studio saves. p: hold one point of the rep; otherwise one whole rep is taken and closed into a seamless loop. */
 window.dump = async ( { recipe = {}, fps = 30, p = null, effort = 0.5, skip = 2 } ) => {
 
-	const A = await Athlete.load( recipe.who ?? 'male', { tier: 'low' } ), r = await A.apply( recipe ), human = A.human, perf = A.perf, who = r.who, scene = new THREE.Scene(); scene.add( A.group ); perf.tires = 0; perf.reps = 1e6;
+	const A = await Athlete.load( recipe.who ?? 'male', { tier: 'low' } ), r = await A.apply( recipe ), human = A.human;
+	await A.shaped; const perf = A.perf, who = r.who, scene = new THREE.Scene(); scene.add( A.group ); perf.tires = 0; perf.reps = 1e6;
 	if ( p !== null ) for ( const [ k, v ] of Object.entries( LOOKS[ who ].face ) ) human.setMorph( k, v );
 	const nodes = []; A.rig.traverse( ( o ) => { if ( o.isMesh && o.visible ) nodes.push( o ); } );
-	const out = [], tail = human.hair?.nodes, mats = [];
+	const loose = human.hair?.sheet?.material.userData.uniforms.uLoose.value ?? 0, out = [], tail = human.hair?.nodes, mats = [];
 	// cables and weight stacks move by rewriting their vertices, not by a transform. Against the first frame a stack is one shared offset [ x, y, z ]; a cable is every vertex.
 	const base = nodes.map( ( o ) => o.geometry.attributes.position.array.slice() ), mask = [], soft = [];
 	const bend = () => nodes.map( ( o, i ) => {
@@ -26,7 +28,7 @@ window.dump = async ( { recipe = {}, fps = 30, p = null, effort = 0.5, skip = 2 
 
 		scene.updateMatrixWorld( true );
 		const w = {}; for ( const [ k, l ] of Object.entries( human.morphs ) ) { const [ o, j ] = l[ 0 ]; const v = o.morphTargetInfluences[ j ]; if ( v > 1e-4 ) w[ k ] = + v.toFixed( 4 ); }
-		out.push( { q: human.pose.q.map( ( q ) => q.toArray() ), p: human.pose.p.map( ( v ) => v.toArray() ), w, tail: tail?.map( ( n ) => n.toArray() ), sides: human.hair?.sides?.map( ( n ) => n.toArray() ) } );
+		out.push( { q: human.pose.q.map( ( q ) => q.toArray() ), p: human.pose.p.map( ( v ) => v.toArray() ), w, hang: loose ? human.hair.sheet.material.userData.uniforms.uHang.value.toArray().map( ( v ) => v * loose ) : null, tail: tail?.map( ( n ) => n.toArray() ), sides: human.hair?.sides?.map( ( n ) => n.toArray() ) } );
 		mats.push( nodes.map( ( o ) => o.matrixWorld.toArray() ) ); soft.push( bend() );
 
 	};
@@ -43,8 +45,8 @@ window.dump = async ( { recipe = {}, fps = 30, p = null, effort = 0.5, skip = 2 
 	}
 
 	// the person as edited: rest positions, joints, strands, and the correctives of this lift
-	const shape = { rest: human.pose.rest.map( ( v ) => v.toArray() ), mesh: {}, tie: human.hair?.tie?.toArray(), length: r.look.length }; if ( human.hair?.main ) shape.hair = { data: b64( human.hair.main.tex.image.data ), n: human.hair.main.n };
-	for ( const [ n, m ] of Object.entries( human.meshes ) ) { const g = m.geometry, e = shape.mesh[ n ] = { p: b64( new Float32Array( g.attributes.position.array ) ), c: {} }; for ( const [ k, i ] of Object.entries( m.morphTargetDictionary ?? {} ) ) if ( /^c\d$/.test( k ) ) { const c = g.morphAttributes.position[ i ]; e.c[ k ] = b64( Float32Array.from( { length: c.count * 3 }, ( _, q ) => c.array[ q ] / 32767 ) ); } }
+	const shape = { rest: human.pose.rest.map( ( v ) => v.toArray() ), mesh: {}, tie: human.hair?.tie?.toArray(), length: r.look.length }; if ( human.hair?.main ) shape.hair = { data: b64( human.hair.main.tex.image.data ), n: human.hair.main.n, min: [ ...human.hair.main.lo ], max: [ ...human.hair.main.hi ], tail: human.hair.tail ? human.hair.mode ?? 'pony' : null, shown: human.hair.tail?.visible ?? false, out: human.hair.out?.toArray() };
+	for ( const [ n, m ] of Object.entries( human.meshes ) ) { const g = m.geometry, e = shape.mesh[ n ] = { p: b64( new Float32Array( g.attributes.position.array ) ), c: {} }; for ( const [ k, i ] of Object.entries( m.morphTargetDictionary ?? {} ) ) if ( /^c\d$/.test( k ) ) { const c = g.morphAttributes.position[ i ]; e.c[ k ] = b64( Float32Array.from( { length: c.count * 3 }, ( _, q ) => c.normalized ? c.array[ q ] / 32767 : c.array[ q ] ) ); } }
 
 	// the machine: each visible mesh, geometry in its own space, named by index
 	const g = new THREE.Scene(), cache = new Map();
@@ -59,6 +61,7 @@ window.dump = async ( { recipe = {}, fps = 30, p = null, effort = 0.5, skip = 2 
 	nodes.forEach( ( o, i ) => o.geometry.attributes.position.array.set( base[ i ] ) ); // the GLB holds the shape the offsets are measured from
 	const machine = await new GLTFExporter().parseAsync( g, { binary: true } );
 	const still = mats[ 0 ].map( ( a, i ) => mats.every( ( f ) => f[ i ].every( ( x, k ) => Math.abs( x - a[ k ] ) < 1e-6 ) ) ), moving = still.flatMap( ( s, i ) => s ? [] : [ i ] ), bends = nodes.flatMap( ( o, i ) => soft.some( ( f ) => f[ i ] ) ? [ i ] : [] );
-	return { who, fps, recipe: r, shape, names: human.pose.names, base: mats[ 0 ], moving, bends, mask: bends.map( ( i ) => mask[ i ] ? b64( mask[ i ] ) : null ), frames: out.map( ( f, i ) => ( { ...f, m: moving.map( ( k ) => mats[ i ][ k ] ), b: bends.map( ( k ) => { const x = soft[ i ][ k ]; return x?.length > 3 ? b64( x ) : x; } ) } ) ), mats: nodes.map( ( o ) => [ o.name, [].concat( o.material )[ 0 ].name ] ), machine };
+	const X = A.fr && { at: A.fr.at.toArray(), h: A.fr.h, w: A.fr.w, az: EXERCISES[ r.exercise ].view.az, el: EXERCISES[ r.exercise ].view.el ?? 0.05 };
+	return { who, fps, view: X, recipe: r, shape, names: human.pose.names, base: mats[ 0 ], moving, bends, mask: bends.map( ( i ) => mask[ i ] ? b64( mask[ i ] ) : null ), frames: out.map( ( f, i ) => ( { ...f, m: moving.map( ( k ) => mats[ i ][ k ] ), b: bends.map( ( k ) => { const x = soft[ i ][ k ]; return x?.length > 3 ? b64( x ) : x; } ) } ) ), mats: nodes.map( ( o ) => [ o.name, [].concat( o.material )[ 0 ].name ] ), machine };
 
 };

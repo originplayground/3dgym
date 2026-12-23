@@ -4,13 +4,24 @@ import { FLOOR } from './floor.js';
 import { MACHINES } from './machines.js';
 import { CABLES } from './cables.js';
 import { CARDIO } from './cardio.js';
+import { BODYWEIGHT } from './bodyweight.js';
+import { FUNCTIONAL } from './functional.js';
 import { Move } from './move.js';
 import { LIFTS, makeLift } from './lifts.js';
-export const MOVES = { ...LIFTS, ...STANDING, ...FLOOR, ...MACHINES, ...CABLES, ...CARDIO };
+export const MOVES = { ...LIFTS, ...STANDING, ...FLOOR, ...MACHINES, ...CABLES, ...BODYWEIGHT, ...FUNCTIONAL, ...CARDIO };
 // where the frame of the machine does not stand in front of the lifter (found by casting rays from every joint)
 for ( const [ k, az, el ] of [ [ 'squat', 0.2, 0.05 ], [ 'pendulum', 1.15, 0.2 ], [ 'machinerow', 1.65, 0.12 ], [ 'highrow', 1.6, 0.08 ], [ 'frontpulldown', 1.5, 0.08 ], [ 'machinepress', 0.12, 0.16 ] ] ) MOVES[ k ] = { ...MOVES[ k ], view: { az, el } };
 // Front views: step aside where a column or console hides the athlete, and look down on someone lying on their back.
-for ( const [ k, az, el ] of [ [ 'pulldown', - 0.62, 0.08 ], [ 'pushdown', - 0.6, 0.08 ], [ 'cablerow', - 0.5, 0.08 ], [ 'rowing', 0.6, 0.12 ], [ 'stairs', 0.6, 0.1 ], [ 'legpress', 0.5, 0.6 ], ...[ 'bench', 'fly', 'skullcrusher', 'hipthrust', 'bridge', 'deadbug', 'slr' ].map( ( k ) => [ k, 0, 0.75 ] ), [ 'incline', 0, 0.4 ], [ 'machinecrunch', 0, 0.3 ] ] ) MOVES[ k ] = { ...MOVES[ k ], front: { az, el } };
+for ( const [ k, az, el ] of [ [ 'pulldown', - 0.62, 0.08 ], [ 'pushdown', - 0.6, 0.08 ], [ 'cablerow', - 0.5, 0.08 ], [ 'rowing', 0.6, 0.12 ], [ 'stairs', 0.6, 0.1 ], [ 'legpress', 0.5, 0.6 ], ...[ 'bench', 'fly', 'skullcrusher', 'hipthrust', 'bridge', 'deadbug', 'slr', 'onelegbridge', 'bicycle' ].map( ( k ) => [ k, 0, 0.75 ] ), [ 'incline', 0, 0.4 ], [ 'invertedrow', 0, 0.6 ], [ 'machinecrunch', 0, 0.3 ] ] ) MOVES[ k ] = { ...MOVES[ k ], front: { az, el } };
+// Two more ways into the list: what needs no weights, and what trains whole-body patterns, one side at a time or on your feet.
+export const SECTIONS = {
+	Bodyweight: 'airsquat reverselunge sidelunge onelegsquat stepup sitstand wallsit heelraise singleleg pushup closepushup declinepushup benchdip pullup chinup invertedrow highplank plank sideplank mountainclimber bicycle birddog deadbug superman bridge onelegbridge nordic clam'.split( ' ' ),
+	Functional: 'kbswing goblet frontsquat trapbar rfess splitsquat onelegrdl stepup farmer landminepress kbpress onearmrow cablerow chop pallof sitstand'.split( ' ' ),
+};
+/** The list's sections in order, and the one word painted on the set behind each. */
+export const GROUPS = [ 'Bodyweight', 'Functional', 'Squat', 'Hinge', 'Legs', 'Push', 'Pull', 'Shoulders', 'Arms', 'Core', 'Rehab', 'Cardio' ];
+export const WORD = { Legs: 'LEGS', Pull: 'PULL', Shoulders: 'DELTS', Hinge: 'HINGE', Push: 'PUSH', Arms: 'ARMS', Rehab: 'REHAB', Squat: 'SQUAT', Core: 'CORE', Cardio: 'CARDIO', Bodyweight: 'BODY', Functional: 'MOVE' };
+export const inGroup = ( g ) => SECTIONS[ g ] ?? Object.keys( MOVES ).filter( ( k ) => MOVES[ k ].group === g );
 export const formOf = ( X, who ) => Object.fromEntries( Object.entries( X.form ).map( ( [ k, f ] ) => [ k, f[ who ] ] ) );
 /** rig: reuse equipment that already stands there (only the technique changed). */
 export async function makeMove( key, human, { form = {}, load, thumb, rig, tape } = {} ) {

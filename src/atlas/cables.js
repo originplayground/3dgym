@@ -58,3 +58,4 @@ export const CABLES = {
 const sagD = ( t ) => V( 0, - Math.cos( t * rad ), Math.sin( t * rad ) );
 /** The carriage hole whose cable leaves nearest to this height. */
 function level( e, y ) { const m = e.m.userData.k; let best = 1, d = 9; for ( let h = 1; h <= 24; h ++ ) { m.userData.setState( { carriageHeight: h, pull: 0.5, pullDirection: 0, pullPitch: 0 } ); const s = m.userData.anchors.cableEnds[ 0 ].point.clone().applyMatrix4( m.matrixWorld ).y, g = Math.abs( s - y ); if ( g < d ) { d = g; best = h; } } return best; }
+export { column, source, rope, level };

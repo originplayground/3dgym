@@ -1,11 +1,11 @@
 // Panels: Form, Why, Coach. Text about training only ever comes from the checked claims in src/coach.
-import { MOVES, formOf, thumbsOf } from './catalogue.js';
+import { MOVES, formOf, thumbsOf } from './catalogue.js'; export { GROUPS } from './catalogue.js';
 import { LIMITS } from './move.js';
 import { THUMBS } from '../humans/grip.js';
 import { byId, source, forMove, MUSCLES, CONDITIONS, GOALS, advise, plan, ask } from '../coach/coach.js';
 
 export const esc = ( s ) => String( s ).replace( /[&<>"]/g, ( c ) => ( { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } )[ c ] );
-export const NAMES = Object.fromEntries( Object.entries( MOVES ).map( ( [ k, x ] ) => [ k, x.label ] ) ), GROUPS = [ 'Squat', 'Hinge', 'Legs', 'Push', 'Pull', 'Shoulders', 'Arms', 'Core', 'Rehab', 'Cardio' ];
+export const NAMES = Object.fromEntries( Object.entries( MOVES ).map( ( [ k, x ] ) => [ k, x.label ] ) );
 const pressed = ( b ) => `aria-pressed="${ !! b }"`;
 
 const THUMB_CLAIM = { around: 'closed', same: 'open', hook: 'hook' };

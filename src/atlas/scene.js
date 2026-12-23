@@ -8,7 +8,7 @@ import { LOOK, TEMPO } from '../humans/athlete.js';
 import { createStage } from '../humans/stage.js';
 import { Picture } from '../humans/picture.js';
 import { WORLDS } from '../humans/looks.js';
-import { MOVES, makeMove, formOf } from './catalogue.js';
+import { MOVES, WORD, makeMove, formOf } from './catalogue.js';
 import * as K from './kit.js';
 import { Shaper } from './shaper.js';
 import { Glow } from './glow.js';
@@ -17,7 +17,6 @@ import { coat } from './coat.js';
 
 const FITS = { male: () => import( './fits/male.js' ), female: () => import( './fits/female.js' ) }, read = {}, fits = ( who ) => read[ who ] ??= FITS[ who ]().then( ( m ) => m.default, () => ( {} ) );
 const V = ( ...a ) => new THREE.Vector3( ...a ), colour = ( v ) => new THREE.Color( v ), FOV = 20, TAN = Math.tan( FOV * Math.PI / 360 ) * 2, { clamp } = THREE.MathUtils;
-const WORD = { Legs: 'LEGS', Pull: 'PULL', Shoulders: 'DELTS', Hinge: 'HINGE', Push: 'PUSH', Arms: 'ARMS', Rehab: 'REHAB', Squat: 'SQUAT', Core: 'CORE', Cardio: 'CARDIO' };
 
 /** Beads, bolt heads, end caps and print: drawn, but too small to be worth drawing again into both shadow maps. */
 const FINE = /weld|zinc|\bcap\b|cavity|number|label|decal|logo|knurl|thread|stitch|print/i;
@@ -52,7 +51,7 @@ export class Scene {
 	async use( { who, key, form, load, thumb, body }, progress ) {
 
 		const n = ++ this.turn, stale = () => this.turn !== n, P = await this.person( who, progress ); if ( stale() ) return null; const rigId = `${ key }-${ load }-${ who }`, same = this.rigId === rigId, fresh = this.key !== key || this.P !== P;
-		const sig = JSON.stringify( body ?? 0 ), dressed = P.sig !== sig; if ( dressed ) { await P.edited; if ( stale() ) return null; P.sig = sig; P.ed.set( body?.shape ?? {} ); P.h.paint( { ...LOOK[ who ], ...body?.look } ); P.h.hair?.reshape( null, null, null, body?.look?.length ?? 1 ); }
+		const sig = JSON.stringify( body ?? 0 ), dressed = P.sig !== sig; if ( dressed ) { await P.edited; if ( stale() ) return null; P.sig = sig; P.ed.set( body?.shape ?? {} ); P.h.paint( { ...LOOK[ who ], ...body?.look } ); P.h.hair?.wear( body?.look?.style, body?.look?.length ?? 1 ); }
 		if ( dressed ) for ( const [ k, v ] of this.kept ) if ( v.e.h === P.h ) this.drop( k ); // set up for another body
 		const X = MOVES[ key ], plain = ! body && load === undefined && ( thumb ?? 'around' ) === 'around' && JSON.stringify( { ...formOf( X, who ), ...form } ) === JSON.stringify( formOf( X, who ) ), had = this.kept.get( rigId ), id = JSON.stringify( [ form, thumb ] ), rig = had?.rig ?? await X.rig( P.h, load ?? X.start?.[ who ] ); if ( stale() ) return null;
 		if ( ! had ) { coat( rig, this.mix ); rig.traverse( ( o ) => { if ( o.isMesh ) { o.receiveShadow = true; o.castShadow = ! FINE.test( o.name ); } } ); await this.ready( rig, P ); if ( stale() ) { rig.traverse( ( o ) => o.geometry?.dispose() ); return null; } }

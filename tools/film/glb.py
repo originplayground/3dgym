@@ -53,4 +53,4 @@ class Person:
         """Take on the edited body from take.json: rest positions, joints, strands and the correctives of the lift."""
         import base64; f = lambda t, d='<f4': np.frombuffer(base64.b64decode(t), d); self.rest = np.array(shape['rest'])
         for n, e in shape['mesh'].items(): m = self.mesh[n]; m['POSITION'] = f(e['p']).reshape(-1, 3); m['morphs'] = {**{k: v for k, v in m['morphs'].items() if k[0] != 'c' or not k[1:].isdigit()}, **{k: f(c).reshape(-1, 3) for k, c in e['c'].items()}}
-        self.strands = f(shape['hair']['data'], '<u2').reshape(-1, 4) if 'hair' in shape else None; self.tie = shape.get('tie'); self.length = shape.get('length', 1)
+        self.strands = f(shape['hair']['data'], '<u2').reshape(-1, 4) if 'hair' in shape else None; self.tie = shape.get('tie'); self.length = shape.get('length', 1); self.cut = shape.get('hair', {})

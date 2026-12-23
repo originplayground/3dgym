@@ -137,11 +137,11 @@ class Actor:
         for n, (col, kind) in look['wear'].items():
             if n in M: q = M[n]; self.parts[n] = Mesh(n, q['POSITION'].astype(float), q['T'], None, col if isinstance(col, bpy.types.Material) else cloth(n, lin(col), kind, n != 'shoe', {'tights': .22, 'short': .8, 'tank': .55}.get(n, 1.)), 1, dict(edge=q['_FIELD'][:, 0]))
         # hair curves
-        h = g.j['extras']['hair']; K = h['points']; raw = getattr(g, 'strands', None); raw = np.frombuffer(g.view(h['view']), '<u2') if raw is None else raw.ravel(); a = raw[:h['count'] * K * 4].reshape(h['count'], K, 4)[:, :, :3] / 65535.; lo, hi = np.array(h['min']), np.array(h['max']); self.hair = lo + a * (hi - lo)
+        h = g.j['extras']['hair']; K = h['points']; raw = getattr(g, 'strands', None); raw = np.frombuffer(g.view(h['view']), '<u2') if raw is None else raw.ravel(); a = raw[:h['count'] * K * 4].reshape(h['count'], K, 4)[:, :, :3] / 65535.; cut = getattr(g, 'cut', {}); lo, hi = np.array(cut.get('min') or h['min']), np.array(cut.get('max') or h['max']); self.along = (np.linspace(0, 1, K) ** 2)[None, :, None]; self.hair = lo + a * (hi - lo)
         hr = hair_mat('hair', look['melanin'], look.get('redness', .35), rough=look.get('hairRough', .28)); fine = hair_mat('fine', min(1, look['melanin']), .4, .35)
         self.hs = Strands('hair', len(a), K, look.get('hairWidth', .000040), hr, root=look.get('hairRootWidth', .6 if look.get('stubble') else .22)); self.tail = None
-        if 'tail' in h:
-            t = np.frombuffer(g.view(h['tail']['view']), '<u2').reshape(-1, 4) / 65535.; self.tail = t; self.ts = Strands('tail', len(t), 24, .000036, hr); self.tie, self.outw = np.array(getattr(g, 'tie', None) or h['tie']), np.array(h['out'])
+        if 'tail' in h and cut.get('shown', True):
+            t = np.frombuffer(g.view(h['tail']['view']), '<u2').reshape(-1, 4) / 65535.; self.tail = t; self.ts = Strands('tail', len(t), 24, .000036, hr); self.tie, self.outw = np.array(getattr(g, 'tie', None) or h['tie']), np.array(cut.get('out') or h['out']); self.mode = cut.get('tail') or 'pony'
             bpy.ops.mesh.primitive_torus_add(major_radius=.0125, minor_radius=.0042); self.band = bpy.context.object; self.band.data.materials.append(cloth('band', lin(0x15181d), 'knit')); self.band.rotation_mode = 'QUATERNION'
         self.groom(rng, vellus, fine)
 
@@ -199,7 +199,7 @@ class Actor:
     def move(self, f):
         g = self.g; Rt = g.pose(f); P = {}
         for n, m in self.parts.items(): P[n] = g.skin(n, f, Rt); m.move(P[n])
-        i = g.bones.index('head'); R, p = Rt[0][i], np.array(f['p'][i]); self.hs.move(self.hair @ R.T + p)
+        i = g.bones.index('head'); R, p = Rt[0][i], np.array(f['p'][i]); self.hs.move((self.hair + self.along * np.array(f['hang']) if f.get('hang') else self.hair) @ R.T + p)  # loose ends hang towards the floor
         for q in self.fur:
             T = g.mesh[q['mesh']]['T'][q['t']]; tri = P[q['mesh']][T]; root = (tri * q['bc'][:, :, None]).sum(1); e1 = unit(tri[:, 1] - tri[:, 0]); n = unit(np.cross(e1, tri[:, 2] - tri[:, 0])); F = np.stack([e1, np.cross(n, e1), n], 2); q['s'].move(root[:, None] + np.einsum('nij,nkj->nki', F, q['loc']))
         if self.tail is not None:
@@ -211,5 +211,10 @@ class Actor:
         d = self.tail; n = len(nodes); s = np.linspace(0, 1, K)[None] * d[:, 2:3]; f = np.clip(s, 0, .9999) * (n - 1); i = f.astype(int); t = (f - i)[..., None]
         a, b, c, e = nodes[np.maximum(i - 1, 0)], nodes[i], nodes[i + 1], nodes[np.minimum(i + 2, n - 1)]
         q = .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t ** 2 + (3 * b - a - 3 * c + e) * t ** 3); T = unit(c - b); S = unit(sides[i] * (1 - t) + sides[i + 1] * t); S = unit(S - T * (T * S).sum(-1, keepdims=True)); B = np.cross(T, S)
-        R = (.010 + .019 * ss(0, .28, s)) * (1 - .86 * ss(.45, 1, s)); an = d[:, 1:2] * 6.2832; w = .0045 * ss(.1, .5, s); o = S * np.cos(an)[..., None] + B * np.sin(an)[..., None]; k = np.floor(d[:, 1:2] * 14)
-        return q + o * (d[:, 0:1] * R)[..., None] + (S * np.sin(s * 13 + k * 1.7 + d[:, 3:4])[..., None] + B * np.cos(s * 11 + k * 2.3 + d[:, 3:4])[..., None]) * w[..., None]
+        R = (.010 + .019 * ss(0, .28, s)) * (1 - .86 * ss(.45, 1, s)); an = d[:, 1:2] * 6.2832; w = .0045 * ss(.1, .5, s); wk = np.zeros(s.shape + (2,))
+        if self.mode == 'bun': R = .0128 * ss(-.05, .10, s); w = .0012 * np.ones_like(s)
+        if self.mode == 'braid':
+            m = lambda x, y, t: x + (y - x) * t; ph = s * 26 + np.floor(d[:, 1:2] * 3) * 2.0944; tied = 1 - ss(.80, .86, s); st = ss(0, .08, s); wk = np.stack([np.sin(ph) * .0118, np.sin(2 * ph) * .0062], -1) * (tied * st * (1 - .35 * s))[..., None]
+            R = m(m(.010, .0078 * (1 - .35 * s), st), .0035 + .010 * ss(.86, .93, s) * (1 - ss(.94, 1, s)), 1 - tied); w = np.zeros_like(s); an = (d[:, 1:2] * 3 % 1) * 6.2832
+        o = S * np.cos(an)[..., None] + B * np.sin(an)[..., None]; k = np.floor(d[:, 1:2] * 14)
+        return q + S * wk[..., :1] + B * wk[..., 1:] + o * (d[:, 0:1] * R)[..., None] + (S * np.sin(s * 13 + k * 1.7 + d[:, 3:4])[..., None] + B * np.cos(s * 11 + k * 2.3 + d[:, 3:4])[..., None]) * w[..., None]

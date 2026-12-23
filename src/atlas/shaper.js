@@ -10,7 +10,7 @@ export const piecesOf = ( h ) => Object.keys( h.meshes ).filter( ( k ) => isPiec
 export class Shaper {
 
 	/** Before the first picture: room on the meshes, so that the shaders are built once. */
-	constructor( h ) { this.h = h; this.own = { h }; this.pieces = piecesOf( h ); Correctives.install( this.own, this.pieces, Correctives.blank( this.pieces ) ); h.ease = 0; this.n = 0; this.wait = new Map(); this.memo = new Map(); }
+	constructor( h, own = { h } ) { this.h = h; this.own = own; this.pieces = piecesOf( h ); Correctives.install( this.own, this.pieces, Correctives.blank( this.pieces ) ); h.ease = 0; this.n = 0; this.wait = new Map(); this.memo = new Map(); }
 
 	/** The editor knows the undressed surface; it may arrive after the first picture. */
 	edit( ed ) {

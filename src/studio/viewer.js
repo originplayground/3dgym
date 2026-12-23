@@ -5,11 +5,18 @@ import { WORLDS } from '../humans/looks.js';
 import { coat } from '../atlas/coat.js';
 import { Athlete } from '../humans/athlete.js';
 import { LOOKS } from '../humans/looks.js';
-import { EXERCISES } from '../humans/exercises.js';
+import { EXERCISES } from '../humans/library.js';
 
 const V = ( x, y, z ) => new THREE.Vector3( x, y, z );
 const body = ( az ) => ( a ) => ( { stand: true, at: V( 0, a.H * 0.5, 0 ), dist: a.H * 2.72, az } ), head = ( az, el = 0.02, up = 0.045, dist = 0.84 ) => ( a ) => ( { stand: true, at: a.human.pose.at( 'head' ).clone().add( V( 0, up, 0.03 ) ), dist, az, el } ), kit = ( az ) => ( a ) => ( { stand: true, at: V( 0, a.H * 0.55, 0 ), dist: a.H * 2.35, az, kit: true } );
-const lift = ( side ) => ( a ) => { const e = a.recipe.exercise, at = { squat: V( 0, 0.95, - 0.05 ), pulldown: V( 0, 1.12, - 0.1 ), press: V( 0.1, 0.98, 0.1 ) }[ e ], az = { squat: [ 0.12, 1.42 ], pulldown: [ - 0.95, - 1.52 ], press: [ 0.35, 1.45 ] }[ e ][ side ]; return { at, dist: { squat: 4.4, pulldown: 4.7, press: 4.2 }[ e ], az, el: 0.05, live: true }; };
+/** The second angle: from the side, unless the first already is one, then from the front. */
+export const second = ( ex ) => Math.abs( EXERCISES[ ex ].view?.az ?? 0 ) > 0.85 && EXERCISES[ ex ].move ? 'Front' : 'Side';
+const lift = ( side ) => ( a ) => {
+
+	const e = a.recipe.exercise, X = EXERCISES[ e ]; if ( X.move ) { const f = a.fr, v = X.view, front = second( e ) === 'Front', q = side ? front ? { az: X.front?.az ?? 0, el: X.front?.el ?? 0.06 } : { az: v.az < 0 ? - 1.5 : 1.5, el: 0.05 } : v; return { at: f.at.clone(), dist: Math.max( f.h * 1.18, f.w * 1.36, 1.5 ) / ( 2 * Math.tan( 12 * Math.PI / 180 ) ), az: q.az, el: q.el ?? 0.05, live: true, word: X.word }; }
+	const at = { squat: V( 0, 0.95, - 0.05 ), pulldown: V( 0, 1.12, - 0.1 ), press: V( 0.1, 0.98, 0.1 ) }[ e ], az = { squat: [ 0.12, 1.42 ], pulldown: [ - 0.95, - 1.52 ], press: [ 0.35, 1.45 ] }[ e ][ side ]; return { at, dist: { squat: 4.4, pulldown: 4.7, press: 4.2 }[ e ], az, el: 0.05, live: true, word: X.word };
+
+};
 /** The ten reference views, then the live ones. */
 export const VIEWS = {
 	'body-front': body( 0 ), 'body-left': body( Math.PI / 2 ), 'body-back': body( Math.PI ), 'face-front': head( 0 ), 'face-left': head( Math.PI / 2 ), 'kit-front': kit( 0.35 ), 'kit-left': kit( Math.PI / 2 ), 'kit-back': kit( Math.PI - 0.35 ), 'hair-front': head( 0.5, 0.18, 0.075, 0.9 ), 'hair-left': head( 2.2, 0.12, 0.05, 1.05 ),
@@ -39,24 +46,24 @@ export class Viewer {
 	}
 
 	/** Bring the athlete to a recipe. Calls run one after another. */
-	apply( recipe ) { return this.queue = ( this.queue ?? Promise.resolve() ).catch( () => {} ).then( async () => { const a = await this.use( recipe.who ); const r = await a.apply( recipe ); a.H = a.editor.measure().height / 100; this.standing = undefined; this.dress(); return r; } ); }
+	apply( recipe ) { return this.queue = ( this.queue ?? Promise.resolve() ).catch( () => {} ).then( async () => { const a = await this.use( recipe.who ); a.onflesh = () => { if ( this.a === a ) this.onflesh?.(); }; const r = await a.apply( recipe ); a.H = a.editor.measure().height / 100; this.standing = undefined; this.dress(); return r; } ); }
 
 	pose( stand, dt ) {
 
 		const a = this.a;
-		if ( stand ) { if ( this.standing ) return; a.lastBack = a.human.hair?.backZ ?? a.lastBack; if ( a.human.hair ) a.human.hair.backZ = undefined; a.stand(); for ( const k of Object.keys( a.human.morphs ) ) if ( ! /^c\d$/.test( k ) ) a.human.setMorph( k, 0 ); for ( const [ k, v ] of Object.entries( LOOKS[ a.human.who ].face ) ) a.human.setMorph( k, v ); a.human.setSkin( { sweat: 0.05, flush: 0 } ); this.standing = true; return; }
-		if ( this.standing !== false ) { a.rig.visible = true; if ( a.human.hair && a.recipe.exercise === 'press' ) a.human.hair.backZ = a.lastBack; if ( a.human.hair ) a.human.hair.fresh = true; } this.standing = false; if ( dt >= 0 ) a.update( dt, this.cam );
+		if ( stand ) { if ( this.standing ) return; if ( a.human.hair ) a.human.hair.backZ = undefined; a.stand(); for ( const k of Object.keys( a.human.morphs ) ) if ( ! /^c\d$/.test( k ) ) a.human.setMorph( k, 0 ); for ( const [ k, v ] of Object.entries( LOOKS[ a.human.who ].face ) ) a.human.setMorph( k, v ); a.human.setSkin( { sweat: 0.05, flush: 0 } ); this.standing = true; return; }
+		if ( this.standing !== false ) { a.rig.visible = true; if ( a.human.hair ) a.human.hair.backZ = a.back; if ( a.human.hair ) a.human.hair.fresh = true; } this.standing = false; if ( dt >= 0 ) a.update( dt, this.cam );
 
 	}
 
 	/** Draw one view into a 2D canvas. orbit: [ azimuth, elevation, zoom ] added by the viewer's hand. */
 	draw( canvas, view, { dt = - 1, orbit = [ 0, 0, 1 ], neutral = false } = {} ) {
 
-		const a = this.a; if ( ! a?.recipe || ! canvas.width ) return; const probe = VIEWS[ view ]( a ); this.pose( !! probe.stand, dt ); const s = VIEWS[ view ]( a ), w = Math.min( canvas.width, this.max[ 0 ] ), h = Math.min( canvas.height, this.max[ 1 ] ), c = this.cam;
+		const a = this.a; if ( ! a?.recipe || ! canvas.width ) return; const at = typeof view === 'function' ? view : VIEWS[ view ], probe = at( a ); this.pose( !! probe.stand, dt ); const s = at( a ), w = Math.min( canvas.width, this.max[ 0 ] ), h = Math.min( canvas.height, this.max[ 1 ] ), c = this.cam;
 		if ( neutral ) a.human.paint( { top: 0x8d8f91, bottom: 0x7d7f82, shoe: 0xb9b9b6, socks: 0xb9b9b6 } );
 		const az = s.az + orbit[ 0 ], el = THREE.MathUtils.clamp( ( s.el ?? 0.03 ) + orbit[ 1 ], - 0.12, 1.2 ), d = s.dist * orbit[ 2 ] * Math.max( 1, ( s.stand ? 0.44 : 0.78 ) / ( w / h ) );
 		c.aspect = w / h; c.position.set( Math.sin( az ) * Math.cos( el ), Math.sin( el ), Math.cos( az ) * Math.cos( el ) ).multiplyScalar( d ).add( s.at ); c.position.y = Math.max( 0.06, c.position.y ); c.lookAt( s.at ); c.updateProjectionMatrix();
-		this.stage.word( s.stand ? null : { text: { squat: 'SQUAT', pulldown: 'PULL', press: 'PRESS' }[ a.recipe.exercise ], az, x: s.at.x, z: s.at.z, back: 2.4, fit: 0.44 * ( d + 2.4 ) * c.aspect * 0.92, tall: 0.44 * ( d + 2.4 ) * 0.86, stretch: 2.2 }, true );
+		this.stage.word( s.stand ? null : { text: s.word, az, x: s.at.x, z: s.at.z, back: 2.4, fit: 0.44 * ( d + 2.4 ) * c.aspect * 0.92, tall: 0.44 * ( d + 2.4 ) * 0.86, stretch: 2.2 }, true );
 		this.r.setViewport( 0, 0, w, h ); this.r.setScissor( 0, 0, w, h ); this.r.render( this.scene, c ); canvas.getContext( '2d' ).drawImage( this.r.domElement, 0, this.max[ 1 ] - h, w, h, 0, 0, canvas.width, canvas.height );
 		if ( neutral ) a.human.paint( a.recipe.look );
 
@@ -68,7 +75,7 @@ export class Viewer {
 	/** Contact between body and machine, over the whole rep. */
 	audit() {
 
-		const a = this.a, L = a.lift, out = { grip: [], slack: 0, asym: 0 }; this.pose( false, - 1 );
+		const a = this.a, L = a.lift, X = EXERCISES[ a.recipe.exercise ], out = { grip: [], slack: 0, asym: 0 }; if ( X.move ) { L.solve( { p: 0 } ); return { move: true, form: a.report.list, exercise: X.label }; } this.pose( false, - 1 );
 		for ( const p of [ 0, 0.25, 0.5, 0.75, 1 ] ) { const r = L.solve( { p } ); a.human.commit( 0, 0 ); const g = L.gripReport( p ); out.grip.push( ...Object.entries( g ).filter( ( [ k ] ) => k[ 1 ] !== '1' ).map( ( [ , j ] ) => Math.min( ...j.map( Math.abs ) ) ) ); out.slack = Math.max( out.slack, r.slack ?? 0 ); out.asym = Math.max( out.asym, L.measure().asym ); }
 		this.standing = undefined; return { ...out, thumb: L.grip?.thumbGap ?? 0, end: L.u0 !== undefined ? L.u0 < 0.01 : L.max !== undefined && L.seat === 1 && ( L.max > 0.998 || L.inmost ), form: a.report.list, exercise: EXERCISES[ a.recipe.exercise ].label };
 

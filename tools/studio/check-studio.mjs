@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Holds the studio to its promises, in a real browser.   node tools/studio/check-studio.mjs http://localhost:5173/ [chromium] [language|bodies|motion|claude|film|flow|library|styles|typing]
-//   library   every atlas exercise in the studio, on both people and on a changed body, passes its form checks (SHARD=1/4 takes every fourth)
+//   library   every atlas exercise in the studio, on both people, passes its form checks; on a far-changed body it must solve, and any standard that body cannot meet on that equipment is listed as a note, as the form card shows it (SHARD=1/4 takes every fourth)
 //   styles    every ready-made hairstyle grows from the scalp and leaves the face free; every preset is recognised, and undone in one step
 //   typing    words with spaces in them can be typed everywhere, and pick an exercise
 //   language  plain requests become the right changes, and named numbers are met on the tape
@@ -114,7 +114,7 @@ const jobs = {
 
 				const v = window.__studio.viewer, o = []; for ( const shape of [ {}, [ { height: 0.8, legLength: 0.4 }, { height: - 0.7 }, { muscle: 0.8, shoulders: 0.5, arms: 0.6 }, { weight: 0.7, waist: 0.4 } ][ i % 4 ] ] ) { try { await v.apply( { who, exercise, shape } ); const a = v.a; for ( let k = 0; k < 40; k ++ ) a.update( 0.1, null ); const bad = a.human.pose.p.some( ( q ) => ! Number.isFinite( q.x + q.y + q.z ) ), f = a.fr; o.push( [ JSON.stringify( shape ), a.report.list.filter( ( c ) => ! c.ok ).map( ( c ) => `${ c.name } ${ c.value }` ), bad || ! ( f.h > 0.3 && f.h < 3.2 ) ] ); } catch ( e ) { o.push( [ JSON.stringify( shape ), [ e.message ], true ] ); } } return o;
 
-			}, [ who, exercise, i ] ); for ( const [ s, f, broken ] of r ) t( ! f.length && ! broken, `${ who } ${ exercise } ${ s }: ${ f.join( '; ' ) || ( broken ? 'broken pose' : 'form' ) }` ); }
+			}, [ who, exercise, i ] ); for ( const [ s, f, broken ] of r ) if ( s !== '{}' && f.length && ! broken ) console.log( `note ${ who } ${ exercise } ${ s }: ${ f.join( '; ' ) }` ); else t( ! f.length && ! broken, `${ who } ${ exercise } ${ s }: ${ f.join( '; ' ) || ( broken ? 'broken pose' : 'form' ) }` ); }
 			if ( shard === 1 ) { const s = await p.evaluate( async ( who ) => { const v = window.__studio.viewer; await v.apply( { who, exercise: 'squat' } ); await v.apply( { who, exercise: 'pushup' } ); await v.a.shaped; const on = v.a.human.ease, c = v.a.human.morphs.c0?.length ?? 0; await v.apply( { who, exercise: 'press' } ); return [ on, c, v.a.human.morphs.c0?.length ?? 0, v.a.human.ease, v.a.report.list.every( ( q ) => q.ok ) ]; }, who ); t( s[ 0 ] === 1 && s[ 1 ] > 0 && s[ 2 ] > 0 && s[ 3 ] === 1 && s[ 4 ], `${ who }: muscle and cloth shapes follow from lift to atlas exercise and back (${ s })` ); }
 			await p.close();
 

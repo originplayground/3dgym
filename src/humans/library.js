@@ -17,7 +17,7 @@ export const limits = ( X ) => ( { up: [ 0.6, 4 ], hold: X.still ? [ 2, 30 ] : [
 export function assess( key, e, p = 0 ) {
 
 	if ( LIFTS[ key ] ) return assessLift( key, e, p );
-	const list = measure( key, e ).list.map( ( s ) => ( { name: s.label, value: s.value, target: s.target, ok: s.ok, claim: s.claim } ) ), bad = e.audit( [ 0, 0.25, 0.5, 0.75, 1 ], false ), joints = bad.filter( ( b ) => ! / off by |^jump/.test( b ) ), touch = bad.filter( ( b ) => / off by /.test( b ) ), worst = Math.max( 0, ...[ 0, 0.5, 1 ].flatMap( ( u ) => { e.solve( { p: u } ); return e.contacts.map( ( c ) => c.miss ); } ) );
+	const list = measure( key, e ).list.map( ( s ) => ( { name: s.label, value: s.value, target: s.target, ok: s.ok, claim: s.claim } ) ), bad = e.audit( [ 0, 0.25, 0.5, 0.75, 1 ], false ), joints = bad.filter( ( b ) => ! / off by |^jump/.test( b ) ), touch = bad.filter( ( b ) => / off by /.test( b ) ), worst = Math.max( 0, ...[ 0, 0.25, 0.5, 0.75, 1 ].flatMap( ( u ) => { e.solve( { p: u } ); return e.contacts.map( ( c ) => c.miss ); } ) );
 	list.push( { name: 'Joint range', value: joints.length ? joints[ 0 ].replace( /\.([LR]) /, ' $1 ' ) : 'all inside', target: 'every joint within its normal range', ok: ! joints.length }, { name: 'Contact', value: `${ ( worst * 1000 ).toFixed( 0 ) } mm off at worst`, target: 'hands and feet stay where they belong', ok: ! touch.length } );
 	if ( thumbsOf( key ).length ) { const g = Math.max( 0, e.grip?.thumbGap ?? 0 ); list.push( { name: 'Grip', value: g < 1.5 ? 'closed' : `thumb ${ g.toFixed( 0 ) } mm off`, target: 'fingers and thumb round the handle', ok: g < 1.5 } ); }
 	e.solve( { p } ); return { list };

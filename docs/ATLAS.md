@@ -1,6 +1,6 @@
 # Movement atlas
 
-61 exercises shown by two lifelike athletes on the machines in this catalogue, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
+86 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
 
 | Tab | What it holds |
 |---|---|
@@ -20,6 +20,8 @@ It is an education tool. It does not diagnose, treat or clear anyone to exercise
 
 A quote shows that a source says something. It does not show that the source is right, or that the row sums up the whole field. Rows say so where evidence is weak or mixed.
 
+The **Bodyweight** and **Functional** sections draw on excerpts that Human Kinetics publishes openly from its own books, along with studies of the same exercises. Only those excerpts were read, not the whole books, and a book is cited only for what its excerpt says.
+
 ACSM, NSCA, ACE and ExRx pages refused automated reading, so nothing here is quoted from them.
 
 ## How a movement is held to its standard
@@ -36,11 +38,13 @@ It also looks inside the trunk: rays run from the spine out to the shirt at 40 p
 
 Machines are set to the athlete, as they are in a gym: seat height, back pad, roller, how far the rower slides. The arm pads of the curl and triceps machines are modelled at full size and are deeper than Nova's upper arm is long, so hers are 6 cm shorter and Kai's 3 cm.
 
+Spotter arms in the squat rack hang at least 2.5 cm below the lowest point the bar reaches, for every body and load.
+
 Muscle bars are a coaching judgement of relative emphasis, not recordings.
 
 ## Add an exercise
 
-Add an entry to the file that fits (`machines.js`, `standing.js`, `floor.js`, `cardio.js`), its claims to `evidence.js`, and a row to `standards.js`. Then run the checks.
+Add an entry to the file that fits (`machines.js`, `cables.js`, `standing.js`, `floor.js`, `cardio.js`, `bodyweight.js`, `functional.js`), its claims to `evidence.js`, and a row to `standards.js`. Then run the checks.
 
 ## Host it on Vercel
 

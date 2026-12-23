@@ -4,7 +4,7 @@ Build a person step by step, check their lift against exercise science, and film
 
 | Stage | What you do |
 |---|---|
-| Ideation | Pick Kai or Nova and a lift, add reference photos, write a brief |
+| Ideation | Pick Kai or Nova and any exercise in the atlas (search, or browse by section), or a whole look in one tap; add reference photos, write a brief |
 | Preview assets | Approve ten matched views, or ask for changes |
 | Body, Head, Hair, Clothing, Movement | Review side by side with the approved view. Adjust with sliders or by message. In any order |
 | Final fitting | Everything together on the machine, with a live form checklist |
@@ -14,7 +14,27 @@ Editing an approved stage reopens that stage and the final fitting, nothing else
 
 A message such as "waist 80 cm and bigger arms" is applied and then measured on the mesh with a virtual tape. Inside Claude the message goes to Claude; elsewhere a built-in phrase reader handles it. Either way only known settings, within their limits, can change.
 
+## Ready-made styles
+
+Every card opens with one-tap starting points. Each one only moves the same sliders and colours you can move by hand, so all of it stays adjustable and one undo takes it back.
+
+| Card | Choices |
+|---|---|
+| Hair, Kai | Textured crop, buzz, fade, side part, slick back, afro, twists, mullet |
+| Hair, Nova | High and low ponytail, braid, top bun, bob, long bob, pixie, afro |
+| Hair colour | Ten, soft black to silver |
+| Body | Nine builds, runner to powerlifter |
+| Head | Seven outlines: as scanned, oval, round, square, heart, diamond, long. Seven skin tones |
+| Clothing | Nine colourways |
+| Movement | Four rhythms |
+
+Hairstyles and colours follow 2026 stylist and magazine round-ups ([men](https://www.latest-hairstyles.com/galleries/trending-haircuts-for-men-in-2026.html), [most searched](https://therighthairstyles.com/the-most-searched-hairstyles-of-2026-uk-and-us/), [gym hair](https://www.gymshark.com/blog/article/best-workout-hairstyles), [hair colour](https://www.marieclaire.com/beauty/hair/spring-2026-hair-color-trends/), [activewear colour](https://www.whowhatwear.com/fashion/trends/activewear-trends-2026)). Those are editors' picks, not sales figures. The builds and rhythms are this project's own set; no source ranks them.
+
+Hair is grown from the athlete's own scalp, so it follows the head sliders. `node tools/studio/thumbs.mjs <url>` redraws the pictures on the buttons.
+
 ## The lifts
+
+Atlas exercises are held to the atlas's cited standards ([how](ATLAS.md#how-a-movement-is-held-to-its-standard)). A body changed a long way can outgrow a real machine's settings; the checklist then shows which standard is missed instead of hiding it. The three original lifts:
 
 Every number in the checklist is measured on the posed skeleton, not assumed.
 
@@ -28,7 +48,7 @@ Tempo defaults to a controlled lowering, within the range [reviewed here](https:
 
 ## Films
 
-The films are path traced on the atlas's coloured sets, from the same solved poses the page shows. The bundled ones show the two starting athletes. To film an edited one, download its recipe and run:
+The films are path traced on the atlas's coloured sets, from the same solved poses the page shows. The bundled ones show the two starting athletes in the three original lifts; other exercises play live. To film an edited one, download its recipe and run:
 
 ```bash
 node tools/film/film.mjs athlete.recipe.json athlete.mp4 --blender-python .venv/bin/python --url http://localhost:5173/
@@ -43,4 +63,4 @@ npm run build:studio     # dist-studio/, a static folder. Paths are relative, so
 npm run dev & npm run check:studio -- http://localhost:5173/
 ```
 
-`check:studio` covers plain-language edits, form after strong body edits, a full set of every lift at 60 Hz, and the whole wizard. `tools/humans/build.sh` rebuilds the athletes from source.
+`check:studio` covers plain-language edits, form after strong body edits, a full set of every lift at 60 Hz, every atlas exercise (`library`), every ready-made style (`styles`), typing (`typing`), and the whole wizard. `tools/humans/build.sh` rebuilds the athletes from source.

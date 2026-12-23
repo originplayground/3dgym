@@ -70,7 +70,7 @@ export class Viewer {
 
 		const a = this.a, L = a.lift, out = { grip: [], slack: 0, asym: 0 }; this.pose( false, - 1 );
 		for ( const p of [ 0, 0.25, 0.5, 0.75, 1 ] ) { const r = L.solve( { p } ); a.human.commit( 0, 0 ); const g = L.gripReport( p ); out.grip.push( ...Object.entries( g ).filter( ( [ k ] ) => k[ 1 ] !== '1' ).map( ( [ , j ] ) => Math.min( ...j.map( Math.abs ) ) ) ); out.slack = Math.max( out.slack, r.slack ?? 0 ); out.asym = Math.max( out.asym, L.measure().asym ); }
-		this.standing = undefined; return { ...out, thumb: L.grip?.thumbGap ?? 0, end: L.u0 !== undefined ? L.u0 < 0.01 : L.max !== undefined && L.max > 0.998 && L.seat === 1, form: a.report.list, exercise: EXERCISES[ a.recipe.exercise ].label };
+		this.standing = undefined; return { ...out, thumb: L.grip?.thumbGap ?? 0, end: L.u0 !== undefined ? L.u0 < 0.01 : L.max !== undefined && L.seat === 1 && ( L.max > 0.998 || L.inmost ), form: a.report.list, exercise: EXERCISES[ a.recipe.exercise ].label };
 
 	}
 

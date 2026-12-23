@@ -19,6 +19,8 @@ const FITS = { male: () => import( './fits/male.js' ), female: () => import( './
 const V = ( ...a ) => new THREE.Vector3( ...a ), colour = ( v ) => new THREE.Color( v ), FOV = 20, TAN = Math.tan( FOV * Math.PI / 360 ) * 2, { clamp } = THREE.MathUtils;
 const WORD = { Legs: 'LEGS', Pull: 'PULL', Shoulders: 'DELTS', Hinge: 'HINGE', Push: 'PUSH', Arms: 'ARMS', Rehab: 'REHAB', Squat: 'SQUAT', Core: 'CORE', Cardio: 'CARDIO' };
 
+/** Beads, bolt heads, end caps and print: drawn, but too small to be worth drawing again into both shadow maps. */
+const FINE = /weld|zinc|\bcap\b|cavity|number|label|decal|logo|knurl|thread|stitch|print/i;
 export class Scene {
 
 	/** el: the box to draw in. free(): the part of the window no panel covers, { l, r, t, b } in pixels. on: { rep, phase, view, ready } */
@@ -53,7 +55,7 @@ export class Scene {
 		const sig = JSON.stringify( body ?? 0 ), dressed = P.sig !== sig; if ( dressed ) { await P.edited; if ( stale() ) return null; P.sig = sig; P.ed.set( body?.shape ?? {} ); P.h.paint( { ...LOOK[ who ], ...body?.look } ); P.h.hair?.reshape( null, null, null, body?.look?.length ?? 1 ); }
 		if ( dressed ) for ( const [ k, v ] of this.kept ) if ( v.e.h === P.h ) this.drop( k ); // set up for another body
 		const X = MOVES[ key ], plain = ! body && load === undefined && ( thumb ?? 'around' ) === 'around' && JSON.stringify( { ...formOf( X, who ), ...form } ) === JSON.stringify( formOf( X, who ) ), had = this.kept.get( rigId ), id = JSON.stringify( [ form, thumb ] ), rig = had?.rig ?? await X.rig( P.h, load ?? X.start?.[ who ] ); if ( stale() ) return null;
-		if ( ! had ) { coat( rig, this.mix ); rig.traverse( ( o ) => { if ( o.isMesh ) o.castShadow = o.receiveShadow = true; } ); await this.ready( rig, P ); if ( stale() ) { rig.traverse( ( o ) => o.geometry?.dispose() ); return null; } }
+		if ( ! had ) { coat( rig, this.mix ); rig.traverse( ( o ) => { if ( o.isMesh ) { o.receiveShadow = true; o.castShadow = ! FINE.test( o.name ); } } ); await this.ready( rig, P ); if ( stale() ) { rig.traverse( ( o ) => o.geometry?.dispose() ); return null; } }
 		if ( P.h.hair ) P.h.hair.backZ = undefined; const e = had?.id === id ? had.e : await makeMove( key, P.h, { form, load, thumb, rig, tape: plain && ( await fits( who ) )[ key ] && { play: ( await fits( who ) )[ key ], at: 0 } } ); if ( stale() ) return null; if ( P.h.hair ) P.h.hair.backZ = e.backZ ??= P.h.hair.backZ; this.kept.delete( rigId ); this.kept.set( rigId, { e, rig, id } ); while ( this.kept.size > ( this.phone ? 2 : 5 ) ) this.drop( this.kept.keys().next().value );
 		if ( rig !== this.e?.m ) { if ( this.e ) this.g.remove( this.e.m ); this.g.add( rig ); coat( rig, this.mix ); }
 		if ( this.P !== P ) { if ( this.P ) this.g.remove( this.P.h.root ); this.g.add( P.h.root ); } if ( fresh || dressed ) { P.h.ease = P.ease = 0; P.glow.clear(); }
@@ -67,7 +69,7 @@ export class Scene {
 	/** Let go of equipment that has been put away. */
 	drop( id ) { const k = this.kept.get( id ); this.kept.delete( id ); if ( k && k.rig !== this.e?.m ) k.rig.traverse( ( o ) => o.geometry?.dispose() ); }
 	/** Shaders are built while the last exercise is still on screen, so that the new one arrives without a hitch. */
-	async ready( rig, P ) { const r = this.r, jobs = []; r.setRenderTarget( this.pic.direct ? null : this.pic.frame ); try { jobs.push( r.compileAsync( rig, this.cam, this.scene ) ); if ( ! P.built ) { P.built = true; jobs.push( r.compileAsync( P.h.root, this.cam, this.scene ) ); } } finally { r.setRenderTarget( null ); } await Promise.race( [ Promise.all( jobs ).catch( () => {} ), new Promise( ( f ) => setTimeout( f, 700 ) ) ] ); }
+	async ready( rig, P ) { const r = this.r, jobs = [], n0 = r.info.programs.length; r.setRenderTarget( this.pic.direct ? null : this.pic.frame ); try { jobs.push( r.compileAsync( rig, this.cam, this.scene ) ); if ( ! P.built ) { P.built = true; jobs.push( r.compileAsync( P.h.root, this.cam, this.scene ) ); } } finally { r.setRenderTarget( null ); } if ( r.info.programs.length === n0 ) return; /* nothing new to compile */ await Promise.race( [ Promise.all( jobs ).catch( () => {} ), new Promise( ( f ) => setTimeout( f, 700 ) ) ] ); }
 	/** Fetch what an exercise needs before it is asked for. */
 	warm( key ) { const id = MOVES[ key ]?.rig?.id; if ( id ) K.fetchMachine( id )?.catch( () => {} ); }
 	/** The rest of the gym comes in one piece at a time while nothing else is going on. */
@@ -150,7 +152,7 @@ export class Scene {
 	}
 	resize() {
 
-		const w = this.el.clientWidth, h = this.el.clientHeight, f = this.free(); this.size = { w, h }; this.cam.aspect = w / h; this.cam.setViewOffset( w, h, Math.round( w / 2 - ( f.l + f.r ) / 2 ), Math.round( h / 2 - ( f.t + f.b ) / 2 ), w, h ); this.r.setPixelRatio( this.dpr ); this.r.setSize( w, h ); this.pic.resize(); this.rested = 0;
+		const w = this.el.clientWidth, h = this.el.clientHeight, f = this.free(); this.size = { w, h }; this.cam.aspect = w / h; this.cam.setViewOffset( w, h, Math.round( w / 2 - ( f.l + f.r ) / 2 ), Math.round( h / 2 - ( f.t + f.b ) / 2 ), w, h ); this.r.setPixelRatio( this.dpr ); this.r.setSize( w, h ); this.pic.resize(); this.rested = 0; if ( this.e ) this.draw(); // a new size wipes the canvas: fill it again before it is shown
 
 	}
 

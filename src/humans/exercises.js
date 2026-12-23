@@ -54,7 +54,7 @@ export const EXERCISES = {
 		phases: { press: 'Press overhead', hold: 'Tall, not locked', lower: 'Lower under control', pause: 'Reset the blades' },
 		muscles: { delts: 1, triceps: 0.8, traps: 0.5, pecs: 0.4, abs: 0.35 },
 		loads: [ 2, 4, 6, 8, 10, 12 ], unit: 'plates', start: { male: 8, female: 4 },
-		form: { grip: { label: 'Hands inward', min: 0.46, max: 0.68, step: 0.02, unit: '', male: 0.5, female: 0.68 } },
+		form: { grip: { label: 'Hands inward', min: 0.46, max: 0.68, step: 0.02, unit: '', male: 0.46, female: 0.68 } },
 		async rig( human, load ) { const { build } = await import( '../assets/shoulder-press/index.js' ); return build( { finish: 'Stealth Black', selectedPlate: load } ); },
 		// set the seat as a coach would: the pin whose bottom, top and forearm line are closest to the standard
 		on: ( human, m, { grip } ) => {
@@ -67,7 +67,7 @@ export const EXERCISES = {
 		checks: ( e, a, b ) => [
 			[ 'Elbow at the bottom', `${ a.elbow.toFixed( 0 ) }° bend`, '90 to 125°', near( a.elbow, 88, 126 ) ],
 			[ 'Elbow at the top', `${ b.elbow.toFixed( 0 ) }° bend`, b.elbow > 26 ? 'long, 5 to 25° soft. The handles run out of travel for these arms' : 'long, 5 to 25° soft', near( b.elbow, 4, 26 ) ],
-			[ 'Wrist over elbow', `${ a.forearmFront.toFixed( 0 ) }° off, from the front`, 'within 15°', a.forearmFront < 15 ],
+			[ 'Wrist over elbow', `${ a.forearmFront.toFixed( 0 ) }° off, from the front`, a.forearmFront >= 15 && e.seat === 1 && e.inmost ? 'within 15°. The seat is on its lowest pin and the hands are as far in as they go' : 'within 15°', a.forearmFront < 15 ],
 			[ 'Shoulder blade', `${ Math.abs( b.scapula - a.scapula ).toFixed( 0 ) }° upward`, 'rises with the arm', Math.abs( b.scapula - a.scapula ) > 12 ],
 			[ 'Back on the pad', `${ ( Math.hypot( a.back.y - b.back.y, a.back.z - b.back.z ) * 1000 ).toFixed( 0 ) } mm of drift`, 'held throughout', a.back.distanceTo( b.back ) < 0.02 ],
 			[ 'Left and right', `${ Math.max( a.asym, b.asym ).toFixed( 1 ) }° apart`, 'under 3°', Math.max( a.asym, b.asym ) < 3 ],

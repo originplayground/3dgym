@@ -32,7 +32,7 @@ export class ShoulderPress extends Exercise {
 		this.back = { p: b1, lean: Math.atan2( b1.z - b2.z, b2.y - b1.y ) };
 		this.cx = off.x;
 		const lean = Math.tan( this.back.lean ); if ( human.hair ) human.hair.backZ = ( y ) => y < 1.32 ? this.back.p.z - ( y - this.back.p.y ) * lean + 0.012 : - 9; // the ponytail lies on the pad
-		this.guard = guard; this.seat = seat; this.setHands(); this.wrap(); this.limits();
+		this.guard = guard; this.seat = seat; this.inmost = grip <= 0.461; this.setHands(); this.wrap(); this.limits();
 
 	}
 

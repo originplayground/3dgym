@@ -73,7 +73,7 @@ export { ask, CONDITIONS as known };
 /** What is burning at this moment, in words and in the bars. */
 export function lit( line, body, levels, only, use ) {
 
-	const now = levels ? Object.entries( levels ).map( ( [ k, v ] ) => [ k, Math.max( ...v ) ] ).filter( ( x ) => ! only || x[ 0 ] === only ) : [], t = now.filter( ( x ) => x[ 1 ] > 0.5 ).sort( ( a, b ) => use[ b[ 0 ] ] - use[ a[ 0 ] ] ).slice( 0, 4 ).map( ( x ) => muscleName( x[ 0 ] ) ).join( ', ' ); if ( line.textContent !== t ) line.textContent = t;
+	const now = levels ? Object.entries( levels ).map( ( [ k, v ] ) => [ k, Math.max( ...v ) ] ).filter( ( x ) => ! only || x[ 0 ] === only ) : [], t = now.filter( ( x ) => x[ 1 ] > 0.5 ).sort( ( a, b ) => use[ b[ 0 ] ] - use[ a[ 0 ] ] ).slice( 0, innerWidth < 600 ? 2 : 4 ).map( ( x ) => muscleName( x[ 0 ] ) ).join( ', ' ); if ( line.textContent !== t ) line.textContent = t;
 	for ( const b of body.querySelectorAll( '[data-muscle]' ) ) { const v = levels?.[ b.dataset.muscle ], x = v ? Math.max( ...v ) : use[ b.dataset.muscle ]; b.lastElementChild.style.transform = `scaleX(${ ( x ?? 0 ).toFixed( 2 ) })`; }
 
 }

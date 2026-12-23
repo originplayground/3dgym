@@ -8,7 +8,7 @@ const attr = ( [ a, size, norm ] ) => new THREE.BufferAttribute( a, size, norm )
 /** Just enough of a person and an editor for the two classes to work on. */
 export function stand( { who, names, map: rows, meshes, n, tri, r0, body } ) {
 
-	const ix = Object.fromEntries( names.map( ( k, i ) => [ k, i ] ) ), h = { who, body: {}, pose: { names, ix, r: ( k ) => h.at[ ix[ k ] ] }, meshes: Object.fromEntries( Object.entries( meshes ).map( ( [ k, g ] ) => [ k, { geometry: { index: { array: g.index }, attributes: { position: { array: g.position }, skinIndex: attr( g.skinIndex ), skinWeight: attr( g.skinWeight ) } } } ] ) ) }, e = { h, n, tri, r0, map: rows };
+	const ix = Object.fromEntries( names.map( ( k, i ) => [ k, i ] ) ), h = { who, body: {}, pose: { names, ix, r: ( k ) => h.at[ ix[ k ] ] }, meshes: Object.fromEntries( Object.entries( meshes ).map( ( [ k, g ] ) => [ k, { geometry: { userData: { loose: g.loose, soft: g.soft }, index: { array: g.index }, attributes: { position: { array: g.position }, skinIndex: attr( g.skinIndex ), skinWeight: attr( g.skinWeight ) } } } ] ) ) }, e = { h, n, tri, r0, map: rows };
 	dress( e, body ); return e;
 
 }

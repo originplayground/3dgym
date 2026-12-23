@@ -210,7 +210,8 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 	const tex = detailTextures(), kind = KIND[ name ], nylon = kind === 1 || kind === 2, foam = kind === 6;
 	const m = new THREE.MeshPhysicalMaterial( { color: 0xffffff, roughness: 0.8, metalness: 0, specularIntensity: nylon ? 0.75 : 0.45, sheen: foam ? 0 : nylon ? 0.25 : 0.55, sheenRoughness: nylon ? 0.35 : 0.55, side: THREE.DoubleSide } );
 	const c = ( x ) => ( { value: new THREE.Color( x ) } );
-	const u = m.userData.uniforms = { tKnit: { value: tex.knit }, tMark: { value: wordmark() }, cA: c( W[ TONE[ name ] ] ), cC: c( W.c ), cL: c( W.label2 ), uNeck: { value: at.neck }, uAnkle: { value: at.ankle }, uTag: { value: at.tag } };
+	const u = m.userData.uniforms = { tKnit: { value: tex.knit }, tMark: { value: wordmark() }, cA: c( W[ TONE[ name ] ] ), cC: c( W.c ), cL: c( W.label2 ), uNeck: { value: at.neck }, uAnkle: { value: at.ankle }, uTag: { value: at.tag },
+		uFab: { value: 0 }, uPat: { value: 0 }, uStock: { value: 1 }, cB: c( W.c ), cSole: c( W[ TONE[ name ] ] ), uTrim: { value: new THREE.Vector2( 0, 0 ) }, uZip: { value: 0 }, uBits: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uLower: { value: /short|tights/.test( name ) ? 1 : 0 } };
 	m.sheenColor.set( W.c ); m.userData.tone = ( w ) => { u.cA.value.set( w[ TONE[ name ] ] ); u.cC.value.set( w.c ); u.cL.value.set( w.label2 ); m.sheenColor.set( w.c ); };
 	return patch( m, `cloth-${ kind }-${ detail }`, ( s ) => {
 
@@ -225,7 +226,11 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 				float band( float x, float lo, float hi ) { float a = aaw( x ); return smoothstep( lo - a, lo + a, x ) * ( 1.0 - smoothstep( hi - a, hi + a, x ) ); }
 				// raised rib: x in ribs; returns ( slope, height ), fading out before it can shimmer
 				vec2 ribs( float x ) { float k = 1.0 - smoothstep( 0.25, 0.7, fwidth( x ) ), a = fract( x ) * 6.2832; return vec2( - sin( a ), 0.5 + 0.5 * cos( a ) ) * k + vec2( 0.0, 0.5 * ( 1.0 - k ) ); }
-				float gRough; vec2 gG, gRib; vec2 gUv; float gRibU, gShade;
+				float gRough; vec2 gG, gRib; vec2 gUv; float gRibU, gShade, gH;
+				uniform float uFab, uPat, uStock, uZip, uLower; uniform vec3 cB, cSole; uniform vec2 uTrim; uniform vec4 uBits; // cloth, pattern, own cut or as built, zip length; second colour, sole; rib at hems and collar; pocket, cords, print, side stripe
+				float h31( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yzx + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }
+				float ns( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( mix( h31( i ), h31( i + vec3( 1, 0, 0 ) ), f.x ), mix( h31( i + vec3( 0, 1, 0 ) ), h31( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( h31( i + vec3( 0, 0, 1 ) ), h31( i + vec3( 1, 0, 1 ) ), f.x ), mix( h31( i + vec3( 0, 1, 1 ) ), h31( i + 1.0 ), f.x ), f.y ), f.z ); }
+				float fbm( vec3 p ) { return ns( p ) * 0.55 + ns( p * 2.1 + 5.2 ) * 0.28 + ns( p * 4.3 + 1.7 ) * 0.17; }
 			` )
 			.replace( 'void main() {', BUMP + 'void main() {' )
 			.replace( '#include <map_fragment>', /* glsl */`
@@ -233,7 +238,7 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 				#if ( KIND >= 3 && KIND <= 5 ) || KIND == 7
 					if ( hem < 0.0 ) discard;
 				#endif
-				vec3 col = cA; gRough = 0.86; gG = vec2( 0.0 ); gRib = vec2( 0.0, 1.0 ); gRibU = 0.0; gShade = 1.0;
+				vec3 col = cA; gRough = 0.86; gG = vec2( 0.0 ); gRib = vec2( 0.0, 1.0 ); gRibU = 0.0; gShade = 1.0; gH = 0.0;
 				gUv = ( an.x > an.z ? vRest.zy : vRest.xy ) * 46.0; float knit = 1.0;
 				#if KIND == 0
 					turned = vField.w; float nk = vField.z, seam = line( vField.y, 0.0007 );
@@ -275,13 +280,53 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 					gRibU = vPanel.y * 22.0; gRib = ribs( gRibU ); knit = 0.25; gShade *= 1.0 - 0.4 * line( hem - 0.028, 0.0010 );
 				#elif KIND == 7
 					// training kit: fine interlock knit, flatlocked seams, a folded and twice-stitched hem, bonded waist and collar
-					turned = 0.0; gRough = 0.74; gUv *= 1.9; knit = 0.62; float ed = min( hem, max( vField.z, 0.0 ) + 0.0 ), seam = line( vField.y, 0.0009 ), dash = smoothstep( 0.18, 0.30, abs( fract( ( vRest.x + vRest.z ) * 360.0 ) - 0.5 ) * 2.0 );
+					turned = 0.0; gRough = 0.74; gUv *= 1.9; knit = 0.62; float ed = min( hem, max( vField.z, 0.0 ) + 0.0 ), seam = line( vField.y, 0.0009 ), dash = smoothstep( 0.18, 0.30, abs( fract( ( vRest.x + vRest.z ) * 360.0 ) - 0.5 ) * 2.0 ), sewn = uStock > 0.5 || uLower < 0.5 ? 1.0 : step( 1.9, vPanel.y ); seam *= sewn;
 					vec2 gh = vec2( length( dFdx( vField.xz ) ), length( dFdy( vField.xz ) ) ), gr = vec2( length( dFdx( vRest ) ), length( dFdy( vRest ) ) ); float real = smoothstep( 0.45, 0.8, max( gh.x, gh.y ) / max( max( gr.x, gr.y ), 1e-6 ) ); // stitching only where the edge distance is a true distance
-					float st = real * line( hem - 0.0150, 0.0004 ) + real * line( hem - 0.0185, 0.0004 ) + line( abs( vField.y ) - 0.0032, 0.0004 ) * step( abs( vField.y ), 0.006 );
+					float st = real * line( hem - 0.0150, 0.0004 ) + real * line( hem - 0.0185, 0.0004 ) + line( abs( vField.y ) - 0.0032, 0.0004 ) * step( abs( vField.y ), 0.006 ) * sewn;
 					gShade *= 1.0 - 0.30 * seam - 0.28 * real * line( hem - 0.0215, 0.0008 ) - 0.22 * st * ( 1.0 - dash ); col = mix( col, cC, st * dash * 0.5 ); gRough = mix( gRough, 0.6, step( hem, 0.02 ) );
+					vec4 pn = uStock > 0.5 ? vec4( vPanel.x, 0.0, 0.0, vPanel.y ) : vPanel; float part = pn.y, nkd = vField.z, atNeck = ( 1.0 - smoothstep( 0.002, 0.004, nkd - hem ) ) * ( 1.0 - uLower ), aw = abs( pn.w ), sideD = ( aw - 1.55 ) * mix( 0.13, 0.07, step( 0.5, part ) ); if ( part < 0.5 && pn.x > uNeck.y - 0.165 && uLower < 0.5 ) sideD = 1.0; // stripes run down the sleeve, and down the side from the armpit
+
+					vec3 round3 = vec3( pn.x, cos( pn.w ), sin( pn.w ) ); // along the limb or the trunk, and once round it without a seam
+					if ( uPat > 0.5 ) { // pattern, printed on the cloth
+						vec3 q = vRest; vec3 lo = cA * 0.62, hi = mix( cA, vec3( 1.0 ), 0.22 );
+						if ( uPat < 1.5 ) { float s3 = line( abs( sideD ) - 0.013, 0.0045 ) + line( sideD, 0.0045 ); col = mix( col, cB, min( s3, 1.0 ) ); }
+						else if ( uPat < 2.5 ) { float a = fbm( q * vec3( 11.0, 15.0, 11.0 ) ), b = fbm( q * vec3( 13.0, 17.0, 13.0 ) + 9.0 ), w0 = aaw( a ), w1 = aaw( b ); col = mix( col, lo, smoothstep( 0.50 - w0, 0.50 + w0, a ) ); col = mix( col, cB, smoothstep( 0.56 - w1, 0.56 + w1, b ) ); col = mix( col, lo * 0.55, smoothstep( 0.60 - w0, 0.60 + w0, fbm( q * 14.0 + 21.0 ) ) ); }
+						else if ( uPat < 3.5 ) { float a = fbm( q * 6.0 ), b = fbm( q * 6.0 + vec3( a * 3.2, a * 2.2, 4.0 ) ); col = mix( col, cB, smoothstep( 0.42, 0.62, b ) ); col *= 0.9 + 0.2 * a; }
+						else if ( uPat < 4.5 ) { float k = uLower > 0.5 ? smoothstep( -0.0008, 0.0008, hem - 0.150 ) : part > 0.5 ? step( pn.x, 0.0 ) + smoothstep( 0.2392, 0.2408, pn.x ) : 1.0 - smoothstep( 0.1592, 0.1608, nkd + 0.22 * abs( vRest.x ) ); col = mix( col, cB, uLower > 0.5 ? 1.0 - k : k ); }
+						else if ( uPat < 5.5 ) { float k = uLower > 0.5 ? smoothstep( 0.50, 0.04, hem ) : smoothstep( 0.08, 0.46, part > 0.5 ? pn.x : nkd ); col = mix( col, cB, k * k * ( 3.0 - 2.0 * k ) ); }
+						else if ( uPat < 6.5 ) { float v = ( part > 0.5 ? pn.x : vRest.y ) / 0.046, a = aaw( v ), t = abs( fract( v ) - 0.5 ) * 2.0; col = mix( col, cB, smoothstep( 0.52 - a * 2.0, 0.52 + a * 2.0, t ) ); }
+						else if ( uPat < 7.5 ) { float sp = ns( vec3( gUv * vec2( 9.0, 3.0 ), 1.0 ) ), kf = 1.0 - smoothstep( 0.3, 1.2, fwidth( gUv.x ) * 9.0 ); col = mix( col, mix( cA, cB, 0.5 ), mix( 0.45, smoothstep( 0.35, 0.75, sp ), kf ) ); }
+						else { vec2 v = vec2( ( part > 0.5 ? pn.w * 0.055 : uLower > 0.5 ? pn.w * 0.085 : pn.w * 0.16 ), pn.x ) / 0.052, a = vec2( aaw( v.x ), aaw( v.y ) ), t = abs( fract( v ) - 0.5 ) * 2.0, g2 = smoothstep( 0.55 - a * 2.0, 0.55 + a * 2.0, t ); col = mix( col, cB, ( g2.x + g2.y ) * 0.36 ); col = mix( col, lo, 0.5 * max( smoothstep( 0.90, 0.94, t.x ), smoothstep( 0.90, 0.94, t.y ) ) ); }
+					}
+					if ( uBits.w > 0.5 ) col = mix( col, cB, line( sideD, 0.0085 ) );
+					// cloth
+					float folds = 0.0; if ( uFab > 1.5 && uFab < 2.5 ) { gRough = 0.44; gUv *= 1.15; knit = 0.30; vec2 rg = abs( fract( gUv * 1.55 ) - 0.5 ); col *= 1.0 + 0.09 * smoothstep( 0.44, 0.49, max( rg.x, rg.y ) ) * ( 1.0 - smoothstep( 0.2, 0.6, fwidth( gUv.x ) * 1.55 ) ); }
+					else if ( uFab > 2.5 && uFab < 3.5 ) { gRough = 0.96; gUv *= 0.62; knit = 0.85; }
+					else if ( uFab > 3.5 && uFab < 4.5 ) { gRough = 0.50; gUv *= 1.3; knit = 0.32; }
+					else if ( uFab > 4.5 && uFab < 5.5 ) { vec2 hx = gUv * vec2( 0.9, 0.52 ); vec2 c1 = fract( hx ) - 0.5, c2 = fract( hx + 0.5 ) - 0.5; float dt = min( length( c1 ), length( c2 ) ), kf = 1.0 - smoothstep( 0.15, 0.5, fwidth( hx.x ) ); gShade *= mix( 0.90, mix( 0.45, 1.0, smoothstep( 0.17, 0.24, dt ) ), kf ); gRough = 0.7; knit = 0.2; }
+					else if ( uFab > 5.5 ) { gRough = 0.90; gUv *= 0.8; knit = 0.8; }
+					if ( uStock < 0.5 && uFab > 0.5 && uFab < 1.5 ) { gRibU = ( part > 0.5 ? pn.w * 26.0 : ( an.x > an.z * 1.4 ? vRest.z : vRest.x ) * 330.0 ); gRib = ribs( gRibU ); knit = 0.0; }
+					if ( uStock < 0.5 ) {
+
+						// ribbed cuffs, hem and collar
+						float wd = mix( uTrim.x, uTrim.y, atNeck ), inR = step( 0.0005, wd ) * ( 1.0 - smoothstep( wd - 0.0006, wd + 0.0006, hem ) ), turns = atNeck > 0.5 ? 26.0 : part > 1.5 ? 24.0 : part > 0.5 ? 17.0 : 46.0;
+						if ( wd > 0.0 ) { vec2 rb = ribs( pn.w * turns ); gRibU = mix( gRibU, pn.w * turns, inR ); gRib = mix( gRib, rb, inR ); knit *= 1.0 - 0.7 * inR; gShade *= 1.0 - 0.5 * line( hem - wd, 0.0012 ); }
+						// folds: rings where a sleeve or a leg gathers, long drapes on the trunk; only where the cloth is loose
+						float gath = part > 0.5 ? 0.35 + 0.9 * smoothstep( 0.24, 0.05, hem ) + 0.6 * exp( - pow( ( pn.x - ( part > 1.5 ? 0.52 : 0.29 ) ) / 0.09, 2.0 ) ) : 0.30 + 0.75 * smoothstep( 0.20, 0.05, hem );
+						float n1 = ns( vec3( round3.x * 36.0 + 1.6 * round3.y, round3.yz * 1.9 + part * 7.0 ) ), n2 = ns( vec3( round3.x * 13.0, round3.yz * 3.4 + 3.0 + part * 5.0 ) ); folds = pn.z * smoothstep( wd, wd + 0.03, hem );
+						gH = folds * gath * ( pow( n1, 1.6 ) * 0.0046 + n2 * 0.0060 ); gShade *= 1.0 - folds * 0.16 * gath * ( 1.0 - smoothstep( 0.15, 0.5, n1 ) );
+						if ( uZip > 0.0 && vRestN.z > 0.0 && nkd < uZip ) { float zx = abs( vRest.x ), tz = step( 0.5, fract( vRest.y * 260.0 ) ); col = mix( col, mix( cB, cB * 0.45, tz ), 1.0 - smoothstep( 0.0028, 0.0036, zx ) ); gRough = mix( gRough, 0.35, 1.0 - smoothstep( 0.0028, 0.0036, zx ) ); gShade *= 1.0 - 0.42 * line( zx - 0.0075, 0.0009 ); }
+						if ( uBits.x > 0.5 && vRestN.z > 0.0 && part < 0.5 ) { float px = abs( vRest.x ), py = vField.w - uTrim.x, slope = 0.152 - 0.55 * max( 0.0, py - 0.055 ); float ds = min( slope - px, 0.150 - py ), ln = line( ds, 0.0010 ) * step( 0.0, py ); gShade *= 1.0 - 0.45 * ln - 0.16 * line( ds - 0.006, 0.0005 ) * step( 0.0, py ); gH += 0.0016 * smoothstep( -0.002, 0.002, ds ) * step( 0.0, py ); }
+						if ( uBits.y > 0.5 && vRestN.z > 0.0 && part < 0.5 ) { float cx = abs( abs( vRest.x ) - 0.036 - 0.03 * nkd ), ln = nkd - 0.130 + 0.012 * step( 0.0, vRest.x ), in1 = ( 1.0 - smoothstep( 0.0024, 0.0030, cx ) ) * step( ln, 0.0 ); col = mix( col, cB * ( ln > -0.012 ? 0.6 : 1.0 ), in1 ); gH += 0.0026 * sqrt( max( 0.0, 1.0 - cx * cx / 0.000008 ) ) * step( ln, 0.0 ); gShade *= 1.0 - 0.35 * ( smoothstep( 0.0028, 0.0034, cx ) - smoothstep( 0.0036, 0.0065, cx ) ) * step( ln, 0.0 ); }
+
+					}
+					if ( uBits.z > 0.5 ) { // a print: small on the left, wide across the chest, or across the back; on the thigh for trousers and shorts
+						float fr = vRestN.z; vec2 c0, sz; if ( uLower > 0.5 ) { c0 = vec2( vRest.x * 1.0 - 0.098, hem - 0.045 - 0.0 ); sz = vec2( 0.066, 0.0165 ); } else if ( uBits.z < 1.5 ) { c0 = vec2( vRest.x - 0.072, 0.108 - nkd ); sz = vec2( 0.066, 0.0165 ); } else { c0 = vec2( uBits.z < 2.5 ? vRest.x : - vRest.x, ( uBits.z < 2.5 ? 0.128 : 0.170 ) - nkd ); sz = uBits.z < 2.5 ? vec2( 0.205, 0.0512 ) : vec2( 0.255, 0.064 ); }
+						vec2 pu = c0 / sz + 0.5; float ok = step( 0.0, pu.x ) * step( pu.x, 1.0 ) * step( 0.0, pu.y ) * step( pu.y, 1.0 ) * step( 0.0, uBits.z > 2.5 ? - fr : fr ) * ( part > 0.5 && uLower < 0.5 ? 0.0 : 1.0 ), pr = smoothstep( 0.35, 0.65, texture2D( tMark, pu ).r ) * ok; col = mix( col, cB, pr ); gRough = mix( gRough, 0.45, pr ); knit *= 1.0 - 0.8 * pr;
+					}
 				#else
 					// moulded foam: one colour, darker where it folds away from the light
-					gRough = 0.58; knit = 0.0; col = mix( cA * 0.62, cA, smoothstep( 0.35, 0.95, vAO ) );
+					gRough = 0.58; knit = 0.0; vec3 sc = mix( cSole, cA, smoothstep( 0.0352, 0.0360, vField.y ) ); col = mix( sc * 0.62, sc, smoothstep( 0.35, 0.95, vAO ) );
 					vec4 fo = texture2D( tKnit, ( an.y > 0.6 ? vPanel.xz : an.x > an.z ? vPanel.zy : vPanel.xy ) * 160.0 ); gG = ( fo.rg * 2.0 - 1.0 ) * 0.05;
 				#endif
 				#if KIND != 6
@@ -297,6 +342,9 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 			.replace( '#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;' )
 			.replace( '#include <normal_fragment_maps>', /* glsl */`
 				normal = tiltNormal( normal, - vViewPosition, gUv, gG );
+				#if KIND == 7
+					if ( gH != 0.0 || uStock < 0.5 ) { vec3 dpx = dFdx( - vViewPosition ), dpy = dFdy( - vViewPosition ), r1 = cross( dpy, normal ), r2 = cross( normal, dpx ); float det = dot( dpx, r1 ) * ( gl_FrontFacing ? 1.0 : - 1.0 ); vec3 gr3 = sign( det ) * ( dFdx( gH ) * r1 + dFdy( gH ) * r2 ); normal = normalize( abs( det ) * normal - gr3 ); }
+				#endif
 				#if KIND != 6 && KIND != 4
 					normal = tiltNormal( normal, - vViewPosition, vec2( gRibU, 0.0 ), vec2( - gRib.x * 0.75, 0.0 ) );
 				#endif

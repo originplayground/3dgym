@@ -93,13 +93,16 @@ def outfit(who, P, N, T, W, names, jt, kit='campaign'):
     tee = np.minimum(np.minimum(y - (jt['spine05'][1] + .20), jt['neck01'][1] - .085 - y), np.minimum(sh[0] - .035 - ax, .5 - arm)) if male else np.full(len(P), -.05)
     if male: del pieces['top']; top = tee
     cover = -np.max(np.stack([top, leg, sk]), 0)
-    return pieces, cover, leg
+    return pieces, cover, leg, cover
 
 
 def studio(male, shell, pieces, P, Q, jt, ax, y, x, z, arm, headw, w, ta, aa, al, tl, knee, ankle, hip, sh):
     """Training kit cut close to the body, so every line of the movement can be read and it follows any exercise and any body."""
     o = np.zeros_like(x); ss = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); wl = jt['spine05'][1] + (.030 if male else .048); band = np.where(arm > .3, -.05, wl + (0 if male else .010 * np.cos(np.arctan2(x, z)) * -1) - y)
     nA, nB = jt['neck01'], jt['neck03']; nd = unit(nB - nA + np.array([0, .0, -.004])); neck = np.where(headw > .6, -.05, ((nA + (nB - nA) * (-.10 if male else .10)) - P) @ unit(nd + np.array([0, .0, .30 if male else .22])))
+    # the least any garment of the studio covers (src/humans/tailor.js cuts them): skin below this is never seen, so it is left out of the mesh and blank in the texture
+    if male: na = unit(np.array([.95, -.31, 0.])); plane = (sh - na * .040 - Q) @ na; hole = np.minimum(-smin(-plane, -(sh[1] - .125 - y), .05), (.5 - arm) * .12); scoop = ((nA + (nB - nA) * -.75) - P) @ unit(nd + np.array([0, 0, .45])); least = np.where(arm > .85, -.02, smin(np.where(headw > .6, -.05, scoop), hole, .012)); least = np.minimum(least, np.where(arm > .3, .2, y - (wl - .012))); lower = knee + .255
+    else: lower = knee + .205
     if male:  # fitted crew-neck tee
         hem = np.where(arm > .3, .2, y - (wl - .058)); top = smin(np.minimum(neck, .165 - ta * np.where(arm > .02, 1, 0)), hem, .006); low = ss(jt['spine02'][1], wl, y); ease = .0035 * ss(.02, .15, ta * (arm > .3)) + .0075 * low
         seam = np.where(arm > .1, (ta - .018), 1.) ; shell('crew', top, .0046, 34, o, seam, neck, np.stack([y, np.arctan2(x, z), np.zeros_like(x), o], 1), bulge=ease)
@@ -109,4 +112,4 @@ def studio(male, shell, pieces, P, Q, jt, ax, y, x, z, arm, headw, w, ta, aa, al
         shell('tank', top, .0046, 40, o, ax - .078 - .25 * np.abs(y - (wl + .11)), neck, np.stack([y, np.arctan2(x, z), np.zeros_like(x), o], 1), taut=True)
         legs = np.minimum(band, y - (ankle + .052)); shell('tights', legs, .0027, 44, o, (al - 1.45 + .9 * ss(hip, knee, y)) * .07, band, np.stack([tl, al, np.clip(1 - np.abs(y - knee) / .07, 0, 1), o], 1))
     footw = w('foot', 'toe', 'lowerleg'); sk = np.where(footw > .4, ankle + (.105 if male else .070) - y, -.05); shell('socks', sk, .0019 if male else .0040, 10, o, sk - .03, o + .2, np.stack([y, np.arctan2(*(Q - jt['foot.L'])[:, [0, 2]].T), o, o], 1))
-    return pieces, -np.max(np.stack([top, legs, sk]), 0), legs
+    bare = -np.maximum(least if male else top, np.minimum(band, y - lower)); return pieces, -np.max(np.stack([top, legs, sk]), 0), legs, bare

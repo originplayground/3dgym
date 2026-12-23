@@ -18,7 +18,7 @@ export function points( h, most ) {
 export function skinOf( h, most = 170 ) {
 
 	const g = h.meshes.body.geometry.attributes.position, key = `${ g.version }/${ h.body.height }`; if ( h.skin?.key === key ) return h.skin.by; const src = points( h, most ), by = {}, v = V();
-	for ( const r in src ) by[ r ] = src[ r ].map( ( [ m, i ] ) => { const a = m.geometry.attributes, w = []; v.fromBufferAttribute( a.position, i ); for ( let j = 0; j < 4; j ++ ) { const x = a.skinWeight.getComponent( i, j ); if ( x > 0.004 ) { const n = m.skeleton.bones[ a.skinIndex.getComponent( i, j ) ].name, b = h.pose.ix[ n ] ?? a.skinIndex.getComponent( i, j ), r0 = h.pose.r( h.pose.names[ b ] ); w.push( { b, x, v: V().subVectors( v, r0 ) } ); } } return w; } );
+	for ( const r in src ) by[ r ] = src[ r ].map( ( [ m, i ] ) => { const a = m.geometry.attributes, w = [], U = m.geometry.userData; v.fromBufferAttribute( a.position, i ); /* loose cloth is squashed flat where the body leans on something */ if ( U.off ) { const d = Math.max( 0, U.off[ i ] - 0.005 ); v.x -= a.normal.getX( i ) * d; v.y -= a.normal.getY( i ) * d; v.z -= a.normal.getZ( i ) * d; } for ( let j = 0; j < 4; j ++ ) { const x = a.skinWeight.getComponent( i, j ); if ( x > 0.004 ) { const n = m.skeleton.bones[ a.skinIndex.getComponent( i, j ) ].name, b = h.pose.ix[ n ] ?? a.skinIndex.getComponent( i, j ), r0 = h.pose.r( h.pose.names[ b ] ); w.push( { b, x, v: V().subVectors( v, r0 ) } ); } } return w; } );
 	h.skin = { key, by }; return by;
 
 }

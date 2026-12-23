@@ -7,6 +7,8 @@ import { fetchPack } from './pack.js';
 import { STUDIO } from './files.js';
 import { Pose } from './pose.js';
 import { LOOKS, WORLDS } from './looks.js';
+import { RACKS, SLOT, cutOr } from './tailor.js';
+import { PATTERNS, PRINTS } from './wardrobe.js';
 
 const FILES = { male: new URL( './assets/male.glb', import.meta.url ).href, female: new URL( './assets/female.glb', import.meta.url ).href };
 
@@ -93,13 +95,30 @@ export class Human {
 	}
 
 	/** Colours that are not geometry. */
-	paint( { skin, iris, hair, top, bottom, shoe, socks } ) {
+	paint( look ) {
+
+		const { skin, iris, hair, top, bottom, shoe, socks } = look; this.fabric( look );
 
 		const M = this.meshes, set = ( n, hex, k = 1.35 ) => { const u = M[ n ]?.material.userData.uniforms; if ( ! u || hex === undefined ) return; u.cA.value.set( hex ); u.cC.value.set( hex ).multiplyScalar( k ).addScalar( 0.04 ); M[ n ].material.sheenColor.copy( u.cC.value ); };
 		if ( skin !== undefined ) { const t = skin, c = t < 0 ? [ 1 + 0.60 * t, 1 + 0.68 * t, 1 + 0.74 * t ] : [ 1 + 0.62 * t, 1 + 0.78 * t, 1 + 0.95 * t ]; for ( const n of [ 'head', 'body' ] ) M[ n ].material.color.setRGB( ...c ); }
 		if ( iris !== undefined ) { const u = M.eyes.material.userData.uniforms; u.uIrisIn.value.set( iris ); u.uIrisOut.value.set( iris ).multiplyScalar( 0.4 ); }
 		if ( hair !== undefined ) { const c = new THREE.Color( hair ); for ( const m of this.hair?.mats ?? [] ) { m.userData.uniforms.cRoot.value.copy( c ).multiplyScalar( 0.45 ); m.userData.uniforms.cTip.value.copy( c ); } M.head.material.userData.uniforms.uHair.value.copy( c ).multiplyScalar( 0.4 ); }
 		for ( const n of [ 'crew', 'tank' ] ) set( n, top ); for ( const n of [ 'short', 'tights' ] ) set( n, bottom ); set( 'shoe', shoe, 1.2 ); set( 'socks', socks, 1.1 );
+
+	}
+
+	/** Cloth, pattern, second colour, ribbing, zip and print of what is worn. Untouched keys keep what is there. */
+	fabric( look ) {
+
+		const FAB = { knit: 0, rib: 1, nylon: 2, fleece: 3, slick: 4, mesh: 5, heavy: 6 };
+		for ( const [ slot, pat, alt, n ] of [ [ 'topCut', 'topPat', 'topAlt', SLOT[ this.who ].topCut ], [ 'bottomCut', 'bottomPat', 'bottomAlt', SLOT[ this.who ].bottomCut ] ] ) {
+
+			const u = this.meshes[ n ]?.material.userData.uniforms; if ( ! u?.uFab ) continue; if ( slot in look ) { const k = cutOr( slot, this.who, look[ slot ] ), X = RACKS[ slot ][ k ], own = k === 'own'; u.uStock.value = own ? 1 : 0; u.uFab.value = FAB[ X.fab ] ?? 0; u.uTrim.value.set( X.rib ?? 0, X.neck === 'crew' ? 0.017 : X.neck === 'mock' ? 0.03 : 0 ); u.uZip.value = X.zip ?? 0; u.uBits.value.x = X.pocket ? 1 : 0; u.uBits.value.y = X.neck === 'hood' ? 1 : 0; u.uBits.value.w = X.stripe ? 1 : 0; }
+			if ( pat in look ) u.uPat.value = Math.max( 0, Object.keys( PATTERNS ).indexOf( look[ pat ] ) ); if ( look[ alt ] ) u.cB.value.set( look[ alt ] ); if ( 'print' in look && slot === 'topCut' ) u.uBits.value.z = Math.max( 0, Object.keys( PRINTS ).indexOf( look.print ) );
+
+		}
+		if ( 'bottomPrint' in look ) { const u = this.meshes[ SLOT[ this.who ].bottomCut ]?.material.userData.uniforms; if ( u?.uBits ) u.uBits.value.z = look.bottomPrint ? 1 : 0; }
+		const s = this.meshes.shoe?.material.userData.uniforms; if ( s?.cSole && ( look.sole || look.shoe !== undefined ) ) s.cSole.value.set( look.sole || look.shoe );
 
 	}
 

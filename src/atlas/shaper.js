@@ -15,11 +15,13 @@ export class Shaper {
 	/** The editor knows the undressed surface; it may arrive after the first picture. */
 	edit( ed ) {
 
-		this.ed = ed; for ( const k in this.own ) if ( k !== 'h' ) ed[ k ] = this.own[ k ]; const h = this.h, meshes = {}; for ( const k of Object.keys( ed.map ) ) { const m = h.meshes[ k ]; if ( ! m || ! isPiece( k ) ) continue; const a = m.geometry.attributes, f = ( q ) => [ q.array, q.itemSize, q.normalized ]; meshes[ k ] = { position: a.position.array, index: m.geometry.index.array, skinIndex: f( a.skinIndex ), skinWeight: f( a.skinWeight ) }; }
+		this.ed = ed; for ( const k in this.own ) if ( k !== 'h' ) ed[ k ] = this.own[ k ]; const h = this.h, meshes = {}; for ( const k of Object.keys( ed.map ) ) { const m = h.meshes[ k ]; if ( ! m || ! isPiece( k ) ) continue; const a = m.geometry.attributes, f = ( q ) => [ q.array, q.itemSize, q.normalized ]; meshes[ k ] = { position: a.position.array, index: m.geometry.index.array, skinIndex: f( a.skinIndex ), skinWeight: f( a.skinWeight ), loose: m.geometry.userData.loose, soft: m.geometry.userData.soft }; }
 		this.order = Object.keys( ed.map ).filter( ( k ) => meshes[ k ] && k !== 'head' ); this.set = { who: h.who, names: h.pose.names, map: Object.fromEntries( Object.entries( ed.map ).filter( ( [ k ] ) => meshes[ k ] ) ), meshes, n: ed.n, tri: ed.tri, r0: ed.r0, body: this.body() };
 		try { const w = this.w = new Worker( new URL( './shape.worker.js', import.meta.url ), { type: 'module' } ); w.onmessage = ( { data } ) => this.wait.get( data.id )?.( data ); w.onerror = () => this.alone(); w.postMessage( { id: 0, stand: this.set } ); } catch { this.alone(); }
 
 	}
+	/** The clothes were changed: nothing worked out for the old ones is of use. */
+	refit() { this.wait.clear(); this.w?.terminate(); const s = new Shaper( this.h, this.ed ); s.edit( this.ed ); return s; }
 	/** No worker here (a host may forbid them): carry on without. */
 	alone() { this.w?.terminate(); this.w = null; const late = [ ...this.wait.values() ]; this.wait.clear(); for ( const f of late ) f( { error: 'no worker' } ); }
 	body() { const e = this.ed, h = this.h; this.sig = JSON.stringify( e.values ); return { rest: Float32Array.from( h.pose.rest.flatMap( ( v ) => v.toArray() ) ), height: h.body.height, values: e.values, rows: e.rows.slice(), cloth: Object.fromEntries( this.pieces.filter( ( p ) => p.k !== 'body' ).map( ( p ) => [ p.k, p.g.attributes.position.array.slice() ] ) ) }; }

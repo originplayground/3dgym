@@ -3,6 +3,7 @@
 // delta mush, swell the working muscles, let the clothes slide and buckle over it, and store the difference to plain skinning as morph targets.
 // The arithmetic runs in a worker (shape.worker.js, spoken to by shaper.js) so that the picture never waits for it; here is the arithmetic itself.
 import * as THREE from 'three';
+import { moulded, carrier, BLUR } from '../humans/tailor.js';
 
 const LOOSE = { top: 0.8, base: 0.45, socks: 0.5, crew: 1.35, short: 1.2, tank: 0.55, tights: 0.4 }, KEEP = /^(head|jaw|eye|finger|metacarpal|toe)/, STEPS = 6;
 const nap = () => new Promise( ( r ) => setTimeout( r ) );
@@ -54,25 +55,12 @@ export class Correctives {
 
 		const e = this.e, sig = JSON.stringify( e.values ); if ( this.sig === sig ) return; this.sig = sig; const n = this.n, P = this.P = e.r0.slice(); if ( Object.keys( e.values ).length ) for ( let i = 0; i < P.length; i ++ ) P[ i ] += e.rows[ i ];
 		P.set( this.support( P ) ); const R = smoothen( P, this.g, 26 ); this.D = this.frames( R, normals( R, this.tri ), P, null, new Float32Array( n * 3 ) ); this.N = normals( P, this.tri );
-		for ( const p of this.pieces ) if ( p.cloth ) { const q = p.g.attributes.position.array, m = p.rep.length; p.P = new Float32Array( m * 3 ); p.off = new Float32Array( m ); p.thick = new Float32Array( m ); p.fold = new Float32Array( m ).fill( 1 ); for ( let j = 0; j < m; j ++ ) { const i = p.rep[ j ], r = p.map[ i ] * 3; let h = 0; for ( let c = 0; c < 3; c ++ ) { p.P[ j * 3 + c ] = q[ i * 3 + c ]; h += ( q[ i * 3 + c ] - P[ r + c ] ) * this.N[ r + c ]; } p.off[ j ] = h; p.thick[ j ] = Math.min( h, 0.0022 ); } p.N = normals( p.P, p.tri ); const { a, b } = p.net; p.L = Float32Array.from( a, ( u, i ) => Math.hypot( p.P[ u * 3 ] - p.P[ b[ i ] * 3 ], p.P[ u * 3 + 1 ] - p.P[ b[ i ] * 3 + 1 ], p.P[ u * 3 + 2 ] - p.P[ b[ i ] * 3 + 2 ] ) ); }
+		const soft = this.soft = this.pieces.find( ( p ) => p.g.userData?.soft )?.g.userData.soft, C = soft && carrier( P, this.tri, soft, ( x ) => smoothen( x, this.g, BLUR ), normals );
+		for ( const p of this.pieces ) if ( p.cloth ) { const own = p.g.userData?.soft, B = own ? C.Q : P, F = own ? C.M : this.N, q = p.g.attributes.position.array, m = p.rep.length; p.P = new Float32Array( m * 3 ); p.off = new Float32Array( m ); p.thick = new Float32Array( m ); p.fold = new Float32Array( m ).fill( 1 ); for ( let j = 0; j < m; j ++ ) { const i = p.rep[ j ], r = p.map[ i ] * 3; let h = 0; for ( let c = 0; c < 3; c ++ ) { p.P[ j * 3 + c ] = q[ i * 3 + c ]; h += ( q[ i * 3 + c ] - B[ r + c ] ) * F[ r + c ]; } p.off[ j ] = h; p.thick[ j ] = Math.min( h, 0.0022 ); } p.N = normals( p.P, p.tri ); const { a, b } = p.net; p.L = Float32Array.from( a, ( u, i ) => Math.hypot( p.P[ u * 3 ] - p.P[ b[ i ] * 3 ], p.P[ u * 3 + 1 ] - p.P[ b[ i ] * 3 + 1 ], p.P[ u * 3 + 2 ] - p.P[ b[ i ] * 3 + 2 ] ) ); }
 
 	}
 
-	/** Training tops have a lined, moulded front: a smooth form, as the garment itself was cut (tools/humans/build.py). Blurred by area, not by vertex. */
-	support( P ) {
-
-		const s1 = this.h.pose.r( 'spine01' ), s3 = this.h.pose.r( 'spine03' ), out = P.slice(); if ( this.h.who !== 'female' ) return out;
-		const { tri, n } = this, area = new Float32Array( n ); for ( let i = 0; i < tri.length; i += 3 ) { const a = tri[ i ] * 3, b = tri[ i + 1 ] * 3, c = tri[ i + 2 ] * 3, ux = P[ b ] - P[ a ], uy = P[ b + 1 ] - P[ a + 1 ], uz = P[ b + 2 ] - P[ a + 2 ], vx = P[ c ] - P[ a ], vy = P[ c + 1 ] - P[ a + 1 ], vz = P[ c + 2 ] - P[ a + 2 ], w = Math.hypot( uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx ); area[ tri[ i ] ] += w; area[ tri[ i + 1 ] ] += w; area[ tri[ i + 2 ] ] += w; }
-		for ( const side of [ 1, - 1 ] ) {
-
-			let k = - 1, z = - 9; for ( let i = 0; i < n; i ++ ) { const x = P[ i * 3 ] * side, y = P[ i * 3 + 1 ]; if ( this.done[ i ] && x > 0.03 && x < 0.15 && y > s3.y && y < s1.y + 0.02 && P[ i * 3 + 2 ] > z ) { z = P[ i * 3 + 2 ]; k = i; } } if ( k < 0 ) continue;
-			const far = ( i ) => Math.hypot( P[ i * 3 ] - P[ k * 3 ], P[ i * 3 + 1 ] - P[ k * 3 + 1 ], P[ i * 3 + 2 ] - P[ k * 3 + 2 ] ), near = [], reg = []; for ( let i = 0; i < n; i ++ ) { const d = this.done[ i ] ? far( i ) : 9; if ( d < 0.12 ) near.push( i ); if ( d < 0.0743 ) reg.push( i ); }
-			let q = out.slice(); for ( let it = 0; it < 3; it ++ ) { const r = q.slice(); for ( const i of reg ) { let sx = 0, sy = 0, sz = 0, sw = 0; for ( const m of near ) { const d = ( q[ m * 3 ] - q[ i * 3 ] ) ** 2 + ( q[ m * 3 + 1 ] - q[ i * 3 + 1 ] ) ** 2 + ( q[ m * 3 + 2 ] - q[ i * 3 + 2 ] ) ** 2; if ( d > 0.001156 ) continue; const w = area[ m ] * Math.exp( - d / 0.00045 ); sx += q[ m * 3 ] * w; sy += q[ m * 3 + 1 ] * w; sz += q[ m * 3 + 2 ] * w; sw += w; } if ( sw ) { r[ i * 3 ] = sx / sw; r[ i * 3 + 1 ] = sy / sw; r[ i * 3 + 2 ] = sz / sw; } } q = r; }
-			for ( const i of reg ) { const w = Math.min( 1, Math.max( 0, 1.35 - far( i ) / 0.055 ) ); for ( let c = 0; c < 3; c ++ ) out[ i * 3 + c ] = P[ i * 3 + c ] + ( q[ i * 3 + c ] - P[ i * 3 + c ] ) * w; }
-
-		} return out;
-
-	}
+	support( P ) { return moulded( { who: this.h.who, P, tri: this.tri, n: this.n, on: this.done, s1: this.h.pose.r( 'spine01' ), s3: this.h.pose.r( 'spine03' ) } ); }
 
 	/** Which muscle bellies rise. use: the exercise's muscle list. */
 	belly( use = {} ) {
@@ -99,8 +87,8 @@ export class Correctives {
 			await nap(); if ( stop() ) return null; const u = cyc ? s / STEPS : s / ( STEPS - 1 ), M = frames[ s ];
 			const B = new Float32Array( n * 12 ), X = new Float32Array( n * 3 ); for ( let i = 0; i < n; i ++ ) { const o = i * 12; for ( let c = 0; c < 4; c ++ ) { const w = sw[ i * 4 + c ]; if ( ! w ) continue; const m = si[ i * 4 + c ] * 12; for ( let k = 0; k < 12; k ++ ) B[ o + k ] += M[ m + k ] * w; } const a = i * 3, x = P[ a ], y = P[ a + 1 ], z = P[ a + 2 ]; for ( let r = 0; r < 3; r ++ ) X[ a + r ] = B[ o + r * 4 ] * x + B[ o + r * 4 + 1 ] * y + B[ o + r * 4 + 2 ] * z + B[ o + r * 4 + 3 ]; }
 			const S = smoothen( X, g, 26 ), Y = this.frames( S, normals( S, tri ), null, D, new Float32Array( n * 3 ) ); for ( let i = 0; i < n; i ++ ) for ( let c = 0; c < 3; c ++ ) Y[ i * 3 + c ] = X[ i * 3 + c ] + ( Y[ i * 3 + c ] - X[ i * 3 + c ] ) * keep[ i ];
-			let Z = normals( Y, tri ); const load = 0.0045 * ( cyc ? 0.7 : 0.4 + 0.6 * ( startsTop ? 1 - u : u ) ); for ( let i = 0; i < n; i ++ ) if ( f[ i ] ) for ( let c = 0; c < 3; c ++ ) Y[ i * 3 + c ] += Z[ i * 3 + c ] * f[ i ] * load; Z = normals( Y, tri );
-			this.pieces.forEach( ( p, k ) => out[ k ].push( p.cloth ? this.cloth( p, B, Y, Z ) : this.skin( p, B, Y, Z ) ) );
+			let Z = normals( Y, tri ); const load = 0.0045 * ( cyc ? 0.7 : 0.4 + 0.6 * ( startsTop ? 1 - u : u ) ); for ( let i = 0; i < n; i ++ ) if ( f[ i ] ) for ( let c = 0; c < 3; c ++ ) Y[ i * 3 + c ] += Z[ i * 3 + c ] * f[ i ] * load; Z = normals( Y, tri ); const C = this.soft && carrier( Y, tri, this.soft, ( x ) => smoothen( x, g, BLUR ), normals );
+			this.pieces.forEach( ( p, k ) => out[ k ].push( p.cloth ? p.g.userData?.soft ? this.cloth( p, B, C.Q, C.M ) : this.cloth( p, B, Y, Z ) : this.skin( p, B, Y, Z ) ) );
 
 		}
 		return out;
@@ -120,7 +108,7 @@ export class Correctives {
 
 	cloth( p, B, Y, Z ) {
 
-		const loose = LOOSE[ p.k ], m = p.rep.length, y = new Float32Array( m * 3 ), u = new Float32Array( m * 3 ), { a, b, off } = p.net; let x = new Float32Array( m * 3 );
+		const loose = p.g.userData?.loose ?? LOOSE[ p.k ], m = p.rep.length, y = new Float32Array( m * 3 ), u = new Float32Array( m * 3 ), { a, b, off } = p.net; let x = new Float32Array( m * 3 );
 		for ( let j = 0; j < m; j ++ ) { const r = p.map[ p.rep[ j ] ] * 3, h = p.off[ j ] + Math.abs( p.seed[ j ] ) * 0.001 * loose; for ( let c = 0; c < 3; c ++ ) { y[ j * 3 + c ] = Y[ r + c ]; u[ j * 3 + c ] = Z[ r + c ]; x[ j * 3 + c ] = Y[ r + c ] + Z[ r + c ] * h; } }
 		const q = new Float32Array( m * 3 ); for ( let it = 0; it < 46; it ++ ) {
 

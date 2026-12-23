@@ -40,6 +40,12 @@ for who in WHO:
     for k, label, spec, amp in SL:
         if spec.startswith('macro:'):
             key = spec[6:]; v = c['macro'][key]; pair = [mesh(dict(c, macro=dict(c['macro'], **{key: float(np.clip(v + s * amp, .02, 1.))}))) - base for s in (-1, 1)]
+        elif spec.startswith('race:'):  # -1: none of these features in the blend; +1: all of them
+            key = spec[5:]; r = c['macro']['race']; rest = {q: v for q, v in r.items() if q != key}; t = sum(rest.values()) or 1; mix = lambda w: {key: w, **{q: v / t * (1 - w) for q, v in rest.items()}}
+            pair = [mesh(dict(c, macro=dict(c['macro'], race=mix(w)))) - base for w in (0., 1.)]
+            # the face only: height and proportions have sliders of their own, so the change is taken relative to the base of the neck and fades out there
+            up = lambda n: P[:, 1][cube[rig[n]['head']['cube_name']]].mean() if rig[n]['head']['strategy'] == 'CUBE' else P[rig[n]['head'].get('vertex_index', rig[n]['head'].get('vertex_indices')), 1].mean(); lo, hi = up('neck01'), up('neck03'); ring = np.where((np.abs(P[:13380, 1] - lo) < .02) & (np.abs(P[:13380, 0]) < .08))[0]
+            t = np.clip((P[:, 1] - lo) / (hi - lo), 0, 1); t = (t * t * (3 - 2 * t))[:, None]; pair = [(d - d[ring].mean(0)) * t for d in pair]
         else:
             lo, hi = spec.split('|') if '|' in spec else ('+'.join(q + '-decr' for q in spec.split('+')), '+'.join(q + '-incr' for q in spec.split('+')))
             pair = [amp * sum(one(q) for q in s.split('+')) for s in (lo, hi)]

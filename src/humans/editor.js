@@ -2,6 +2,7 @@
 // of base vertices, so it all follows, and the lift is solved again on the machine for the new proportions.
 import { fetchPack } from './pack.js';
 import * as THREE from 'three';
+import { Tailor, RACKS, SLOT, cutOr } from './tailor.js';
 
 const T = { uint8: Uint8Array, int8: Int8Array, uint16: Uint16Array, int16: Int16Array, uint32: Uint32Array, float32: Float32Array };
 const FILES = import.meta.glob( [ './assets/*.pk', '!./assets/*-studio.pk' ], { query: '?url', import: 'default', eager: true } );
@@ -47,11 +48,30 @@ export class Editor {
 
 	}
 
+	/** Put on garments: { topCut, bottomCut, sockCut, topFit, bottomFit }. Returns true when the clothes are other ones, so that whoever holds their geometry looks again. */
+	dress( look = {} ) {
+
+		const H = this.h, slots = SLOT[ H.who ], want = Object.fromEntries( Object.keys( slots ).map( ( s ) => { const k = cutOr( s, H.who, look[ s ] ), f = RACKS[ s ][ k ].ease && s !== 'sockCut' ? Math.round( ( look[ s === 'topCut' ? 'topFit' : 'bottomFit' ] ?? 1 ) * 20 ) / 20 : 1; return [ s, `${ k }/${ f }` ]; } ) ), sig = JSON.stringify( want ); if ( sig === ( this.worn ?? JSON.stringify( Object.fromEntries( Object.keys( slots ).map( ( s ) => [ s, 'own/1' ] ) ) ) ) ) return false;
+		const T = this.tailor ??= new Tailor( this ), was = this.wornBy ?? {}, fields = this.fields ??= {}; this.stock ??= Object.fromEntries( Object.values( slots ).map( ( k ) => { const e = this.meshes.find( ( m ) => m.k === k ), F = new Float32Array( this.n ).fill( - 0.05 ), f = e.g.attributes._field, map = this.map[ k ], all = new Float32Array( this.n ), { Q: r0, M: nr0 } = T; for ( let i = 0; i < map.length; i ++ ) { const r = map[ i ], o = r * 3; F[ r ] = Math.max( F[ r ], f.getX( i ) ); all[ r ] = Math.max( 0, ( e.p0[ i * 3 ] - r0[ o ] ) * nr0[ o ] + ( e.p0[ i * 3 + 1 ] - r0[ o + 1 ] ) * nr0[ o + 1 ] + ( e.p0[ i * 3 + 2 ] - r0[ o + 2 ] ) * nr0[ o + 2 ] ); } return [ k, { ...e, F, all } ]; } ) );
+		const layer = ( s ) => fields[ slots[ s ] ] ?? this.stock[ slots[ s ] ], own = ( s ) => want[ s ].startsWith( 'own/' ); // tops hang over what is round the hips
+		for ( const [ s, k ] of Object.entries( slots ) ) {
+
+			const turn = s === 'topCut' ? 'bottomCut' : s === 'bottomCut' ? 'topCut' : 'bottomCut'; if ( was[ s ] === want[ s ] && ( own( s ) || was[ turn ] === want[ turn ] ) || ! was[ s ] && own( s ) ) continue; const m = H.meshes[ k ], [ key, fit ] = want[ s ].split( '/' ), i = this.meshes.findIndex( ( q ) => q.k === k ), old = m.geometry; let e = this.stock[ k ], F = e.F;
+			if ( key !== 'own' ) { T.under = s === 'topCut' && own( 'bottomCut' ) ? this.stock[ slots.bottomCut ].all : null; T.over = s === 'sockCut' ? layer( 'bottomCut' ).F : s === 'bottomCut' && ( ! own( 'topCut' ) || H.who === 'male' ) ? layer( 'topCut' ).all : null; T.overF = s === 'bottomCut' && T.over && layer( 'topCut' ).F; T.tuck = ! own( 'topCut' ) && ! RACKS.topCut[ want.topCut.split( '/' )[ 0 ] ].ease && RACKS[ s ][ key ].ease; const c = T.cut( s, key, + fit ), g = new THREE.BufferGeometry(), a = ( n, v, size ) => g.setAttribute( n, new THREE.BufferAttribute( v, size ) ); g.setIndex( c.index ); a( 'position', c.position, 3 ); a( 'normal', c.normal, 3 ); a( 'uv', new Float32Array( c.map.length * 2 ), 2 ); a( '_field', c.field, 4 ); a( '_panel', c.panel, 4 ); a( '_ao', c.ao, 1 ); a( 'skinIndex', c.skinIndex, 4 ); a( 'skinWeight', c.skinWeight, 4 ); e = { k, map: c.map, g, p0: c.position.slice(), n0: c.normal.slice(), skin: true }; F = c.F; e.all = c.all; g.userData = { off: c.off, thick: c.thick, loose: c.loose, soft: c.soft, cut: key }; }
+			this.meshes[ i ] = e; this.map[ k ] = e.map; m.geometry = e.g; m.morphTargetDictionary = {}; m.morphTargetInfluences = []; delete this[ `own-${ k }` ]; for ( const c in H.morphs ) H.morphs[ c ] = H.morphs[ c ].filter( ( [ q ] ) => q !== m ); if ( key === 'own' ) { e.g.morphAttributes = {}; } if ( old !== this.stock[ k ].g && old !== e.g ) old.dispose(); fields[ k ] = { F, all: e.all, roomy: key !== 'own' && RACKS[ s ][ key ].ease ? 0.045 : 0 };
+
+		}
+		for ( const k of Object.values( slots ) ) fields[ k ] ??= { F: this.stock[ k ].F, all: this.stock[ k ].all, roomy: 0 }; const bare = Object.values( slots ).every( ( k ) => this.map[ k ] === this.stock[ k ].map );
+		for ( const k of [ 'body', 'head' ] ) { const f = H.meshes[ k ].geometry.attributes._field, own = T.skinField[ k ], map = this.map[ k ]; for ( let i = 0; i < map.length; i ++ ) { let c = - 0.05; for ( const q in fields ) c = Math.max( c, fields[ q ].F[ map[ i ] ] - fields[ q ].roomy ); f.setX( i, bare ? own[ i * 4 ] : Math.min( 0.05, - c ) ); } f.needsUpdate = true; } // skin well inside a garment is not drawn
+		this.worn = sig; this.wornBy = want; this.tailored = ! bare; this.ex = null; const v = this.values; this.values = {}; this.again = true; this.set( v ); this.again = false; return true;
+
+	}
+
 	/** Set the whole body from { key: -1..1 }. Returns true when anything moved. */
 	set( values ) {
 
 		const v = {}; for ( const s of this.sliders ) { const x = THREE.MathUtils.clamp( Number( values[ s.key ] ) || 0, - 1, 1 ); if ( Math.abs( x ) > 1e-3 ) v[ s.key ] = x; }
-		if ( JSON.stringify( v ) === JSON.stringify( this.values ) ) return false; this.values = v;
+		if ( ! this.again && JSON.stringify( v ) === JSON.stringify( this.values ) ) return false; this.values = v;
 		const { d, jd, rows, h } = this; d.fill( 0 ); jd.fill( 0 );
 		for ( const [ k, x ] of Object.entries( v ) ) { const e = this.by[ k ].ends[ x < 0 ? 0 : 1 ], a = Math.abs( x ), s = e.scale * a; for ( let i = 0; i < e.index.length; i ++ ) { const j = e.index[ i ] * 3; d[ j ] += e.delta[ i * 3 ] * s; d[ j + 1 ] += e.delta[ i * 3 + 1 ] * s; d[ j + 2 ] += e.delta[ i * 3 + 2 ] * s; } for ( let i = 0; i < jd.length; i ++ ) jd[ i ] += e.joints[ i ] * a; }
 		this.mix( d, rows ); const p = this.r0.slice(); for ( let i = 0; i < p.length; i ++ ) p[ i ] += rows[ i ]; const nr = this.normals( p ), n0 = this.nr0;
@@ -102,7 +122,7 @@ export class Editor {
 		for ( const k of Object.keys( H.morphs ) ) if ( /^c\d$/.test( k ) ) delete H.morphs[ k ];
 		for ( const [ n, m ] of Object.entries( H.meshes ) ) {
 
-			const g = m.geometry, own = this[ `own-${ n }` ] ??= { p: g.morphAttributes.position ?? [], n: g.morphAttributes.normal ?? [], d: { ...m.morphTargetDictionary }, i: m.morphTargetInfluences?.length ?? 0 }; if ( ! h[ n ] ) continue;
+			const g = m.geometry, own = this[ `own-${ n }` ] ??= { p: g.morphAttributes.position ?? [], n: g.morphAttributes.normal ?? [], d: { ...m.morphTargetDictionary }, i: m.morphTargetInfluences?.length ?? 0 }; if ( ! h[ n ] || g.userData.cut ) continue;
 			const count = g.attributes.position.count, p = own.p.slice(), q = own.n.slice(), dict = { ...own.d };
 			for ( const [ k, [ ix, dp, dn ] ] of Object.entries( h[ n ] ) ) { const I = get( ix ), A = get( dp ), B = get( dn ), a = new Int16Array( count * 3 ), b = new Int8Array( count * 3 ); for ( let i = 0; i < I.length; i ++ ) for ( let c = 0; c < 3; c ++ ) { a[ I[ i ] * 3 + c ] = A[ i * 3 + c ]; b[ I[ i ] * 3 + c ] = B[ i * 3 + c ]; } dict[ k ] = p.length; p.push( new THREE.BufferAttribute( a, 3, true ) ); q.push( new THREE.BufferAttribute( b, 3, true ) ); ( H.morphs[ k ] ??= [] ).push( [ m, dict[ k ] ] ); }
 			const old = m.morphTargetInfluences ?? []; g.dispose(); g.morphAttributes.position = p; g.morphAttributes.normal = q; g.morphTargetsRelative = true; m.morphTargetDictionary = dict; m.morphTargetInfluences = p.map( ( _, i ) => i < own.i ? old[ i ] ?? 0 : 0 );

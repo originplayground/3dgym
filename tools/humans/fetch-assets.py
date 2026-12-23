@@ -8,7 +8,7 @@ from remotezip import RemoteZip
 
 OUT = os.path.join(sys.argv[1], 'raw'); BASE = 'https://files2.makehumancommunity.org/asset_packs/'
 cfg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'people.json')))
-skins = {os.path.dirname(p[k]) for p in cfg.values() for k in ('skin', 'normal', 'bodySkin', 'hairline') if k in p}
+skins = {os.path.dirname(p[k]) for p in cfg.values() for k in ('skin', 'normal', 'bodySkin', 'hairline') if k in p} | {os.path.dirname(f) for p in cfg.values() for f in p.get('skins', {}).values()}
 want = '|'.join([re.escape(s) + '/' for s in sorted(skins)] + ['eyes/high-poly/', 'teeth/teeth_base/', 'tongue/tongue01/']
                 + [f'eyes/materials/{p["eyes"]}[._]' for p in cfg.values()] + [f'eyelashes/{p["lashes"]}/' for p in cfg.values()] + [f'eyebrows/{p["brows"]}/' for p in cfg.values()])
 

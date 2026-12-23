@@ -35,7 +35,15 @@
   "hairLevels": [
    0.17,
    0.06
-  ]
+  ],
+  "skins": {
+   "deep": "skins/young_african_male/young_darkskinned_male_diffuse.png",
+   "fair": "skins/young_caucasian_male/young_lightskinned_male_diffuse.png",
+   "olive": "skins/young_caucasian_male2/young_lightskinned_male_diffuse2.png",
+   "bronze": "skins/toigo_light_skin_male_bronze/young_lightskinned_male_diffuse_Bronze.png",
+   "brown": "skins/cutoff3d_indian_female_skin/indian_skin2e.png",
+   "light": "skins/young_asian_female/young_lightskinned_female_diffuse3.png"
+  }
  },
  "female": {
   "macro": {
@@ -72,6 +80,14 @@
   "hairLevels": [
    0.24,
    0.12
-  ]
+  ],
+  "skins": {
+   "deep": "skins/young_african_female/young_darkskinned_female_diffuse.png",
+   "brown": "skins/cutoff3d_indian_female_skin/indian_skin2e.png",
+   "light": "skins/young_asian_female/young_lightskinned_female_diffuse3.png",
+   "fair": "skins/young_caucasian_female/young_lightskinned_female_diffuse.png",
+   "rose": "skins/young_caucasian_female2/young_lightskinned_female_diffuse2.png",
+   "freckled": "skins/nyloseth_zoeyskin/zoeyskin.png"
+  }
  }
 }

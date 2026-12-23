@@ -155,7 +155,7 @@ def build(who):
     ishead = np.array([np.mean(hw[isl == i]) for i in range(isl.max() + 1)])[isl] > .3
     fhead = ishead[src]
     # ---- sportswear
-    pieces, cover, pants = outfit(who, P, N, T, W, KEEP, jt, KIT)
+    pieces, cover, pants, bare = outfit(who, P, N, T, W, KEEP, jt, KIT)
     rays = int(os.environ.get('RAYS', 40)); cache = f'{WORK}/{who}.ao{rays}.npz'; key = float(np.abs(P).sum())
     if os.path.exists(cache) and np.load(cache)['key'] == key: ao, thick = [np.load(cache)[k] for k in ('ao', 'th')]
     else: ao, thick = bake_ao(P, N, T, rays); np.savez(cache, ao=ao, th=thick, key=key)
@@ -178,22 +178,24 @@ def build(who):
     X0, Y0, X1, Y1 = c.get('headCrop', [.632, .165, 1.0, .875])
     def crop(i): w, h = i.size; return i.crop((int(X0 * w), int(Y0 * h), int(X1 * w), int(Y1 * h)))
     # one tone from face to body: match the body sheet to the head sheet around the neck, then blank whatever clothing hides
-    hidden = cover < -.014
-    bim = np.asarray(Image.open(f'{RAW}/{c.get("bodySkin", c["skin"])}').convert('RGB')).astype(float) / 255
+    hidden = bare < -.014
     neck = np.abs(P[Fs].mean(1)[:, 1] - jt['neck02'][1]) < .03
     def mean_at(a, q):
         u = uvc[q].mean(1); h, w = a.shape[:2]
         return np.median(a[np.clip(((1 - u[:, 1]) * h).astype(int), 0, h - 1), np.clip((u[:, 0] * w).astype(int), 0, w - 1)] ** 2.2, 0)
     chest = (P[Fs].mean(1)[:, 1] > jt['spine01'][1]) & ~fhead & (cover[Fs].max(1) > 0)
-    gain = mean_at(np.asarray(im).astype(float) / 255, neck & fhead) / mean_at(bim, chest)
-    bim = np.clip((bim ** 2.2) * gain, 0, 1) ** (1 / 2.2)
     from PIL import ImageDraw
     seen = Image.new('L', (2048, 2048)); dr = ImageDraw.Draw(seen)
     for t in uvc[~fhead & ~hidden[Fs].all(1)]: dr.polygon([(a * 2048, (1 - b) * 2048) for a, b in t], fill=255)
-    seen = np.asarray(seen.filter(ImageFilter.MaxFilter(17)).resize((bim.shape[1], bim.shape[0]))) > 0
-    bim[~seen] = np.median(bim[seen], 0); bim = Image.fromarray((bim * 255).astype('u1'))
-    print(who, 'body tone gain', np.round(gain, 2))
-    hd = crop(im); hd = hd.resize((1536, 2944), Image.LANCZOS).filter(ImageFilter.UnsharpMask(3, 60, 2))
+    seen = seen.filter(ImageFilter.MaxFilter(17))
+    def sheets(im, path):
+        """Head sheet and body sheet of one skin."""
+        bim = np.asarray(Image.open(f'{RAW}/{path}').convert('RGB')).astype(float) / 255; gain = mean_at(np.asarray(im).astype(float) / 255, neck & fhead) / mean_at(bim, chest); bim = np.clip((bim ** 2.2) * gain, 0, 1) ** (1 / 2.2)
+        k = np.asarray(seen.resize((bim.shape[1], bim.shape[0]))) > 0; bim[~k] = np.median(bim[k], 0); print(who, path.split('/')[1], 'body tone gain', np.round(gain, 2))
+        return crop(im).resize((1536, 2944), Image.LANCZOS).filter(ImageFilter.UnsharpMask(3, 60, 2)), Image.fromarray((bim * 255).astype('u1'))
+    hd, bim = sheets(im, c.get('bodySkin', c['skin']))
+    for k, f in (c.get('skins', {}) if KIT == 'studio' else {}).items():  # other complexions to choose from, fetched when chosen
+        a, b = sheets(Image.open(f'{RAW}/{f}').convert('RGB'), f); a.resize((1152, 2208), Image.LANCZOS).save(f'{OUT}/{who}-skin-{k}-head.webp', quality=82, method=6); b.resize((1536, 1536), Image.LANCZOS).save(f'{OUT}/{who}-skin-{k}-body.webp', quality=80, method=6)
     nr = height_normal(bim, 5.)
     nh = crop(Image.open(f'{RAW}/{c["normal"]}').convert('RGB')).resize((1024, 1964), Image.LANCZOS) if c.get('normal') else height_normal(crop(im).resize((1024, 1964), Image.LANCZOS), 5.)
     tex = dict(headColor=g.image(*jpg(hd, 86)), bodyColor=g.image(*jpg(bim, 86)), headNormal=g.image(*jpg(nh, 88)), bodyNormal=g.image(*jpg(nr.resize((1024, 1024), Image.LANCZOS), 84)))

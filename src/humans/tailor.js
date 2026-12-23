@@ -120,7 +120,7 @@ export class Tailor {
 		const h = Math.max( wl - 0.058 - ( X.long ?? 0 ) + ( X.rib ? 0.004 : 0 ), this.j( 'upperleg01.L' )[ 1 ] - 0.030 ), na = X.cut === 'tank' ? [ 0.95, - 0.31 ] : [ 0.985, - 0.17 ], nl = Math.hypot( ...na ), out = X.cut === 'tank' ? 0.036 : 0.004, pit = sh[ 1 ] - ( X.cut === 'tank' ? 0.120 : 0.092 ), cuff = ( X.sleeve ?? 0 ) * A.len;
 		for ( let r = 0; r < n; r ++ ) {
 
-			const x = Math.abs( P[ r * 3 ] ), y = P[ r * 3 + 1 ], z = P[ r * 3 + 2 ], a = arm[ r ], c = collar[ r ] = head[ r ] > 0.6 ? - 0.05 : ( ( at[ 0 ] - P[ r * 3 ] ) * e[ 0 ] + ( at[ 1 ] - y ) * e[ 1 ] + ( at[ 2 ] - z ) * e[ 2 ] ) / m + ( X.neck === 'scoop' ? 1.1 * Math.max( 0, x - 0.042 ) : 0 ); let f = c;
+			const x = Math.abs( P[ r * 3 ] ), y = P[ r * 3 + 1 ], z = P[ r * 3 + 2 ], a = arm[ r ], c = collar[ r ] = head[ r ] > 0.6 ? - 0.05 : ( ( at[ 0 ] - P[ r * 3 ] ) * e[ 0 ] + ( at[ 1 ] - y ) * e[ 1 ] + ( at[ 2 ] - z ) * e[ 2 ] ) / m + ( X.neck === 'scoop' ? 0.5 * ( x - 0.050 + Math.hypot( x - 0.050, 0.030 ) ) : 0 ); let f = c;
 			if ( X.cut ) { const plane = ( ( sh[ 0 ] - na[ 0 ] / nl * out - x ) * na[ 0 ] + ( sh[ 1 ] - na[ 1 ] / nl * out - y ) * na[ 1 ] ) / nl, hole = Math.min( - smin( - plane, - ( pit - y ), 0.05 ), ( 0.5 - this.armS[ r ] ) * 0.12 ); f = a > 0.85 ? - 0.02 : smin( f, hole, 0.012 ); } else f = Math.min( f, a > 0.02 ? cuff - A.t[ r ] : 1 );
 			F[ r ] = smin( f, a > 0.3 ? 0.2 : y - h, 0.006 );
 

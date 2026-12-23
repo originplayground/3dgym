@@ -37,7 +37,7 @@ export class Athlete {
 		if ( late() ) return this.recipe; // a newer edit overtook this one
 		const dressed = this.editor.dress( r.look ), live = X.move || this.editor.tailored; if ( dressed ) { this.stop?.(); this.shaper?.w?.terminate(); this.shaper = null; this.sig = null; }
 		if ( ! live ) { await this.editor.exercise( r.exercise ); H.ease = 1; this.stop?.(); if ( late() ) return this.recipe; }
-		const moved = this.editor.set( r.shape ), sig = JSON.stringify( [ key, r.form ] ); H.hair?.wear( r.look.style, r.look.length ); H.hair?.shave( r.look, JSON.stringify( this.editor.values ) ); H.paint( { ...r.look } );
+		const moved = this.editor.set( r.shape ), sig = JSON.stringify( [ key, r.form ] ); H.adorn( r.look, JSON.stringify( this.editor.values ) );
 		if ( moved || sig !== this.sig ) {
 
 			if ( H.hair ) H.hair.backZ = undefined; let lift; if ( X.move ) { lift = await X.on( H, rig, r.form, r.load ); Object.assign( lift, { startsTop: lift.startsTop ?? X.startsTop, stick: lift.stick ?? X.stick, period: lift.period ?? X.period } ); } else lift = X.on( H, rig, r.form );

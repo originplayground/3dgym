@@ -6,6 +6,8 @@ import { createHair } from './hair.js';
 import { fetchPack } from './pack.js';
 import { STUDIO, skinSheet } from './files.js';
 import { faceMask } from './face.js';
+import { Gear, styleUnder } from './gear.js';
+import { STYLES } from './hairstyles.js';
 import { Pose } from './pose.js';
 import { LOOKS, WORLDS } from './looks.js';
 import { RACKS, SLOT, cutOr } from './tailor.js';
@@ -108,6 +110,9 @@ export class Human {
 		for ( const n of [ 'crew', 'tank' ] ) set( n, top ); for ( const n of [ 'short', 'tights' ] ) set( n, bottom ); set( 'shoe', shoe, 1.2 ); set( 'socks', socks, 1.1 );
 
 	}
+
+	/** Everything of a complete look that is not cut from cloth: hair, beard, accessories, colours. sig: the body's sliders, as text. */
+	adorn( look, sig = '' ) { const hats = this.gear ??= new Gear( this ); this.hair?.wear( styleUnder( look, STYLES[ this.who ][ look.style ] ), look.length ); this.hair?.shave( look, sig ); this.paint( look ); hats.wear( look, sig ); }
 
 	/** Skin sheets, pigment, make-up, brows, stubble. Untouched keys keep what is there. */
 	complexion( look ) {

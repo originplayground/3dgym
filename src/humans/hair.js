@@ -29,7 +29,7 @@ function strip( k, count ) {
 function hairMaterial( look, tail, uniforms ) {
 
 	const m = new THREE.MeshPhysicalMaterial( { color: 0xffffff, roughness: 0.5, metalness: 0, side: THREE.DoubleSide } );
-	const u = m.userData.uniforms = { cRoot: { value: new THREE.Color( look.root ) }, cTip: { value: new THREE.Color( look.tip ) }, uSpec: { value: look.spec }, uLoose: { value: 0 }, uHang: { value: new THREE.Vector3() }, uPx: { value: 0.001 }, uWidth: { value: look.width ?? 0.00016 }, cEnd: { value: new THREE.Color( 0xb98a5e ) }, uEnd: { value: new THREE.Vector2( 0, 0 ) }, ...uniforms };
+	const u = m.userData.uniforms = { cRoot: { value: new THREE.Color( look.root ) }, cTip: { value: new THREE.Color( look.tip ) }, uSpec: { value: look.spec }, uLoose: { value: 0 }, uHang: { value: new THREE.Vector3() }, uPx: { value: 0.001 }, uWidth: { value: look.width ?? 0.00016 }, cEnd: { value: new THREE.Color( 0xb98a5e ) }, uEnd: { value: new THREE.Vector2( 0, 0 ) }, uHat: { value: new THREE.Vector4() }, uHatC: { value: new THREE.Vector4() }, uHatE: { value: new THREE.Vector4( 1, 1, 1, 0 ) }, ...uniforms };
 	m.customProgramCacheKey = () => `hair-${ tail }`;
 	m.onBeforeCompile = ( s ) => {
 
@@ -38,6 +38,10 @@ function hairMaterial( look, tail, uniforms ) {
 			.replace( '#include <common>', /* glsl */`#include <common>
 				uniform highp usampler2D tStrand; uniform vec3 uMin, uMax; uniform float uPx, uWidth, uK, uCols, uLoose; uniform vec3 uHang;
 				varying vec3 vT, vOut; varying vec3 vInfo;
+				#ifndef TAIL
+					uniform vec4 uHat, uHatC, uHatE; // plane; middle of the skull and what is worn (1 hat, 2 band); half axes and half width of the band
+					void press( inout vec3 p ) { if ( uHatC.w < 0.5 ) return; float d = dot( uHat.xyz, p ) - uHat.w, k = uHatC.w < 1.5 ? smoothstep( -0.050, -0.002, d ) : 1.0 - smoothstep( uHatE.w, uHatE.w + 0.030, abs( d ) ); if ( uHatC.w < 1.5 && d > 0.004 ) { p = uHatC.xyz; return; } vec3 q = p - uHatC.xyz; p = uHatC.xyz + q * mix( 1.0, min( 1.0, 1.0 / length( q / uHatE.xyz ) ), k ); }
+				#endif
 				#ifdef TAIL
 					uniform vec3 uNode[ ${ NODES } ]; uniform vec3 uSide[ ${ NODES } ]; uniform float uLen, uMode;
 					void tailPoint( float s, vec4 d, out vec3 p, out vec3 o ) {
@@ -68,6 +72,7 @@ function hairMaterial( look, tail, uniforms ) {
 					vec4 sp = strandAt( k ); P = mix( uMin, uMax, sp.xyz ); seed = sp.w;
 					Pa = mix( uMin, uMax, strandAt( max( k - 1.0, 0.0 ) ).xyz ); Pb = mix( uMin, uMax, strandAt( min( k + 1.0, uK - 1.0 ) ).xyz );
 					float sw = along * along * uLoose; P += uHang * sw; Pa += uHang * pow( max( along - 1.0 / ( uK - 1.0 ), 0.0 ), 2.0 ) * uLoose; Pb += uHang * pow( min( along + 1.0 / ( uK - 1.0 ), 1.0 ), 2.0 ) * uLoose; // loose ends hang towards the floor, whichever way the head is turned
+					press( P ); press( Pa ); press( Pb );
 					O = normalize( P - vec3( 0.0, 0.055, 0.0 ) ); float depth = 1.0;
 				#endif
 				vec3 tang = normalize( Pb - Pa + 1e-7 );
@@ -177,6 +182,9 @@ class Hair {
 		this.reshape( null, null, null, length );
 
 	}
+
+	/** Hair under something worn on the head, or null. */
+	press( o ) { for ( const m of this.mats ) if ( ! m.userData.beard ) { const u = m.userData.uniforms; u.uHatC.value.w = 0; if ( o ) { u.uHat.value.set( o.n.x, o.n.y, o.n.z, o.w ); u.uHatC.value.set( o.c.x, o.c.y, o.c.z, o.mode ); u.uHatE.value.set( o.e.x, o.e.y, o.e.z, o.half ); } } }
 
 	/** A beard in the same strands as the hair, rooted in the face as it is now. sig: anything that means the face has moved. */
 	shave( { beard = 'none', beardLength = 1 }, sig = '' ) {

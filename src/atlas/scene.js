@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadHuman } from '../humans/human.js';
 import { Editor } from '../humans/editor.js';
 import { Performance } from '../humans/performance.js';
-import { LOOK } from '../humans/athlete.js';
+import { LOOK, lookOf } from '../humans/wardrobe.js';
 import { tempoOf } from '../humans/library.js';
 import { createStage } from '../humans/stage.js';
 import { Picture } from '../humans/picture.js';
@@ -52,7 +52,7 @@ export class Scene {
 	async use( { who, key, form, load, thumb, body }, progress ) {
 
 		const n = ++ this.turn, stale = () => this.turn !== n, P = await this.person( who, progress ); if ( stale() ) return null; const rigId = `${ key }-${ load }-${ who }`, same = this.rigId === rigId, fresh = this.key !== key || this.P !== P;
-		const sig = JSON.stringify( body ?? 0 ), dressed = P.sig !== sig; if ( dressed ) { await P.edited; if ( stale() ) return null; P.sig = sig; if ( P.ed.dress( body?.look ) ) { P.shape = P.shape.refit(); P.glow.refit(); P.built = false; } P.ed.set( body?.shape ?? {} ); P.h.paint( { ...LOOK[ who ], ...body?.look } ); P.h.hair?.wear( body?.look?.style, body?.look?.length ?? 1 ); }
+		const sig = JSON.stringify( body ?? 0 ), dressed = P.sig !== sig; if ( dressed ) { await P.edited; if ( stale() ) return null; P.sig = sig; if ( P.ed.dress( body?.look ) ) { P.shape = P.shape.refit(); P.glow.refit(); P.built = false; } P.ed.set( body?.shape ?? {} ); P.h.adorn( lookOf( who, body?.look ), JSON.stringify( P.ed.values ) ); }
 		if ( dressed ) for ( const [ k, v ] of this.kept ) if ( v.e.h === P.h ) this.drop( k ); // set up for another body
 		const X = MOVES[ key ], plain = ! body && load === undefined && ( thumb ?? 'around' ) === 'around' && JSON.stringify( { ...formOf( X, who ), ...form } ) === JSON.stringify( formOf( X, who ) ), had = this.kept.get( rigId ), id = JSON.stringify( [ form, thumb ] ), rig = had?.rig ?? await X.rig( P.h, load ?? X.start?.[ who ] ); if ( stale() ) return null;
 		if ( ! had ) { coat( rig, this.mix ); rig.traverse( ( o ) => { if ( o.isMesh ) { o.receiveShadow = true; o.castShadow = ! FINE.test( o.name ); } } ); await this.ready( rig, P ); if ( stale() ) { rig.traverse( ( o ) => o.geometry?.dispose() ); return null; } }

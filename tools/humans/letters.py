@@ -8,7 +8,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 
 f = instantiateVariableFont(TTFont(sys.argv[1]), dict(wdth=62, wght=900)); gs, cm = f.getGlyphSet(), f.getBestCmap(); em = f['OS/2'].sCapHeight; out = {}
-for ch in 'GYM3DKAINOV':
+for ch in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ3':
     pen = DecomposingRecordingPen(gs); gs[cm[ord(ch)]].draw(pen); c = []
     for op, a in pen.value:
         p = [[round(x / em, 4), round(y / em, 4)] for x, y in a]

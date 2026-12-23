@@ -43,6 +43,13 @@ export class Move extends Exercise {
 	// ------------------------------------------------------------------ building blocks for the exercise files
 	/** Feet side by side: stance is the ankle spacing in shoulder widths. z: where the ankles stand. */
 	plant( { stance = 1, toes = 10, z = 0, y = 0, x = 0 } = {} ) { return SIDES.map( ( s, i ) => ( { p: V( x + ( i ? - 1 : 1 ) * this.D.shX * stance, y, z ), out: toes } ) ); }
+	/** Bent under load, the knee tracks over the foot. Finds the pole that keeps it there for a foot standing wider than the hip. */
+	track( feet ) {
+
+		const aim = ( k ) => { feet.forEach( ( f, i ) => { f.pole = this.kneeOut( f, i ); f.pole.x += ( i ? - 1 : 1 ) * k; } ); let w = 0; for ( const p of [ 0, 0.3 ] ) { this.solve( { p } ); w += this.angles().L.kneeLine; } return w; };
+		let lo = - 0.4, hi = 0.8; for ( let n = 0; n < 12; n ++ ) { const k = ( lo + hi ) / 2; if ( aim( k ) < 0 ) lo = k; else hi = k; } return feet;
+
+	}
 	/** Knees point where the toes point. */
 	kneeOut( f, i, up = 0.6 ) { const t = ( f.out ?? 0 ) * rad, sg = i ? - 1 : 1; return V( sg * Math.sin( t ) * 1.2, up, Math.cos( t ) * 1.2 ); }
 	/** Hip position (y, z) from knee and shoulder points in the sagittal plane: hips always behind. */

@@ -16,6 +16,10 @@ take = json.load(open(f'{TAKE}/take.json')); who = take['who']; look = LOOKS[who
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 YZ = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))  # what the importer adds to turn Y up into Z up, undone below
 
+# ---- the world: one colour for the set and the machine (src/humans/looks.js), skin and clothes are what is left
+room = a.get('room', {}); COAT = room.get('world') or {}
+lin = lambda h: tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in (((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255)) + (1,)
+
 # ---- machine
 METAL = {'zinc': (.62, .62, .63, .24, 1.), 'cable': (.03, .03, .03, .45, 0.)}
 def paint(name, old):
@@ -27,6 +31,7 @@ def paint(name, old):
     elif name == 'upholstery': r, me, depth, sc_ = .46, 0., .00022, 700.; c = tuple(max(x, .012) for x in c[:3]) + (1,)
     elif name == 'rubber': r, me, depth, sc_ = .72, 0., .00012, 1100.
     elif name in METAL: c = METAL[name][:3] + (1,); r, me = METAL[name][3:]; depth = 0.
+    if COAT and name not in METAL and not me > .5: c = lin(COAT['pad' if name == 'upholstery' else 'dark' if name == 'rubber' else 'frame'])
     n = N('ShaderNodeTexNoise', Vector=tc, Scale=sc_, Detail=3.).outputs[0]; wear = N('ShaderNodeTexNoise', Vector=tc, Scale=14., Detail=8., Roughness=.7).outputs[0]
     rr = N.math('ADD', r - .10, N.math('MULTIPLY', wear, .2)); kw = dict(Normal=N('ShaderNodeBump', Strength=.7, Distance=1., Height=N.math('MULTIPLY', n, depth)).outputs[0]) if depth else {}
     N.out(N('ShaderNodeBsdfPrincipled', Base_Color=c, Roughness=rr, Metallic=me, **kw).outputs[0]); return m
@@ -62,17 +67,28 @@ def bend(f):
 person = Person(GLB); person.edit(take['shape']); look = dress(look, take['recipe'])
 actor = Actor(person, who, look, None, vellus=a.get('vellus', 26000))
 
-# ---- room: a photographed gym lights the scene and fills the background, over a real floor
-w = bpy.data.worlds.new('w'); sc.world = w; N = Nodes(w); room = a.get('room', {}); co = N('ShaderNodeTexCoord').outputs['Generated']
-m = N('ShaderNodeMapping', dict(vector_type='POINT'), Vector=co, Rotation=(np.pi / 2, 0, 0)); m2 = N('ShaderNodeMapping', Vector=m.outputs[0], Rotation=(0, 0, np.radians(room.get('turn', 0))))
-env = N('ShaderNodeTexEnvironment', dict(image=bpy.data.images.load(HDRI)), Vector=m2.outputs[0]); bg = N('ShaderNodeBackground', Color=env.outputs[0], Strength=room.get('light', 1.)); bg2 = N('ShaderNodeBackground', Color=env.outputs[0], Strength=room.get('back', room.get('light', 1.)))
-o = N.t.nodes.new('ShaderNodeOutputWorld'); N.t.links.new(N('ShaderNodeMixShader', _0=N('ShaderNodeLightPath').outputs[0], _1=bg.outputs[0], _2=bg2.outputs[0]).outputs[0], o.inputs[0])
-fl = bpy.data.materials.new('floor'); N = Nodes(fl); tc = N('ShaderNodeTexCoord').outputs['Object']; sp = N('ShaderNodeTexVoronoi', Vector=tc, Scale=260.); fleck = N.ramp(N('ShaderNodeSeparateColor', Color=sp.outputs[1]).outputs[0], .93, .95)
-wear = N('ShaderNodeTexNoise', Vector=tc, Scale=2.2, Detail=8., Roughness=.62).outputs[0]; base = N.mix(fleck, tuple(room.get('floor', (.018, .018, .019))) + (1,), (.09, .10, .12, 1)); base = N.mix(N.ramp(wear, .4, .75, 0, .35), base, (.05, .048, .045, 1))
-fs = N('ShaderNodeBsdfPrincipled', Base_Color=base, Roughness=N.math('ADD', .42, N.math('MULTIPLY', wear, .3)), Normal=N('ShaderNodeBump', Strength=.6, Distance=1., Height=N.math('MULTIPLY', N('ShaderNodeTexNoise', Vector=tc, Scale=420., Detail=4.).outputs[0], .0006)).outputs[0]).outputs[0]
-R = room.get('floorSize', 5.); from person import cut  # the floor dissolves into the photographed one
-N.out(cut(N, fs, N.ramp(N('ShaderNodeVectorMath', dict(operation='LENGTH'), _0=tc).outputs[1], R * .35, R * .98, 1., 0.)))
-bpy.ops.mesh.primitive_circle_add(vertices=96, radius=R, fill_type='NGON', rotation=(-np.pi / 2, 0, 0)); bpy.context.object.data.materials.append(fl)
+# ---- set: a seamless cove poured in one colour, as in src/humans/stage.js. Without a world: a photographed gym over a real floor
+w = bpy.data.worlds.new('w'); sc.world = w; N = Nodes(w)
+def cove():
+    c = lin(COAT['set']); N.out(N('ShaderNodeBackground', Color=(1, .985, .965, 1), Strength=room.get('light', .5)).outputs[0])
+    prof = [(.001, 0), (3, 0), (5.4, 0)] + [(5.4 + 2.8 * np.sin(t), 2.8 - 2.8 * np.cos(t)) for t in np.linspace(0, np.pi / 2, 33)[1:]] + [(8.2, 11)]; n = 160
+    vs = [(r * np.cos(t), y, r * np.sin(t) + .6) for r, y in prof for t in np.linspace(0, 2 * np.pi, n, endpoint=False)]; fs = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(prof) - 1) for j in range(n)]
+    me = bpy.data.meshes.new('cove'); me.from_pydata(vs, [], fs); me.shade_smooth(); o = bpy.data.objects.new('cove', me); sc.collection.objects.link(o)
+    m = bpy.data.materials.new('cove'); M = Nodes(m); tc = M('ShaderNodeTexCoord').outputs['Object']; y = M('ShaderNodeSeparateXYZ', Vector=tc).outputs[1]; grain = M('ShaderNodeTexNoise', Vector=tc, Scale=160., Detail=3.).outputs[0]; wash = M('ShaderNodeTexNoise', Vector=tc, Scale=.9, Detail=2.).outputs[0]
+    col = M.mix(M.math('ADD', M.math('MULTIPLY', wash, .10), M.math('MULTIPLY', grain, .05)), c, tuple(min(1, x * 1.35 + .004) for x in c[:3]) + (1,))
+    M.out(M('ShaderNodeBsdfPrincipled', Base_Color=col, Roughness=.78, Emission_Color=c, Emission_Strength=M.math('MULTIPLY', M.ramp(y, 0., 1., 0., 1.), room.get('glow', .3)), Normal=M('ShaderNodeBump', Strength=.35, Distance=1., Height=M.math('MULTIPLY', grain, .0005)).outputs[0]).outputs[0]); me.materials.append(m)
+def gym():
+    co = N('ShaderNodeTexCoord').outputs['Generated']
+    m = N('ShaderNodeMapping', dict(vector_type='POINT'), Vector=co, Rotation=(np.pi / 2, 0, 0)); m2 = N('ShaderNodeMapping', Vector=m.outputs[0], Rotation=(0, 0, np.radians(room.get('turn', 0))))
+    env = N('ShaderNodeTexEnvironment', dict(image=bpy.data.images.load(HDRI)), Vector=m2.outputs[0]); bg = N('ShaderNodeBackground', Color=env.outputs[0], Strength=room.get('light', 1.)); bg2 = N('ShaderNodeBackground', Color=env.outputs[0], Strength=room.get('back', room.get('light', 1.)))
+    o = N.t.nodes.new('ShaderNodeOutputWorld'); N.t.links.new(N('ShaderNodeMixShader', _0=N('ShaderNodeLightPath').outputs[0], _1=bg.outputs[0], _2=bg2.outputs[0]).outputs[0], o.inputs[0])
+    fl = bpy.data.materials.new('floor'); N = Nodes(fl); tc = N('ShaderNodeTexCoord').outputs['Object']; sp = N('ShaderNodeTexVoronoi', Vector=tc, Scale=260.); fleck = N.ramp(N('ShaderNodeSeparateColor', Color=sp.outputs[1]).outputs[0], .93, .95)
+    wear = N('ShaderNodeTexNoise', Vector=tc, Scale=2.2, Detail=8., Roughness=.62).outputs[0]; base = N.mix(fleck, tuple(room.get('floor', (.018, .018, .019))) + (1,), (.09, .10, .12, 1)); base = N.mix(N.ramp(wear, .4, .75, 0, .35), base, (.05, .048, .045, 1))
+    fs = N('ShaderNodeBsdfPrincipled', Base_Color=base, Roughness=N.math('ADD', .42, N.math('MULTIPLY', wear, .3)), Normal=N('ShaderNodeBump', Strength=.6, Distance=1., Height=N.math('MULTIPLY', N('ShaderNodeTexNoise', Vector=tc, Scale=420., Detail=4.).outputs[0], .0006)).outputs[0]).outputs[0]
+    R = room.get('floorSize', 5.); from person import cut  # the floor dissolves into the photographed one
+    N.out(cut(N, fs, N.ramp(N('ShaderNodeVectorMath', dict(operation='LENGTH'), _0=tc).outputs[1], R * .35, R * .98, 1., 0.)))
+    bpy.ops.mesh.primitive_circle_add(vertices=96, radius=R, fill_type='NGON', rotation=(-np.pi / 2, 0, 0)); bpy.context.object.data.materials.append(fl)
+cove() if COAT else gym()
 def area(pos, at, size, power, col, spread=2.6):
     l = bpy.data.lights.new('l', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = size; l.energy = power; l.color = col; l.spread = spread; o = bpy.data.objects.new('l', l); sc.collection.objects.link(o); o.matrix_world = Matrix.Translation(pos) @ (Vector(pos) - Vector(at)).to_track_quat('Z', 'Y').to_matrix().to_4x4(); o.visible_camera = False
 for l in a.get('lights', []): area(*l)

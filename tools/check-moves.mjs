@@ -1,0 +1,23 @@
+#!/usr/bin/env node
+// Every exercise, both athletes: joints inside published limits, hands and feet where they belong, no bone through steel, no jumps, fingers
+// closed side by side, and the cited technique standards (src/atlas/standards.js) met. Also: moving a slider on standing equipment changes nothing else.
+//   node tools/check-moves.mjs [keys,comma,separated] [-v]
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+const only = process.argv.slice( 2 ).find( ( a ) => a[ 0 ] !== '-' )?.split( ',' ), loud = process.argv.includes( '-v' ), PARTS = 2;
+const server = await createServer( { configFile: false, root: new URL( '..', import.meta.url ).pathname, server: { port: 0, hmr: false, watch: null }, logLevel: 'error' } ); await server.listen(); const url = server.resolvedUrls.local[ 0 ];
+const browser = await chromium.launch( { executablePath: process.env.CHROMIUM || undefined, args: [ '--use-angle=swiftshader', '--enable-unsafe-swiftshader' ] } ); let ok = 0, bad = 0, std = 0;
+await Promise.all( [ 'male', 'female' ].flatMap( ( who ) => Array.from( { length: PARTS }, async ( _, part ) => {
+
+	const page = await browser.newPage( { viewport: { width: 120, height: 120 } } ); await page.goto( `${ url }atlas-review.html?who=${ who }` ); await page.waitForFunction( () => window.__ready, null, { timeout: 120000 } );
+	for ( const k of ( only ?? await page.evaluate( () => window.__keys ) ).filter( ( _, i ) => i % PARTS === part ) ) try {
+
+		const r = await page.evaluate( ( k ) => window.__check( k ), k ), g = r.grip, out = [ ...r.bad.slice( 0, 6 ), ...r.hit.slice( 0, 5 ) ]; if ( g && ( Math.max( ...g.gaps ) > 0.6 || Math.min( ...g.gaps ) < - 2.5 || g.thumbGap > 1.5 || Math.max( ...g.touch ) > 1 ) ) out.push( `grip ${ JSON.stringify( g ) }` );
+		for ( const s of r.std ) { std ++; if ( ! s.ok ) out.push( `${ s.label }: ${ s.value }, want ${ s.target }` ); }
+		const d = await page.evaluate( ( k ) => window.__reuse( k ), k ); if ( d > 0.002 ) out.push( `slider on standing equipment is off by ${ ( d * 1000 ).toFixed( 1 ) } mm` );
+		if ( out.length ) { bad ++; console.log( `FAIL ${ who } ${ k }: ${ out.join( '; ' ) }` ); } else ok ++; if ( loud ) console.log( `     ${ who } ${ k }: ${ r.std.map( ( s ) => `${ s.label } ${ s.value }` ).join( ', ' ) }` );
+
+	} catch ( e ) { bad ++; console.log( `FAIL ${ who } ${ k }: ${ e.message.slice( 0, 300 ) }` ); }
+
+} ) ) );
+await browser.close(); await server.close(); console.log( `${ ok } of ${ ok + bad } exercise and athlete pairs pass, ${ std } cited standards measured` ); process.exit( bad ? 1 : 0 );

@@ -98,7 +98,7 @@ export const STANDARDS = [
 	[ 'sleeper', 'Lower wrist', 'sleeperwrist', 'straight', ( { b } ) => [ `${ d( Math.abs( b.L.wristExt ) ) } bend`, Math.abs( b.L.wristExt ) < 8 ] ],
 	[ 'wallslide', 'Arms at the top', 'wallstep', 'as high as they go', ( { b } ) => [ `raised ${ d( b.L.elev ) }`, b.L.elev > 125 ] ],
 	[ 'traprise', 'Hand at the top', 'trapup', 'at shoulder height', ( { e } ) => { e.solve( { p: 1 } ); const y = e.h.pose.at( 'wrist.L' ).y - e.h.pose.at( 'upperarm01.L' ).y; return [ `${ ( Math.abs( y ) * 100 ).toFixed( 0 ) } cm ${ y < 0 ? 'below' : 'above' }`, Math.abs( y ) < 0.07 ]; } ],
-	[ 'traprise', 'Way down', 'trapslow', 'a count of 5', ( { e } ) => [ `${ e.X.phases.lower && e.X.time.down } s`, e.X.time.down >= 4 ] ],
+	[ 'traprise', 'Way down', 'trapslow', 'a count of 5', ( { e } ) => [ `${ e.X.time.down } s`, e.X.time.down >= 5 ] ],
 	[ 'wristlower', 'Way down', 'wristdown', 'slow and controlled', ( { a, b, e } ) => [ `${ d( Math.abs( b.L.wristExt - a.L.wristExt ) ) } in ${ e.X.time.down } s`, e.X.time.down >= 3 && Math.abs( b.L.wristExt - a.L.wristExt ) > 50 ] ],
 	[ 'chintuck', 'Head', 'chindraw', 'slides back, eyes ahead', ( { e } ) => { const r = [ 0, 1 ].map( ( p ) => { e.solve( { p } ); const v = V3( e, 'head' ); return [ e.h.pose.at( 'head' ).z, Math.asin( v.y ) * 180 / Math.PI ]; } ), k = ( r[ 0 ][ 0 ] - r[ 1 ][ 0 ] ) * 100; return [ `${ k.toFixed( 1 ) } cm back, gaze ${ d( Math.abs( r[ 1 ][ 1 ] ) ) } off level`, k > 1.5 && Math.abs( r[ 1 ][ 1 ] - r[ 0 ][ 1 ] ) < 12 ]; } ],
 	[ 'neckturn', 'Shoulders', 'neckset', 'still, trunk upright', ( m ) => { const t = Math.max( ...m.s.map( ( x ) => Math.max( Math.abs( x.trunk ), Math.abs( x.twist ) ) ) ); return [ `${ d( t ) } off upright`, t < 5 ]; } ],

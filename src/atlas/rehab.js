@@ -60,7 +60,7 @@ export const REHAB = {
 		pose( e, p ) { const S = e.S, D = e.D, a = through( S.l, p ), l = D.leg * 0.998, el = lerp( 80, S.a, p ), u = SIDES.map( ( s, i ) => V( sg( i ) * lerp( 0.02, 0.16, p ), - Math.cos( el * rad ), Math.sin( el * rad ) ).normalize() ), up = ( i ) => V( sg( i ) * lerp( 0.02, 0.14, p ), 1, - S.t ).normalize(); return { hips: V( 0, D.ankle + l * Math.cos( a * rad ), S.z + l * Math.sin( a * rad ) ), q: eul( a, 0, 0 ), neck: [ - a - 6 * p ], foot: e.plant( { stance: 0.8, toes: 4, z: S.z } ), hand: () => SIDES.map( ( s, i ) => ( { world: true, u: u[ i ], w: up( i ), elbow: Math.acos( u[ i ].dot( up( i ) ) ) / rad, palm: V( - sg( i ), 0, 0 ), rest: true, fl: 0.8, scap: [ 0, lerp( 6, 8, p ) ] } ) ) }; },
 	},
 	traprise: {
-		...FLOOR.onearmrow, label: 'Bent-over trapezius raise', group: SHOULDER, kit: 'Bench, light dumbbell', loads: [ 1, 2, 2.5, 5 ], start: { male: 2.5, female: 1 }, phases: { press: 'Raise to shoulder height, thumb up', hold: 'Shoulder blade back and down', lower: 'Lower to a count of 5', pause: 'Let it hang' }, time: { up: 1.6, hold: 0.8, down: 4, pause: 0.6 }, muscles: { traps: 1, rearDelts: 0.8, rotatorCuff: 0.6, rhomboids: 0.6 }, form: {},
+		...FLOOR.onearmrow, label: 'Bent-over trapezius raise', group: SHOULDER, view: { az: - 0.55, el: 0.12, dist: 5.4 }, kit: 'Bench, light dumbbell', loads: [ 1, 2, 2.5, 5 ], start: { male: 2.5, female: 1 }, phases: { press: 'Raise to shoulder height, thumb up', hold: 'Shoulder blade back and down', lower: 'Lower to a count of 5', pause: 'Let it hang' }, time: { up: 1.6, hold: 0.8, down: 5, pause: 0.6 }, muscles: { traps: 1, rearDelts: 0.8, rotatorCuff: 0.6, rhomboids: 0.6 }, form: {},
 		pose( e, p ) { const T = FLOOR.onearmrow.pose( e, 0 ), hand = T.hand, a = lerp( 76, 0, p ) * rad, t = smooth( p, 0, 1 ); return { ...T, hand: () => { const h = hand(); h[ 0 ] = { u: V( lerp( 0.06, 0.94, t ), - 0.24 * ( 1 - t ) + 0.34 * t, Math.max( 0.06, Math.sin( a ) ) * lerp( 1, 0.9, t ) ), w: V( 0, 0.6, 1 ).lerp( V( 0, 1, 0.3 ), t ), elbow: 7, palm: V( - 1, 0, 0 ).lerp( V( - 0.3, 1, 0 ), t ), scap: [ 0, lerp( 8, - 8, p ) ] }; return h; } }; },
 	},
 	wristlower: {
@@ -72,7 +72,7 @@ export const REHAB = {
 	},
 	// ---- neck, back
 	chintuck: {
-		label: 'Chin tuck', group: NECK, kit: 'Chair', loads: none, view: { az: 1.45, el: 0.04, dist: 2.7, at: [ 0, 1.05, 0.2 ] }, grip: false, still: 'hold', time: { up: 1.4, hold: 5, down: 1.4, pause: 1 }, phases: { press: 'Slide the head straight back', hold: 'Double chin, eyes level, 5 seconds', lower: 'Release', pause: 'Relax the jaw' }, muscles: { neckFlexors: 1, traps: 0.3 }, form: { back: deg( 'Head slide', 8, 18, 15 ) }, rig: seat,
+		label: 'Chin tuck', group: NECK, kit: 'Chair', loads: none, view: { az: 1.45, el: 0.04, dist: 2.7, at: [ 0, 1.05, 0.2 ] }, grip: false, still: 'hold', time: { up: 1.4, hold: 5, down: 1.4, pause: 1 }, phases: { press: 'Slide the head straight back', hold: 'Double chin, eyes level, 5 seconds', lower: 'Release', pause: 'Relax the jaw' }, muscles: { neckFlexors: 1, traps: 0.3 }, form: { back: deg( 'Chin tuck', 8, 18, 15 ) }, rig: seat,
 		setup( e, f ) { sitSetup( e ); e.S.a = f.back; }, ready( e ) { sitDown( e ); }, pose( e, p ) { return { ...seated( e ), neck: [ lerp( 0, 2, p ), 0, 0, lerp( - 9, e.S.a, p ) ], free: 0 }; },
 	},
 	neckturn: {

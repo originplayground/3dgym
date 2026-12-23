@@ -22,7 +22,7 @@ const VARY_V = /* glsl */`
 		attribute vec4 _panel; attribute float _ao; varying vec4 vPanel; varying float vAO;
 	#endif
 	#ifdef HEAD
-		attribute float _scalp; varying float vScalp;
+		attribute float _scalp; varying float vScalp; attribute vec4 _face; varying vec4 vFace;
 	#endif
 `;
 const VARY_SET = /* glsl */`#include <begin_vertex>
@@ -31,7 +31,7 @@ const VARY_SET = /* glsl */`#include <begin_vertex>
 		vPanel = _panel; vAO = _ao;
 	#endif
 	#ifdef HEAD
-		vScalp = _scalp;
+		vScalp = _scalp; vFace = _face;
 	#endif
 `;
 
@@ -52,7 +52,8 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 	const m = new THREE.MeshPhysicalMaterial( { map: src.map, normalMap: src.normalMap, color: tone, roughness: rough, metalness: 0, ior: 1.4, clearcoat: 0.0001, clearcoatRoughness: 0.24, normalScale: new THREE.Vector2( 0.7, 0.7 ) } );
 	const u = m.userData.uniforms = {
 		tPore: { value: tex.pore }, tBead: { value: tex.bead }, tMask: { value: head ? src.emissiveMap : null },
-		uScatter: { value: scatter }, uSweat: { value: 0 }, uFlush: { value: 0 }, uPump: { value: 0 }, uLipTint: { value: new THREE.Color( 1, 1, 1 ) }, uHair: { value: new THREE.Color( hair ) },
+		uScatter: { value: scatter }, uSweat: { value: 0 }, uFlush: { value: 0 }, uPump: { value: 0 }, uLipTint: { value: new THREE.Color( 1, 1, 1 ) }, uHair: { value: new THREE.Color( hair ) }, uCap: { value: 1 },
+		uSpots: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uMake: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uLip: { value: new THREE.Color( 0x8a4a40 ) }, uLid: { value: new THREE.Color( 0x4a3428 ) }, uStub: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, // freckles, moles, vitiligo, blush; lip, lid, liner, -; beard colour and density
 	};
 	if ( head && src.emissiveMap ) { src.emissiveMap.colorSpace = THREE.NoColorSpace; }
 	return patch( m, `skin-${ head }-${ detail }`, ( s ) => {
@@ -62,11 +63,15 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 		s.fragmentShader = ( head ? '#define HEAD\n' : '' ) + ( detail ? '#define DETAIL\n' : '' ) + s.fragmentShader
 			.replace( '#include <common>', /* glsl */`#include <common>
 				varying vec4 vField; varying vec3 vRest, vRestN;
-				uniform sampler2D tPore, tBead, tMask; uniform float uScatter, uSweat, uFlush, uPump; uniform vec3 uLipTint;
+				uniform sampler2D tPore, tBead, tMask; uniform float uScatter, uSweat, uFlush, uPump, uCap; uniform vec3 uLipTint, uLip, uLid; uniform vec4 uSpots, uMake, uStub;
+				float h21( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+				float vn( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); vec2 a = i.xy + i.z * 37.0, b = a + 37.0; return mix( mix( mix( h21( a ), h21( a + vec2( 1, 0 ) ), f.x ), mix( h21( a + vec2( 0, 1 ) ), h21( a + 1.0 ), f.x ), f.y ), mix( mix( h21( b ), h21( b + vec2( 1, 0 ) ), f.x ), mix( h21( b + vec2( 0, 1 ) ), h21( b + 1.0 ), f.x ), f.y ), f.z ); }
+				// round spots, one at most in each cell: x = how likely, y = largest radius in cells
+				float spots( vec2 p, float some, float r, float soft ) { vec2 c = floor( p ); float o = 0.0; for ( int j = -1; j <= 1; j ++ ) for ( int i = -1; i <= 1; i ++ ) { vec2 q = c + vec2( float( i ), float( j ) ); float h = h21( q + 3.7 ); if ( h > some ) continue; vec2 at = q + 0.15 + 0.7 * vec2( h21( q + 11.3 ), h21( q + 27.9 ) ); float R = r * ( 0.35 + 0.65 * h21( q + 51.1 ) ), d = length( ( p - at ) * vec2( 1.0, 0.85 + 0.3 * h ) ); o = max( o, ( 1.0 - smoothstep( R * ( 1.0 - soft ), R * ( 1.0 + soft ), d ) ) * ( 0.45 + 0.55 * h21( q + 71.7 ) ) ); } return o; }
 				vec3 skinShadow( float s ) { return mix( vec3( s ), vec3( pow( s, 0.78 ), pow( s, 1.0 ), pow( s, 1.08 ) ), min( uScatter, 1.0 ) ); }
 				
 				#ifdef HEAD
-					varying float vScalp; uniform vec3 uHair;
+					varying float vScalp; varying vec4 vFace; uniform vec3 uHair;
 				#endif
 				vec3 gSkinN; float gCurv, gThin, gCav;
 			` )
@@ -90,7 +95,24 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 				#ifdef HEAD
 					mask = texture2D( tMask, vMapUv ).rgb;
 					diffuseColor.rgb *= mix( vec3( 1.0 ), uLipTint, mask.r );
-					diffuseColor.rgb = mix( diffuseColor.rgb, uHair, smoothstep( 0.10, 0.85, vScalp ) * 0.94 );
+				#endif
+				#ifdef HEAD
+					vec2 sk = vMapUv * vec2( 0.62, 1.2 ); float zone = 0.30 + 0.70 * vFace.w;
+				#else
+					vec2 sk = vMapUv * 1.62; float zone = 0.55;
+				#endif
+				{ // pigment: freckles, moles, paler patches the same on both sides
+					vec3 own = diffuseColor.rgb; float fk = clamp( spots( sk * 190.0, uSpots.x * zone * 0.85, 0.34, 0.6 ) + 0.75 * spots( sk * 120.0 + 5.0, uSpots.x * zone * 0.45, 0.28, 0.55 ), 0.0, 1.0 ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.62, 0.43, 0.32 ), fk * min( 1.0, uSpots.x * 1.6 ) * 0.85 );
+					if ( uSpots.y > 0.0 ) { float ml = spots( sk * 19.0 + 2.0, uSpots.y * 0.42, 0.062, 0.22 ); diffuseColor.rgb = mix( diffuseColor.rgb, own * vec3( 0.26, 0.17, 0.13 ), ml ); }
+					if ( uSpots.z > 0.0 ) { vec3 q = vec3( abs( vRest.x ), vRest.yz ) * 17.0; float v = vn( q ) * 0.52 + vn( q * 2.3 + 4.0 ) * 0.30 + vn( q * 5.7 + 9.0 ) * 0.18, cut = 0.80 - 0.36 * uSpots.z; v = smoothstep( cut - 0.012, cut + 0.012, v ); float lum = dot( own, vec3( 0.35, 0.5, 0.15 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.72, 0.47, 0.38 ) * mix( 0.85, 1.12, clamp( lum * 3.0, 0.0, 1.0 ) ), v ); }
+				}
+				#ifdef HEAD
+					diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.22, 0.66, 0.66 ), vFace.y * uSpots.w * 0.55 );
+					diffuseColor.rgb = mix( diffuseColor.rgb, uLid * mix( 0.8, 1.2, vn( vRest * 900.0 ) ), clamp( vFace.z * uMake.y * 0.85, 0.0, 1.0 ) );
+					diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.012, 0.010, 0.010 ), mask.b * uMake.z * 0.92 );
+					{ float k = mask.r * uMake.x; vec3 c = uLip * mix( 0.72, 1.18, smoothstep( 0.02, 0.35, dot( diffuseColor.rgb, vec3( 0.333 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, c, k * 0.82 ); }
+					if ( uStub.w > 0.0 ) { float grain = spots( sk * 330.0, 0.92, 0.55, 0.6 ), far = smoothstep( 0.25, 0.9, fwidth( sk.x ) * 330.0 ), beard = vFace.x * uStub.w; diffuseColor.rgb = mix( diffuseColor.rgb, uStub.rgb, beard * mix( 0.20 + 0.62 * grain, 0.52, far ) ); }
+					diffuseColor.rgb = mix( diffuseColor.rgb, uHair, smoothstep( 0.10, 0.85, vScalp ) * 0.94 * uCap );
 				#endif
 				gCurv = max( vField.y, 0.0 ); gThin = exp( - max( vField.z, 0.0 ) * 170.0 );
 				#ifdef HEAD
@@ -113,7 +135,7 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 				roughnessFactor = mix( roughnessFactor, 0.36, mask.r * 0.8 );
 				
 				#ifdef HEAD
-					roughnessFactor = mix( roughnessFactor, 0.85, smoothstep( 0.05, 0.5, vScalp ) );
+					roughnessFactor = mix( roughnessFactor, 0.85, smoothstep( 0.05, 0.5, vScalp ) * uCap );
 				#endif
 				float wet = uSweat * smoothstep( 0.25, 0.9, vField.w );
 				roughnessFactor = mix( roughnessFactor, 0.30, wet * 0.7 );
@@ -132,8 +154,8 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 			.replace( '#include <lights_physical_fragment>', C.lights_physical_fragment + /* glsl */`
 				material.clearcoat = saturate( 0.05 + wet * 0.42 + beads * 0.7 + mask.r * 0.25 );
 				#ifdef HEAD
-					material.clearcoat *= 1.0 - smoothstep( 0.05, 0.5, vScalp );
-					{ float cap = 1.0 - 0.92 * smoothstep( 0.0, 0.22, vScalp ); material.specularColor *= cap; material.specularF90 *= cap; material.clearcoat *= cap; } // scalp under hair is matte
+					material.clearcoat *= 1.0 - smoothstep( 0.05, 0.5, vScalp ) * uCap;
+					{ float cap = 1.0 - 0.92 * smoothstep( 0.0, 0.22, vScalp ) * uCap; material.specularColor *= cap; material.specularF90 *= cap; material.clearcoat *= cap; } // scalp under hair is matte
 				#endif
 				material.clearcoatRoughness = mix( 0.34, 0.12, saturate( beads * 2.0 ) );
 			` )
@@ -392,9 +414,11 @@ export function metalMaterial( name, W ) {
 export function fibreMaterial( src, color, gain = 1.3 ) {
 
 	const m = new THREE.MeshStandardMaterial( { map: src.map, color, roughness: 0.55, transparent: true, depthWrite: false, side: THREE.DoubleSide } );
-	return patch( m, `fibre-${ gain }`, ( s ) => {
+	const u = m.userData.uniforms = { uGain: { value: gain } };
+	return patch( m, 'fibre', ( s ) => {
 
-		s.fragmentShader = s.fragmentShader.replace( '#include <map_fragment>', `diffuseColor.a *= min( 1.0, texture2D( map, vMapUv ).a * ${ gain.toFixed( 2 ) } );` );
+		Object.assign( s.uniforms, u ); s.fragmentShader = 'uniform float uGain;\n' + s.fragmentShader;
+		s.fragmentShader = s.fragmentShader.replace( '#include <map_fragment>', `diffuseColor.a *= min( 1.0, texture2D( map, vMapUv ).a * uGain );` );
 
 	} );
 

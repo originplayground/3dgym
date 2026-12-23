@@ -1,6 +1,7 @@
 // Strand hair: instanced camera-facing ribbons, positions fetched from a texture, shaded with a
 // two-lobe hair model (white primary, tinted secondary) inside three's own light loop.
 import * as THREE from 'three';
+import { growBeard } from './face.js';
 import { Scalp, STYLES, comb, lay, styleOf } from './hairstyles.js';
 
 const C = THREE.ShaderChunk;
@@ -28,7 +29,7 @@ function strip( k, count ) {
 function hairMaterial( look, tail, uniforms ) {
 
 	const m = new THREE.MeshPhysicalMaterial( { color: 0xffffff, roughness: 0.5, metalness: 0, side: THREE.DoubleSide } );
-	const u = m.userData.uniforms = { cRoot: { value: new THREE.Color( look.root ) }, cTip: { value: new THREE.Color( look.tip ) }, uSpec: { value: look.spec }, uLoose: { value: 0 }, uHang: { value: new THREE.Vector3() }, uPx: { value: 0.001 }, uWidth: { value: look.width ?? 0.00016 }, ...uniforms };
+	const u = m.userData.uniforms = { cRoot: { value: new THREE.Color( look.root ) }, cTip: { value: new THREE.Color( look.tip ) }, uSpec: { value: look.spec }, uLoose: { value: 0 }, uHang: { value: new THREE.Vector3() }, uPx: { value: 0.001 }, uWidth: { value: look.width ?? 0.00016 }, cEnd: { value: new THREE.Color( 0xb98a5e ) }, uEnd: { value: new THREE.Vector2( 0, 0 ) }, ...uniforms };
 	m.customProgramCacheKey = () => `hair-${ tail }`;
 	m.onBeforeCompile = ( s ) => {
 
@@ -85,10 +86,12 @@ function hairMaterial( look, tail, uniforms ) {
 				gl_Position = projectionMatrix * mvPosition;
 			` );
 		s.fragmentShader = s.fragmentShader
-			.replace( '#include <common>', '#include <common>\nvarying vec3 vT, vOut, vInfo; uniform vec3 cRoot, cTip; uniform float uSpec;' )
+			.replace( '#include <common>', '#include <common>\nvarying vec3 vT, vOut, vInfo; uniform vec3 cRoot, cTip, cEnd; uniform vec2 uEnd; uniform float uSpec;' )
 			.replace( '#include <map_fragment>', /* glsl */`
 				float sd = fract( vInfo.y * 7.31 );
 				diffuseColor.rgb = mix( cRoot, cTip, smoothstep( 0.1, 1.0, vInfo.x ) * 0.65 + sd * 0.35 ) * mix( 0.7, 1.35, fract( vInfo.y * 13.7 ) );
+				diffuseColor.rgb = mix( diffuseColor.rgb, cEnd * mix( 0.8, 1.15, fract( vInfo.y * 13.7 ) ), uEnd.x * smoothstep( 0.30 + 0.25 * fract( vInfo.y * 57.3 ), 0.95, vInfo.x ) );
+				if ( fract( vInfo.y * 91.7 ) < uEnd.y ) diffuseColor.rgb = vec3( 0.52, 0.51, 0.50 ) * mix( 0.75, 1.1, sd );
 				float hairAO = mix( 0.45, 1.0, smoothstep( 0.0, 0.35, vInfo.x ) ) * mix( 0.35, 1.0, vInfo.z );
 			` )
 			.replace( '#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize( vOut - vT * dot( vOut, vT ) * 0.8 ); vec3 nonPerturbedNormal = normal;' )
@@ -129,9 +132,10 @@ class Hair {
 		const { look, head } = this, V3 = ( a ) => new THREE.Vector3( ...a );
 		// a power-of-two wide sheet; strands are already in random order, so any prefix is an even thinning
 		const tex = async ( view, len ) => { const b = new Uint16Array( ( await parser.getDependency( 'bufferView', view ) ).slice( 0 ) ), w = 2048, h = Math.ceil( len / w ), a = new Uint16Array( w * h * 4 ); a.set( b ); const t = dataTexture( a, w, h ); t.src = b; return t; };
-		const make = ( t, k, segs, count, tail, extra = {} ) => {
+		this.thin = tier.hair; { const g = this.h.meshes.head.geometry; this.faceRest = { head: g.attributes.position.array.slice(), eye: this.h.pose.r( 'eye.L' ).clone() }; }
+		const make = this.make = ( t, k, segs, count, tail, extra = {}, thin = tier.hair ) => {
 
-			const thin = tier.hair, m = hairMaterial( { ...look, width: ( look.width ?? 0.00016 ) / Math.sqrt( thin ) }, tail, { tStrand: { value: t }, uMin: { value: V3( info.min ) }, uMax: { value: V3( info.max ) }, uK: { value: k }, uCols: { value: 2048 }, ...extra } );
+			const m = hairMaterial( { ...look, width: ( look.width ?? 0.00016 ) / Math.sqrt( thin ) }, tail, { tStrand: { value: t }, uMin: { value: V3( info.min ) }, uMax: { value: V3( info.max ) }, uK: { value: k }, uCols: { value: 2048 }, ...extra } );
 			const mesh = new THREE.Mesh( strip( segs, Math.floor( count * thin ) ), m ); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = tail ? 'ponytail' : 'hair';
 			const size = new THREE.Vector2(), full = mesh.geometry.instanceCount, width = m.userData.uniforms.uWidth.value;
 			mesh.onBeforeRender = ( r, s, cam ) => { r.getDrawingBufferSize( size ); const u = m.userData.uniforms, px = u.uPx.value = 2 / ( cam.projectionMatrix.elements[ 5 ] * size.y );
@@ -143,7 +147,7 @@ class Hair {
 		const main = await tex( info.view, info.count * info.points ); this.main = { tex: main, src: main.src.slice(), k: info.points, n: Math.floor( info.count * tier.hair ), lo: info.min, hi: info.max }; this.length = 1;
 		head.add( this.sheet = make( main, info.points, info.points, info.count, false ) ); this.baked = { src: this.main.src, lo: info.min, hi: info.max };
 		const J = this.h.pose.r( 'head' ), skin = this.h.meshes.head.geometry.attributes.position, sk = new Float32Array( skin.count * 3 ), rt = new Float32Array( this.main.n * 3 ), K = info.points; for ( let i = 0; i < skin.count; i ++ ) { sk[ i * 3 ] = skin.getX( i ) - J.x; sk[ i * 3 + 1 ] = skin.getY( i ) - J.y; sk[ i * 3 + 2 ] = skin.getZ( i ) - J.z; }
-		for ( let i = 0; i < this.main.n; i ++ ) for ( let c = 0; c < 3; c ++ ) rt[ i * 3 + c ] = info.min[ c ] + this.main.src[ i * K * 4 + c ] / 65535 * ( info.max[ c ] - info.min[ c ] ); const eye = this.h.pose.r( 'eye.L' ); this.scalp = [ rt, sk, [ eye.y - J.y, eye.z - J.z ] ]; this.style = styleOf( this.h.who );
+		for ( let i = 0; i < this.main.n; i ++ ) for ( let c = 0; c < 3; c ++ ) rt[ i * 3 + c ] = info.min[ c ] + this.main.src[ i * K * 4 + c ] / 65535 * ( info.max[ c ] - info.min[ c ] ); const eye = this.h.pose.r( 'eye.L' ); this.scalp = [ rt, sk, [ eye.y - J.y, eye.z - J.z ], this.h.who === 'male' ]; this.style = styleOf( this.h.who );
 		if ( info.tail ) {
 
 			this.nodes = Array.from( { length: NODES }, () => V3( [ 0, 0, 0 ] ) ); this.prev = this.nodes.map( ( n ) => n.clone() ); this.sides = this.nodes.map( () => V3( [ 1, 0, 0 ] ) );
@@ -168,9 +172,19 @@ class Hair {
 			const src = this.baked.src.slice(); for ( let i = 0, j = 0; i < P.length; i += 3, j += 4 ) for ( let c = 0; c < 3; c ++ ) src[ j + c ] = ( P[ i + c ] - lo[ c ] ) / ( hi[ c ] - lo[ c ] ) * 65535; Object.assign( m, { src, lo, hi } );
 
 		}
-		const u = this.sheet.material.userData.uniforms; u.uMin.value.set( ...m.lo ); u.uMax.value.set( ...m.hi ); u.uLoose.value = X.loose ?? 0; this.sheet.userData.wide = X.loose > 0.05 ? 1.5 : key === 'pixie' ? 1.3 : 1;
+		const u = this.sheet.material.userData.uniforms; u.uMin.value.set( ...m.lo ); u.uMax.value.set( ...m.hi ); u.uLoose.value = X.loose ?? 0; this.sheet.visible = key !== 'bald'; this.sheet.userData.wide = X.loose > 0.05 ? 1.5 : key === 'pixie' ? 1.3 : 1;
 		if ( this.tail && other ) { this.tail.visible = this.band.visible = !! X.tail; this.mode = X.tail; this.tail.material.userData.uniforms.uMode.value = { pony: 0, braid: 1, bun: 2 }[ X.tail ] ?? 0; this.out.copy( tie[ 1 ] ); this.tie0 = tie[ 0 ].clone(); this.tie.copy( tie[ 0 ] ); this.band.quaternion.setFromUnitVectors( new THREE.Vector3( 0, 0, 1 ), this.out ); this.band.position.copy( this.tie ).addScaledVector( this.out, 0.002 ); this.fresh = true; }
 		this.reshape( null, null, null, length );
+
+	}
+
+	/** A beard in the same strands as the hair, rooted in the face as it is now. sig: anything that means the face has moved. */
+	shave( { beard = 'none', beardLength = 1 }, sig = '' ) {
+
+		const key = beard === 'none' ? '' : `${ beard }/${ beardLength }/${ sig }`; if ( key === ( this.grown ?? '' ) || ! this.main ) return; this.grown = key; if ( this.beard ) { this.head.remove( this.beard ); this.beard.geometry.dispose(); this.beard.material.dispose(); this.beard.material.userData.uniforms.tStrand.value.dispose(); this.mats = this.mats.filter( ( m ) => m !== this.beard.material ); this.beard = null; } if ( ! key ) return;
+		const g = this.h.meshes.head.geometry, rest = this.faceRest, r = growBeard( { who: this.h.who, style: beard, length: beardLength, head: { position: g.attributes.position.array, normal: g.attributes.normal.array, index: g.index.array, rest: rest.head }, eye: rest.eye, joint: this.h.pose.r( 'head' ), max: Math.round( 15000 * Math.sqrt( this.thin ) ), curl: this.h.who === 'male' ? 1 : 0.5 } ); if ( ! r || ! r.n ) return;
+		const lo = [ 9, 9, 9 ], hi = [ - 9, - 9, - 9 ], P = r.points; for ( let i = 0; i < P.length; i ++ ) { const c = i % 3; if ( P[ i ] < lo[ c ] ) lo[ c ] = P[ i ]; if ( P[ i ] > hi[ c ] ) hi[ c ] = P[ i ]; } const w = 2048, rows = Math.ceil( r.n * r.K / w ), a = new Uint16Array( w * rows * 4 ); let s = 3; for ( let i = 0; i < r.n; i ++ ) { s = ( s * 16807 ) % 2147483647; for ( let k = 0; k < r.K; k ++ ) { const j = i * r.K + k; for ( let c = 0; c < 3; c ++ ) a[ j * 4 + c ] = ( P[ j * 3 + c ] - lo[ c ] ) / ( hi[ c ] - lo[ c ] ) * 65535; a[ j * 4 + 3 ] = s % 65536; } }
+		this.beard = this.make( dataTexture( a, w, rows ), r.K, r.K, r.n, false, { uMin: { value: new THREE.Vector3( ...lo ) }, uMax: { value: new THREE.Vector3( ...hi ) } }, 1 ); this.beard.name = 'beard'; this.beard.material.userData.beard = true; this.head.add( this.beard );
 
 	}
 

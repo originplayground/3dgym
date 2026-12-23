@@ -4,7 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { skinMaterial, eyeMaterial, clothMaterial, metalMaterial, fibreMaterial, corneaMaterial } from './materials.js';
 import { createHair } from './hair.js';
 import { fetchPack } from './pack.js';
-import { STUDIO } from './files.js';
+import { STUDIO, skinSheet } from './files.js';
+import { faceMask } from './face.js';
 import { Pose } from './pose.js';
 import { LOOKS, WORLDS } from './looks.js';
 import { RACKS, SLOT, cutOr } from './tailor.js';
@@ -68,6 +69,7 @@ export class Human {
 
 		}
 
+		{ const g = this.meshes.head.geometry; g.setAttribute( '_face', new THREE.BufferAttribute( faceMask( who, g.attributes.position.array, this.pose.r( 'eye.L' ) ), 4 ) ); }
 		if ( L.skin.lip ) this.meshes.head.material.userData.uniforms.uLipTint.value.set( ...L.skin.lip );
 		this.hair = createHair( this, gltf, L.hair, tier );
 		this.body = { ...L.fit, height: this.pose.r( 'head' ).y + 0.16 }; this.shades( L.shades ); this.restPose();
@@ -97,13 +99,31 @@ export class Human {
 	/** Colours that are not geometry. */
 	paint( look ) {
 
-		const { skin, iris, hair, top, bottom, shoe, socks } = look; this.fabric( look );
+		const { skin, iris, hair, top, bottom, shoe, socks, warmth = 0 } = look; this.fabric( look ); this.complexion( look );
 
 		const M = this.meshes, set = ( n, hex, k = 1.35 ) => { const u = M[ n ]?.material.userData.uniforms; if ( ! u || hex === undefined ) return; u.cA.value.set( hex ); u.cC.value.set( hex ).multiplyScalar( k ).addScalar( 0.04 ); M[ n ].material.sheenColor.copy( u.cC.value ); };
-		if ( skin !== undefined ) { const t = skin, c = t < 0 ? [ 1 + 0.60 * t, 1 + 0.68 * t, 1 + 0.74 * t ] : [ 1 + 0.62 * t, 1 + 0.78 * t, 1 + 0.95 * t ]; for ( const n of [ 'head', 'body' ] ) M[ n ].material.color.setRGB( ...c ); }
+		if ( skin !== undefined ) { const t = skin, c = t < 0 ? [ 1 + 0.60 * t, 1 + 0.68 * t, 1 + 0.74 * t ] : [ 1 + 0.62 * t, 1 + 0.78 * t, 1 + 0.95 * t ]; c[ 0 ] *= 1 + 0.07 * warmth; c[ 1 ] *= 1 - 0.015 * Math.abs( warmth ); c[ 2 ] *= 1 - 0.20 * warmth; for ( const n of [ 'head', 'body' ] ) M[ n ].material.color.setRGB( ...c ); }
 		if ( iris !== undefined ) { const u = M.eyes.material.userData.uniforms; u.uIrisIn.value.set( iris ); u.uIrisOut.value.set( iris ).multiplyScalar( 0.4 ); }
-		if ( hair !== undefined ) { const c = new THREE.Color( hair ); for ( const m of this.hair?.mats ?? [] ) { m.userData.uniforms.cRoot.value.copy( c ).multiplyScalar( 0.45 ); m.userData.uniforms.cTip.value.copy( c ); } M.head.material.userData.uniforms.uHair.value.copy( c ).multiplyScalar( 0.4 ); }
+		if ( hair !== undefined ) { const c = new THREE.Color( hair ); for ( const m of this.hair?.mats ?? [] ) { m.userData.uniforms.cRoot.value.copy( c ).multiplyScalar( 0.45 ); m.userData.uniforms.cTip.value.copy( c ); if ( look.tips ) m.userData.uniforms.cEnd.value.set( look.tips ); if ( 'tipsK' in look ) m.userData.uniforms.uEnd.value.set( m.userData.beard ? 0 : look.tipsK, look.grey ); } M.head.material.userData.uniforms.uHair.value.copy( c ).multiplyScalar( 0.4 ); }
 		for ( const n of [ 'crew', 'tank' ] ) set( n, top ); for ( const n of [ 'short', 'tights' ] ) set( n, bottom ); set( 'shoe', shoe, 1.2 ); set( 'socks', socks, 1.1 );
+
+	}
+
+	/** Skin sheets, pigment, make-up, brows, stubble. Untouched keys keep what is there. */
+	complexion( look ) {
+
+		const M = this.meshes, h = M.head.material, b = M.body.material, u = h.userData.uniforms, w = b.userData.uniforms;
+		if ( 'complexion' in look && look.complexion !== ( this.wears ?? 'own' ) ) {
+
+			const k = this.wears = look.complexion; this.sheets ??= { own: [ h.map, b.map ] }; const put = ( [ a, c ] ) => { if ( this.wears !== k ) return; h.map = a; b.map = c; const lip = LOOKS[ this.who ].skin.lip; u.uLipTint.value.set( ...( k === 'own' && lip ? lip : [ 1, 1, 1 ] ) ); this.onskin?.(); };
+			const load = ( part, like ) => new Promise( ( ok, no ) => { const url = skinSheet( this.who, k, part ); if ( ! url ) return no( new Error( `no skin ${ k }` ) ); new THREE.TextureLoader().load( url, ( t ) => { t.flipY = like.flipY; t.colorSpace = like.colorSpace; t.wrapS = like.wrapS; t.wrapT = like.wrapT; t.anisotropy = like.anisotropy; t.channel = like.channel; ok( t ); }, undefined, no ); } );
+			this.skinned = this.sheets[ k ] ? Promise.resolve( put( this.sheets[ k ] ) ) : Promise.all( [ load( 'head', this.sheets.own[ 0 ] ), load( 'body', this.sheets.own[ 1 ] ) ] ).then( ( s ) => { this.sheets[ k ] = s; put( s ); } ).catch( ( e ) => { console.warn( e ); if ( this.wears === k ) this.wears = 'own'; } );
+
+		}
+		if ( 'freckles' in look ) { u.uSpots.value.set( look.freckles, look.moles, look.vitiligo, look.blush ); w.uSpots.value.set( look.freckles, look.moles, look.vitiligo, 0 ); u.uMake.value.set( look.lipK, look.lidK, look.liner, 0 ); u.uLip.value.set( look.lip ); u.uLid.value.set( look.lid ); }
+		if ( 'stubble' in look ) { const c = new THREE.Color( look.hair ).lerp( new THREE.Color( 0x8b8986 ), look.grey * 0.6 ).multiplyScalar( 0.55 ), under = { none: 0, moustache: 0, goatee: 0, circle: 0, chinstrap: 0, short: 0.55, full: 0.7, long: 0.7 }[ look.beard ] ?? 0; u.uStub.value.set( c.r, c.g, c.b, Math.max( look.stubble, under ) ); }
+		if ( look.brow ) { M.brows.material.color.set( look.brow ); M.brows.material.userData.uniforms.uGain.value = LOOKS[ this.who ].browGain * Math.pow( 2.1, look.browFull ); }
+		if ( look.style ) u.uCap.value = look.style === 'bald' ? 0.10 : 1;
 
 	}
 

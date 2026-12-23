@@ -1,6 +1,6 @@
 # Movement atlas
 
-86 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
+109 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
 
 | Tab | What it holds |
 |---|---|

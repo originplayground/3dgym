@@ -140,6 +140,18 @@ export class Move extends Exercise {
 		for ( const key of parts ) each( key, ( i, j, y ) => { const t = top.get( i * 1000 + j ); if ( t ) gap = Math.min( gap, y - t ); } ); return gap;
 
 	}
+	/** The same along any direction n: how far these parts are clear of the others, where one is in front of the other ( minus = pressed in ). A palm on a thigh, a foot on a calf. */
+	clear( parts, under, n ) {
+
+		return this.reading( () => {
+
+			const P = this.h.pose, G = 0.014, u = V( n.y, n.z, n.x ).cross( n ).normalize(), w = n.clone().cross( u ).normalize(), v = V(), s = V(), top = new Map(); let gap = 0.3; const each = ( key, f ) => { for ( const k of [ key, `${ key }L`, `${ key }R` ] ) for ( const p of this.skin[ k ] ?? [] ) { s.set( 0, 0, 0 ); for ( const { b, x: a, v: o } of p ) s.addScaledVector( v.copy( o ).applyQuaternion( P.q[ b ] ).add( P.p[ b ] ), a ); f( Math.round( s.dot( u ) / G ), Math.round( s.dot( w ) / G ), s.dot( n ) ); } };
+			for ( const key of under ) each( key, ( i, j, y ) => { for ( let a = - 1; a < 2; a ++ ) for ( let b = - 1; b < 2; b ++ ) { const k = ( i + a ) * 1000 + j + b; if ( y > ( top.get( k ) ?? - 9 ) ) top.set( k, y ); } } );
+			for ( const key of parts ) each( key, ( i, j, y ) => { const t = top.get( i * 1000 + j ); if ( t !== undefined ) gap = Math.min( gap, y - t ); } ); return gap;
+
+		} );
+
+	}
 	/** A ponytail lies in front of a back pad, never in it: remember the pad's face from the side, two centimetres at a time. */
 	tail() {
 
@@ -227,7 +239,7 @@ export class Move extends Exercise {
 
 			}
 			if ( ! h.u ) slack = Math.max( slack, r.err ); this.contacts.push( { kind: 'hand', i, miss: h.u ? 0 : r.err, free: !! h.u } );
-			if ( h.flat || h.open ) { this.openHand( s, h.flat ? 1 : 0.5 ); if ( h.flat ) this.pads( i ); } else if ( h.rest || this.X.grip === false ) { this.openHand( s, h.fl ?? 0 ); if ( h.fl === 1 ) this.pads( i ); } else { this.fingers( s, i ); this.gripping[ i ] = true; }
+			if ( h.ball ) this.openHand( s, h.fl ?? 0.15 ); else if ( h.flat || h.open ) { this.openHand( s, h.flat ? 1 : 0.5 ); if ( h.flat ) this.pads( i ); } else if ( h.rest || this.X.grip === false ) { this.openHand( s, h.fl ?? 0 ); if ( h.fl === 1 ) this.pads( i ); } else { this.fingers( s, i ); this.gripping[ i ] = true; }
 
 		} );
 		this.slack = slack; T.after?.( this ); return { slack };
@@ -316,7 +328,7 @@ export class Move extends Exercise {
 		}
 		// smoothness: no joint may jump between neighbouring frames
 		let jump = 0, who = ''; const q0 = []; for ( let k = 0; k <= 60; k ++ ) { this.solve( { p: k / 60 } ); P.q.forEach( ( q, i ) => { if ( q0[ i ] ) { const d = 2 * Math.acos( Math.min( 1, Math.abs( q.dot( q0[ i ] ) ) ) ) / rad; if ( d > jump ) { jump = d; who = P.names[ i ] + ' @' + ( k / 60 ).toFixed( 2 ); } } ( q0[ i ] ??= Q() ).copy( q ); } ); }
-		if ( jump > ( this.cycle ? 28 : 13 ) ) bad.push( `jump ${ jump.toFixed( 0 ) } deg ${ who }` );
+		if ( jump > ( this.X.quick ? 1100 * this.period / 60 : this.cycle ? 28 : 13 ) ) bad.push( `jump ${ jump.toFixed( 0 ) } deg ${ who }` );
 		return bad;
 
 	}

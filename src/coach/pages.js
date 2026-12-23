@@ -2,6 +2,8 @@
 const NHS = ( title, path ) => ( { by: 'NHS (UK)', title, url: `https://www.nhs.uk/${ path }/` } );
 /** An excerpt Human Kinetics itself publishes from one of its books. Only the excerpt was read, not the whole book. */
 const HK = ( by, title, path ) => ( { by, title: `${ title } (Human Kinetics, publisher’s excerpt)`, url: `https://us.humankinetics.com/blogs/excerpt/${ path }` } );
+/** Exercise handouts of the American Academy of Orthopaedic Surgeons. */
+const AAOS = ( title, part ) => ( { by: 'American Academy of Orthopaedic Surgeons', title, url: `https://orthoinfo.aaos.org/en/recovery/${ part }-conditioning-program/` } );
 export const PAGES = {
 	atp: { by: 'US Army', year: 2022, title: 'ATP 7-22.02, Holistic Health and Fitness Drills and Exercises', url: 'https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf', pdf: true },
 	ao: { by: 'AO Foundation', title: 'Hand: functional anatomy and biomechanical concepts', url: 'https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/further-reading/hand-functional-anatomy-and-biomechanical-concepts' },
@@ -25,4 +27,23 @@ export const PAGES = {
 	hkglute: HK( 'B. Contreras', 'Bodyweight Strength Training Anatomy, 2nd edition', 'glute-training-ideas' ),
 	hkpilates: HK( 'R. Isacowitz', 'Pilates, 3rd edition', 'front-support-pilates-exercise' ),
 	hkrace: HK( 'D. Magida and M. Rodriguez', 'The Essentials of Obstacle Race Training', 'balance-and-core-exercises' ),
+	hkcmj: HK( 'K. Neeld and B. Patel', 'Strength Training for Hockey', 'countermovement-jump' ),
+	hkkbjump: HK( 'J. Brown', 'Lower Body Training', 'kettlebell-squat-jump' ),
+	hkpower: HK( 'M. S. Ibrahim', 'Train Like a Pro', 'plyometrics-and-power-exercises' ),
+	hkjumpland: HK( 'D. Potach and E. Meira', 'Sport Injury Prevention Anatomy', 'jumping-and-landing-position' ),
+	hkplyo: HK( 'D. Hansen and S. Kennelly', 'Plyometric Anatomy', 'exercise-progressions-to-take-your-workout-to-the-next-level' ),
+	hkbound: HK( 'J. Raether and M. Nein', 'Strength Training for Lacrosse', 'lateral-bound-into-rotational-shot-put-throw' ),
+	hkdbclean: HK( 'National Strength and Conditioning Association', 'Exercise Technique Manual for Resistance Training, 4th edition: dumbbell hang power clean to push press', 'dumbbell-hang-power-clean-to-push-press' ),
+	hkclean: HK( 'G. G. Haff and N. T. Triplett, National Strength and Conditioning Association', 'Essentials of Strength Training and Conditioning, 5th edition', 'power-exercises-power-clean-and-hang-power-clean-variation' ),
+	hkslam: HK( 'E. P. Roetert and M. Kovacs', 'Tennis Anatomy, 2nd edition', 'overhead-rotational-medicine-ball-slam' ),
+	hkoneleg: HK( 'R. Isacowitz and K. Clippinger', 'Pilates Anatomy, 2nd edition: one-leg stretch', 'pilates-one-leg-stretch' ),
+	hkmatwork: HK( 'R. Isacowitz and K. Clippinger', 'Pilates Anatomy, 2nd edition: alignment in mat work', 'putting-alignment-into-action-in-pilates-mat-work' ),
+	hkchairyoga: HK( 'N. Gerstein', 'Motivational Yoga', 'modified-chair-yoga-poses' ),
+	hkhatha: HK( 'D. M. Ambrosini', 'Instructing Hatha Yoga, 3rd edition', 'recognizing-your-yoga-students-needs' ),
+	hkstretch: HK( 'K. Stull', 'Complete Guide to Foam Rolling, 2nd edition', 'what-is-proper-stretching-technique' ),
+	hkrunmob: HK( 'N. S. Gracey and C. Kuzma', 'Breakthrough Women’s Running', 'mobility-moves-for-runners' ),
+	hkrunfast: HK( 'J. Goater and D. Melvin', 'The Art of Running Faster', 'stretching-your-quadriceps-hip-flexors-and-adductors' ),
+	'aaos-foot': AAOS( 'Foot and ankle conditioning program', 'foot-and-ankle' ), 'aaos-hip': AAOS( 'Hip conditioning program', 'hip' ), 'aaos-spine': AAOS( 'Spine conditioning program', 'spine' ),
+	otago: { by: 'Carolina Geriatric Workforce Enhancement Program, University of North Carolina', year: 2024, title: 'Otago Exercise Program: patient exercise guide', url: 'https://www.med.unc.edu/aging/cgwep/wp-content/uploads/sites/865/2024/04/Patient-Exercise-Guide_April-2024-Revision.pdf', pdf: true },
+	'nhs-flex': NHS( 'Flexibility exercises', 'live-well/exercise/flexibility-exercises' ), 'nhs-balance': NHS( 'Balance exercises', 'live-well/exercise/balance-exercises' ),
 };

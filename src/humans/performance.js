@@ -42,7 +42,7 @@ export class Performance {
 	}
 
 	/** Walking, running, pedalling: one unbroken cycle, no rest and no lockout. */
-	turn() { const T = this.press.period ?? 1; let end = false; if ( this.clock >= T ) { this.clock %= T; end = true; } return { name: 'press', p: this.clock / T, x: this.clock / T, end }; }
+	turn() { const T = this.press.period ?? 1; let end = false; if ( this.clock >= T ) { this.clock %= T; end = true; } const p = this.clock / T; return { name: this.press.beats?.find( ( b ) => p < b[ 0 ] )?.[ 1 ] ?? 'press', p, x: p, end }; }
 
 	update( dt, camera ) {
 

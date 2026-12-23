@@ -10,7 +10,7 @@ export const EXERCISES = Object.fromEntries( Object.entries( MOVES ).map( ( [ k,
 for ( const k in EXERCISES ) EXERCISES[ k ].word = TAPE[ k ] ?? WORD[ MOVES[ k ].group ] ?? '';
 export const defaults = ( key, who ) => Object.fromEntries( Object.entries( EXERCISES[ key ].form ).map( ( [ k, f ] ) => [ k, f[ who ] ] ) );
 /** Rhythm of one repetition. A hold is a hold; walking, running and pedalling keep their own beat. */
-export const tempoOf = ( X ) => X.still ? { up: 1.4, hold: 8, down: 1.4, pause: 1.2 } : { up: 1.2, hold: 0.4, down: 2.4, pause: 0.4 };
+export const tempoOf = ( X ) => X.time ? { ...X.time } : X.still ? { up: 1.4, hold: 8, down: 1.4, pause: 1.2 } : { up: 1.2, hold: 0.4, down: 2.4, pause: 0.4 };
 export const limits = ( X ) => ( { up: [ 0.6, 4 ], hold: X.still ? [ 2, 30 ] : [ 0, 2 ], down: [ 1, 6 ], pause: [ 0, 3 ] } );
 
 /** Every joint and every hand, on top of what the literature sets for this exercise. */

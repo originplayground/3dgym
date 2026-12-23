@@ -126,8 +126,9 @@ class Hair {
 
 			const thin = tier.hair, m = hairMaterial( { ...look, width: ( look.width ?? 0.00016 ) / Math.sqrt( thin ) }, tail, { tStrand: { value: t }, uMin: { value: V3( info.min ) }, uMax: { value: V3( info.max ) }, uK: { value: k }, uCols: { value: 2048 }, ...extra } );
 			const mesh = new THREE.Mesh( strip( segs, Math.floor( count * thin ) ), m ); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = tail ? 'ponytail' : 'hair';
-			const size = new THREE.Vector2();
-			mesh.onBeforeRender = ( r, s, cam ) => { r.getDrawingBufferSize( size ); m.userData.uniforms.uPx.value = 2 / ( cam.projectionMatrix.elements[ 5 ] * size.y ); };
+			const size = new THREE.Vector2(), full = mesh.geometry.instanceCount, width = m.userData.uniforms.uWidth.value;
+			mesh.onBeforeRender = ( r, s, cam ) => { r.getDrawingBufferSize( size ); const u = m.userData.uniforms, px = u.uPx.value = 2 / ( cam.projectionMatrix.elements[ 5 ] * size.y );
+				if ( cam.isPerspectiveCamera ) { const e = mesh.matrixWorld.elements, c = cam.matrixWorld.elements, tall = 0.24 / ( px * Math.hypot( e[ 12 ] - c[ 12 ], e[ 13 ] - c[ 13 ], e[ 14 ] - c[ 14 ] ) ), part = Math.min( 1, Math.max( 0.35, Math.ceil( tall / 420 * 20 ) / 20 ) ); mesh.geometry.instanceCount = Math.floor( full * part ); u.uWidth.value = width / Math.sqrt( part ); } }; // a small head on screen needs fewer, slightly wider strands
 			this.mats.push( m ); return mesh;
 
 		};

@@ -1,3 +1,4 @@
+import { quietly } from '../assets/_shared/cable-system.js';
 import { STANDING } from './standing.js';
 import { FLOOR } from './floor.js';
 import { MACHINES } from './machines.js';
@@ -12,10 +13,10 @@ for ( const [ k, az, el ] of [ [ 'squat', 0.2, 0.05 ], [ 'pendulum', 1.15, 0.2 ]
 for ( const [ k, az, el ] of [ [ 'pulldown', - 0.62, 0.08 ], [ 'pushdown', - 0.6, 0.08 ], [ 'cablerow', - 0.5, 0.08 ], [ 'rowing', 0.6, 0.12 ], [ 'stairs', 0.6, 0.1 ], [ 'legpress', 0.5, 0.6 ], ...[ 'bench', 'fly', 'skullcrusher', 'hipthrust', 'bridge', 'deadbug', 'slr' ].map( ( k ) => [ k, 0, 0.75 ] ), [ 'incline', 0, 0.4 ], [ 'machinecrunch', 0, 0.3 ] ] ) MOVES[ k ] = { ...MOVES[ k ], front: { az, el } };
 export const formOf = ( X, who ) => Object.fromEntries( Object.entries( X.form ).map( ( [ k, f ] ) => [ k, f[ who ] ] ) );
 /** rig: reuse equipment that already stands there (only the technique changed). */
-export async function makeMove( key, human, { form = {}, load, thumb, rig } = {} ) {
+export async function makeMove( key, human, { form = {}, load, thumb, rig, tape } = {} ) {
 
-	const X = MOVES[ key ], f = { ...formOf( X, human.who ), ...form, ...( thumb ? { thumb } : {} ) }, kg = load ?? X.start?.[ human.who ]; rig ??= await X.rig( human, kg ); if ( X.lift ) return makeLift( X, human, f, rig );
-	return new Move( human, X, rig, f );
+	const X = MOVES[ key ], f = { ...formOf( X, human.who ), ...form, ...( thumb ? { thumb } : {} ) }, kg = load ?? X.start?.[ human.who ]; rig ??= await X.rig( human, kg ); const set = ( t ) => quietly( () => X.lift ? makeLift( X, human, f, rig, t ) : new Move( human, X, rig, f, t ) );
+	if ( tape?.play?.length ) try { return set( tape ); } catch ( e ) { if ( e.message !== 'fits' ) throw e; console.warn( `${ key }: measured afresh` ); } return set( tape?.rec ? tape : null );
 
 }
 

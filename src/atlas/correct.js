@@ -1,6 +1,7 @@
 // Muscle, joint creases and cloth for any movement on any body, worked out in the browser when an exercise is chosen.
 // Same method as the film pipeline (tools/humans/correctives.py): skin the undressed surface at six moments of the movement, repair it with
 // delta mush, swell the working muscles, let the clothes slide and buckle over it, and store the difference to plain skinning as morph targets.
+// The arithmetic runs in a worker (shape.worker.js, spoken to by shaper.js) so that the picture never waits for it; here is the arithmetic itself.
 import * as THREE from 'three';
 
 const LOOSE = { top: 0.8, base: 0.45, socks: 0.5, crew: 1.35, short: 1.2, tank: 0.55, tights: 0.4 }, KEEP = /^(head|jaw|eye|finger|metacarpal|toe)/, STEPS = 6;
@@ -17,6 +18,8 @@ function net( tri, n ) {
 function smoothen( x, g, steps, keep = 0.4, c = 3 ) { let p = x, q = new Float32Array( x.length ); const n = x.length / c, { off, to } = g; for ( let s = 0; s < steps; s ++ ) { for ( let i = 0; i < n; i ++ ) { const e0 = off[ i ], e1 = off[ i + 1 ], d = e1 - e0; if ( ! d ) { for ( let k = 0; k < c; k ++ ) q[ i * c + k ] = p[ i * c + k ]; continue; } for ( let k = 0; k < c; k ++ ) { let t = 0; for ( let e = e0; e < e1; e ++ ) t += p[ to[ e ] * c + k ]; q[ i * c + k ] = p[ i * c + k ] * keep + t / d * ( 1 - keep ); } } const t = p === x ? new Float32Array( x.length ) : p; p = q; q = t; } return p; }
 function normals( p, t ) { const n = new Float32Array( p.length ); for ( let i = 0; i < t.length; i += 3 ) { const a = t[ i ] * 3, b = t[ i + 1 ] * 3, c = t[ i + 2 ] * 3, ux = p[ b ] - p[ a ], uy = p[ b + 1 ] - p[ a + 1 ], uz = p[ b + 2 ] - p[ a + 2 ], vx = p[ c ] - p[ a ], vy = p[ c + 1 ] - p[ a + 1 ], vz = p[ c + 2 ] - p[ a + 2 ], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; n[ a ] += x; n[ a + 1 ] += y; n[ a + 2 ] += z; n[ b ] += x; n[ b + 1 ] += y; n[ b + 2 ] += z; n[ c ] += x; n[ c + 1 ] += y; n[ c + 2 ] += z; } for ( let i = 0; i < n.length; i += 3 ) { const l = Math.hypot( n[ i ], n[ i + 1 ], n[ i + 2 ] ) || 1; n[ i ] /= l; n[ i + 1 ] /= l; n[ i + 2 ] /= l; } return n; }
 
+export const isPiece = ( k ) => /^(body|head)$/.test( k ) || !! LOOSE[ k ];
+
 export class Correctives {
 
 	/** editor: the loaded Editor of this human (it knows the undressed surface and which vertex of each garment lies on it). */
@@ -26,10 +29,10 @@ export class Correctives {
 		this.si = new Uint16Array( n * 4 ); this.sw = new Float32Array( n * 4 ); const done = new Uint8Array( n );
 		for ( const k of [ 'body', 'head', ...Object.keys( editor.map ).filter( ( k ) => LOOSE[ k ] ) ] ) { const m = H.meshes[ k ], map = editor.map[ k ]; if ( ! m || ! map ) continue; const { skinIndex: a, skinWeight: b } = m.geometry.attributes; for ( let i = 0; i < map.length; i ++ ) { const r = map[ i ]; if ( done[ r ] ) continue; done[ r ] = 1; let s = 0; for ( let c = 0; c < 4; c ++ ) { this.si[ r * 4 + c ] = a.getComponent( i, c ); s += this.sw[ r * 4 + c ] = b.getComponent( i, c ); } for ( let c = 0; c < 4; c ++ ) this.sw[ r * 4 + c ] /= s || 1; } }
 		this.arm = new Float32Array( n ); this.leg = new Float32Array( n ); let keep = new Float32Array( n );
-		for ( let r = 0; r < n; r ++ ) { let f = 0; for ( let c = 0; c < 4; c ++ ) { const nm = this.names[ this.si[ r * 4 + c ] ], w = this.sw[ r * 4 + c ]; if ( KEEP.test( nm ) ) f += w; if ( /^(upper|lower)arm/.test( nm ) ) this.arm[ r ] += w; if ( /^(upperleg|pelvis)/.test( nm ) ) this.leg[ r ] += w; } keep[ r ] = Math.min( 1, Math.max( 0, 1 - 1.6 * f ) ) * ( done[ r ] ? 1 : 0 ); } this.keep = smoothen( keep, this.g, 10, 0.5, 1 ); this.done = done;
+		for ( let r = 0; r < n; r ++ ) { let f = 0; for ( let c = 0; c < 4; c ++ ) { const nm = this.names[ this.si[ r * 4 + c ] ], w = this.sw[ r * 4 + c ]; if ( KEEP.test( nm ) ) f += w; if ( /^(upper|lower)arm/.test( nm ) ) this.arm[ r ] += w; if ( /^(upperleg|pelvis)/.test( nm ) ) this.leg[ r ] += w; } keep[ r ] = Math.min( 1, Math.max( 0, 1 - 1.6 * f ) ) * ( done[ r ] ? 1 : 0 ); } keep = smoothen( keep, this.g, 10, 0.5, 1 ); let top = new Float32Array( n ); for ( const r of editor.map.head ) top[ r ] = 1; top = smoothen( top, this.g, 10, 0.5, 1 ); this.keep = keep.map( ( x, i ) => x * Math.min( 1, Math.max( 0, 1 - 2.4 * top[ i ] ) ) ); this.done = done; // the head keeps plain skinning, so the neck fades to it before the seam
 		this.nb = new Uint32Array( n ); for ( let i = 0; i < n; i ++ ) this.nb[ i ] = this.g.to[ this.g.off[ i ] ] ?? i;
 		// what is drawn: skin directly on the surface; clothes a measured distance above it
-		this.pieces = Object.entries( editor.map ).filter( ( [ k ] ) => H.meshes[ k ] && ( /^(body|head)$/.test( k ) || LOOSE[ k ] ) ).map( ( [ k, map ] ) => {
+		this.pieces = Object.entries( editor.map ).filter( ( [ k ] ) => H.meshes[ k ] && k !== 'head' && isPiece( k ) ).map( ( [ k, map ] ) => {
 
 			const m = H.meshes[ k ], g = m.geometry, cloth = !! LOOSE[ k ], pos = g.attributes.position.array, p = { k, m, g, map, cloth, count: map.length }; if ( ! cloth ) return p;
 			const key = new Map(), weld = new Uint32Array( map.length ), rep = []; for ( let i = 0; i < map.length; i ++ ) { const s = `${ Math.round( pos[ i * 3 ] * 2e4 ) },${ Math.round( pos[ i * 3 + 1 ] * 2e4 ) },${ Math.round( pos[ i * 3 + 2 ] * 2e4 ) },${ map[ i ] }`; let j = key.get( s ); if ( j === undefined ) { j = rep.length; key.set( s, j ); rep.push( i ); } weld[ i ] = j; }
@@ -79,20 +82,28 @@ export class Correctives {
 
 	}
 
-	/** Solve six moments of this movement and install them as morphs c0..c5. */
-	async run( move, { muscles = {}, stop = () => false } = {} ) {
+	/** Bone matrices (3 x 4) of the pose as it stands. */
+	static bones( pose ) { const m = new Float32Array( pose.names.length * 12 ), R = new THREE.Matrix4(), t = new THREE.Vector3(); pose.names.forEach( ( _, i ) => { const q = pose.q[ i ], r = pose.rest[ i ], e = R.makeRotationFromQuaternion( q ).elements; t.copy( r ).applyQuaternion( q ); const p = pose.p[ i ]; m.set( [ e[ 0 ], e[ 4 ], e[ 8 ], p.x - t.x, e[ 1 ], e[ 5 ], e[ 9 ], p.y - t.y, e[ 2 ], e[ 6 ], e[ 10 ], p.z - t.z ], i * 12 ); } ); return m; }
+	/** Six moments of a movement, and what else the arithmetic needs to know about it. */
+	static task( move, muscles = {} ) { const cyc = !! move.cycle || !! move.X?.cycle, at = Array.from( { length: STEPS }, ( _, s ) => cyc ? s / STEPS : s / ( STEPS - 1 ) ); return { cyc, muscles, startsTop: !! move.startsTop, frames: at.map( ( p ) => { move.solve( { p } ); return Correctives.bones( move.h.pose ); } ) }; }
 
-		this.rest(); const { n, tri, g, keep, D, P, N, si, sw } = this, H = this.h, pose = H.pose, f = this.belly( muscles ), out = this.pieces.map( () => [] ), cyc = !! move.cycle || !! move.X?.cycle;
+	/** Solve six moments of this movement and install them as morphs c0..c5. */
+	async run( move, { muscles = {}, stop = () => false } = {} ) { const t = Correctives.task( move, muscles ), out = await this.work( t, stop ); if ( ! out || stop() ) return false; this.install( out ); return true; }
+
+	/** task: what task() returned. Gives [ position, normal ] offsets per piece and moment. */
+	async work( { frames, muscles, cyc, startsTop }, stop = () => false ) {
+
+		this.rest(); const { n, tri, g, keep, D, P, N, si, sw } = this, f = this.belly( muscles ), out = this.pieces.map( () => [] );
 		for ( let s = 0; s < STEPS; s ++ ) {
 
-			await nap(); if ( stop() ) return false; const u = cyc ? s / STEPS : s / ( STEPS - 1 ); move.solve( { p: u } ); const M = pose.names.map( ( _, i ) => { const q = pose.q[ i ], R = new THREE.Matrix4().makeRotationFromQuaternion( q ), r = pose.rest[ i ], t = pose.p[ i ].clone().sub( r.clone().applyQuaternion( q ) ), e = R.elements; return [ e[ 0 ], e[ 4 ], e[ 8 ], t.x, e[ 1 ], e[ 5 ], e[ 9 ], t.y, e[ 2 ], e[ 6 ], e[ 10 ], t.z ]; } );
-			const B = new Float32Array( n * 12 ), X = new Float32Array( n * 3 ); for ( let i = 0; i < n; i ++ ) { const o = i * 12; for ( let c = 0; c < 4; c ++ ) { const w = sw[ i * 4 + c ]; if ( ! w ) continue; const m = M[ si[ i * 4 + c ] ]; for ( let k = 0; k < 12; k ++ ) B[ o + k ] += m[ k ] * w; } const a = i * 3, x = P[ a ], y = P[ a + 1 ], z = P[ a + 2 ]; for ( let r = 0; r < 3; r ++ ) X[ a + r ] = B[ o + r * 4 ] * x + B[ o + r * 4 + 1 ] * y + B[ o + r * 4 + 2 ] * z + B[ o + r * 4 + 3 ]; }
+			await nap(); if ( stop() ) return null; const u = cyc ? s / STEPS : s / ( STEPS - 1 ), M = frames[ s ];
+			const B = new Float32Array( n * 12 ), X = new Float32Array( n * 3 ); for ( let i = 0; i < n; i ++ ) { const o = i * 12; for ( let c = 0; c < 4; c ++ ) { const w = sw[ i * 4 + c ]; if ( ! w ) continue; const m = si[ i * 4 + c ] * 12; for ( let k = 0; k < 12; k ++ ) B[ o + k ] += M[ m + k ] * w; } const a = i * 3, x = P[ a ], y = P[ a + 1 ], z = P[ a + 2 ]; for ( let r = 0; r < 3; r ++ ) X[ a + r ] = B[ o + r * 4 ] * x + B[ o + r * 4 + 1 ] * y + B[ o + r * 4 + 2 ] * z + B[ o + r * 4 + 3 ]; }
 			const S = smoothen( X, g, 26 ), Y = this.frames( S, normals( S, tri ), null, D, new Float32Array( n * 3 ) ); for ( let i = 0; i < n; i ++ ) for ( let c = 0; c < 3; c ++ ) Y[ i * 3 + c ] = X[ i * 3 + c ] + ( Y[ i * 3 + c ] - X[ i * 3 + c ] ) * keep[ i ];
-			let Z = normals( Y, tri ); const load = 0.0045 * ( cyc ? 0.7 : 0.4 + 0.6 * ( move.startsTop ? 1 - u : u ) ); for ( let i = 0; i < n; i ++ ) if ( f[ i ] ) for ( let c = 0; c < 3; c ++ ) Y[ i * 3 + c ] += Z[ i * 3 + c ] * f[ i ] * load; Z = normals( Y, tri );
+			let Z = normals( Y, tri ); const load = 0.0045 * ( cyc ? 0.7 : 0.4 + 0.6 * ( startsTop ? 1 - u : u ) ); for ( let i = 0; i < n; i ++ ) if ( f[ i ] ) for ( let c = 0; c < 3; c ++ ) Y[ i * 3 + c ] += Z[ i * 3 + c ] * f[ i ] * load; Z = normals( Y, tri );
 			this.pieces.forEach( ( p, k ) => out[ k ].push( p.cloth ? this.cloth( p, B, Y, Z ) : this.skin( p, B, Y, Z ) ) );
 
 		}
-		if ( stop() ) return false; this.install( out ); this.cyc = cyc; return true;
+		return out;
 
 	}
 
@@ -124,17 +135,18 @@ export class Correctives {
 
 	}
 
-	/** Back to plain skinning, until the next movement has been worked out. */
-	clear() { for ( let k = 0; k < STEPS; k ++ ) { this.h.setMorph( `c${ k }`, 0 ); this.h.morphs[ `c${ k }` ] = []; } }
+	install( out ) { Correctives.install( this.e, this.pieces, out ); }
+	/** Room for the six moments on every piece from the start, so that no shader has to be built again when they arrive. */
+	static blank( pieces ) { return pieces.map( ( p ) => Array.from( { length: STEPS }, () => [ new Float32Array( p.count * 3 ), new Float32Array( p.count * 3 ) ] ) ); }
+	/** pieces: [ { k, m: mesh, g: geometry, count } ] */
+	static install( E, pieces, out ) {
 
-	install( out ) {
-
-		const H = this.h, E = this.e; E.ex = null; for ( let k = 0; k < STEPS; k ++ ) H.morphs[ `c${ k }` ] = [];
-		this.pieces.forEach( ( p, i ) => { const { m, g } = p, own = E[ `own-${ p.k }` ] ??= { p: g.morphAttributes.position ?? [], n: g.morphAttributes.normal ?? [], d: { ...m.morphTargetDictionary }, i: m.morphTargetInfluences?.length ?? 0 }, dict = { ...own.d }, P = own.p.slice(), N = own.n.slice(), old = m.morphTargetInfluences ?? []; out[ i ].forEach( ( [ dp, dn ], k ) => { dict[ `c${ k }` ] = P.length; H.morphs[ `c${ k }` ].push( [ m, P.length ] ); P.push( new THREE.BufferAttribute( dp, 3 ) ); N.push( new THREE.BufferAttribute( dn, 3 ) ); } ); g.dispose(); g.morphAttributes.position = P; g.morphAttributes.normal = N; g.morphTargetsRelative = true; m.morphTargetDictionary = dict; m.morphTargetInfluences = P.map( ( _, j ) => j < own.i ? old[ j ] ?? 0 : 0 ); } );
+		const H = E.h; E.ex = null; for ( let k = 0; k < STEPS; k ++ ) H.morphs[ `c${ k }` ] = ( H.morphs[ `c${ k }` ] ?? [] ).filter( ( [ m ] ) => ! pieces.some( ( p, i ) => out[ i ] && p.m === m ) );
+		pieces.forEach( ( p, i ) => { if ( ! out[ i ] ) return; const { m, g } = p, own = E[ `own-${ p.k }` ] ??= { p: g.morphAttributes.position ?? [], n: g.morphAttributes.normal ?? [], d: { ...m.morphTargetDictionary }, i: m.morphTargetInfluences?.length ?? 0 }, dict = { ...own.d }, P = own.p.slice(), N = own.n.slice(), old = m.morphTargetInfluences ?? []; out[ i ].forEach( ( [ dp, dn ], k ) => { dict[ `c${ k }` ] = P.length; H.morphs[ `c${ k }` ].push( [ m, P.length ] ); P.push( new THREE.BufferAttribute( dp, 3 ) ); N.push( new THREE.BufferAttribute( dn, 3 ) ); } ); g.dispose(); g.morphAttributes.position = P; g.morphAttributes.normal = N; g.morphTargetsRelative = true; m.morphTargetDictionary = dict; m.morphTargetInfluences = P.map( ( _, j ) => j < own.i ? old[ j ] ?? 0 : 0 ); } );
 
 	}
 
 	/** Blend for a moment of the movement: straight between neighbours, wrapped round for cyclic work. */
-	static blend( human, p, cyc ) { const c = cyc ? ( ( p % 1 ) + 1 ) % 1 * STEPS : Math.min( 1, Math.max( 0, p ) ) * ( STEPS - 1 ); for ( let k = 0; k < STEPS; k ++ ) { let d = Math.abs( c - k ); if ( cyc ) d = Math.min( d, STEPS - d ); human.setMorph( `c${ k }`, Math.max( 0, 1 - d ) ); } }
+	static blend( human, p, cyc ) { const c = cyc ? ( ( p % 1 ) + 1 ) % 1 * STEPS : Math.min( 1, Math.max( 0, p ) ) * ( STEPS - 1 ); for ( let k = 0; k < STEPS; k ++ ) { let d = Math.abs( c - k ); if ( cyc ) d = Math.min( d, STEPS - d ); human.setMorph( `c${ k }`, Math.max( 0, 1 - d ) * ( human.ease ?? 1 ) ); } }
 
 }

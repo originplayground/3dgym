@@ -1,0 +1,66 @@
+// How hard each muscle works at each moment of a movement: what the Muscles button shows.
+// What is measured: lowering a load takes clearly less activation than lifting it (Eccentric muscle actions produce 36% to 154% less activation than
+// concentric muscle actions, ISBS 2010, https://ojs.ub.uni-konstanz.de/cpa/article/view/4531); on the way up in a squat the thighs and low back fade while the glutes come in
+// (van den Tillaar and others 2020, https://pmc.ncbi.nlm.nih.gov/articles/PMC7739732); on a rower back extensors, lats and calves act in the first half of the drive and the
+// arms in the second (Shaharudin and others 2014, https://pmc.ncbi.nlm.nih.gov/articles/PMC4234948). Everything else here is coaching judgement: where in the
+// range the load has the longest lever on the muscle, and the usual textbook order in walking, running and cycling. It shows timing, not a measurement of anybody.
+import { MOVES } from './catalogue.js';
+
+/** Share of the lifting effort while lowering. */
+export const LOWER = 0.55;
+// level at the start (stretched, or bottom), the middle and the end of the lift
+const FLAT = [ 1, 1, 1 ], RISE = [ 0.4, 0.75, 1 ], MID = [ 0.55, 1, 0.75 ], EARLY = [ 1, 0.8, 0.3 ], PULL = { lats: [ 0.65, 1, 0.8 ], biceps: [ 0.45, 0.9, 1 ], rhomboids: [ 0.3, 0.7, 1 ], traps: [ 0.35, 0.7, 1 ], rearDelts: [ 0.3, 0.75, 1 ], forearms: FLAT, abs: FLAT, erectors: FLAT, hams: FLAT, obliques: FLAT },
+	SQUAT = { quads: [ 1, 0.85, 0.3 ], glutes: [ 0.6, 1, 0.8 ], adductors: EARLY, hams: [ 0.8, 1, 0.5 ], erectors: [ 1, 0.9, 0.4 ], calves: [ 0.9, 0.9, 0.5 ], abs: [ 1, 0.9, 0.5 ], biceps: FLAT, soleus: [ 1, 0.8, 0.5 ] },
+	SLED = { quads: [ 1, 0.85, 0.35 ], glutes: [ 1, 0.75, 0.3 ], adductors: EARLY, hams: [ 0.9, 0.8, 0.4 ] }, PRESS = { pecs: [ 0.8, 1, 0.75 ], frontDelts: [ 0.75, 1, 0.8 ], triceps: [ 0.6, 0.85, 1 ], serratus: [ 0.25, 0.6, 1 ], abs: FLAT },
+	OVER = { delts: [ 1, 0.95, 0.65 ], triceps: [ 0.5, 0.85, 1 ], traps: [ 0.35, 0.75, 1 ], serratus: [ 0.45, 0.8, 1 ], pecs: [ 1, 0.5, 0.15 ], abs: FLAT, glutes: FLAT }, CURL = { biceps: [ 0.45, 1, 0.75 ], forearms: [ 0.8, 1, 0.8 ], frontDelts: RISE }, HINGE = { hams: [ 1, 0.85, 0.3 ], glutes: [ 0.8, 1, 0.65 ], erectors: [ 1, 0.9, 0.4 ], quads: [ 1, 0.6, 0.25 ], adductors: [ 1, 0.85, 0.4 ], traps: [ 0.7, 0.9, 1 ], lats: [ 1, 0.8, 0.45 ], forearms: FLAT },
+	RAISE = { sideDelts: [ 0.12, 0.65, 1 ], frontDelts: [ 0.12, 0.65, 1 ], rotatorCuff: [ 0.3, 0.8, 1 ], serratus: [ 0.15, 0.6, 1 ], traps: [ 0.15, 0.6, 1 ] }, EXTEND = { triceps: [ 0.7, 0.9, 1 ], forearms: FLAT, abs: FLAT }, HOLD = [ 0.3, 0.8, 1 ], TOP = [ 0.45, 0.8, 1 ], TURN = { rotatorCuff: [ 0.55, 0.85, 1 ], rearDelts: RISE, traps: RISE, pecs: RISE, lats: RISE };
+const SHAPE = {
+	squat: SQUAT, goblet: SQUAT, airsquat: SQUAT, splitsquat: SQUAT, stepup: SQUAT, sitstand: SQUAT, legpress: SLED, hacksquat: SLED, pendulum: SLED, deadlift: HINGE, sumo: HINGE, rdl: { ...HINGE, erectors: [ 1, 0.85, 0.35 ] },
+	bench: PRESS, incline: PRESS, chestpress: PRESS, inclinepress: PRESS, pushup: PRESS, fly: { pecs: [ 1, 0.85, 0.45 ], frontDelts: [ 1, 0.85, 0.5 ], biceps: [ 1, 0.7, 0.3 ] }, ohp: OVER, dbpress: OVER, press: OVER, machinepress: OVER,
+	row: PULL, onearmrow: PULL, pulldown: PULL, pullup: PULL, machinerow: PULL, highrow: PULL, frontpulldown: PULL, cablerow: PULL, curl: CURL, barcurl: CURL, machinecurl: CURL, lateral: RAISE, scaption: RAISE, skullcrusher: { triceps: [ 1, 0.9, 0.45 ], forearms: FLAT }, pushdown: EXTEND, machinetriceps: EXTEND,
+	legext: { quads: [ 0.6, 0.8, 1 ], tfl: RISE }, seatedcurl: { hams: [ 0.7, 0.9, 1 ], calves: [ 0.7, 0.9, 1 ] }, lyingcurl: { hams: [ 0.75, 1, 0.8 ], calves: [ 0.75, 1, 0.8 ] }, hipthrust: { glutes: TOP, hams: [ 0.8, 0.95, 0.9 ], quads: [ 1, 0.8, 0.5 ], adductors: [ 0.9, 0.9, 0.7 ] }, bridge: { glutes: TOP, hams: [ 0.6, 0.9, 1 ], erectors: TOP }, heelraise: { calves: [ 0.4, 0.8, 1 ], soleus: [ 0.45, 0.8, 1 ] }, machinecrunch: { abs: TOP, obliques: TOP },
+	slr: { quads: [ 0.35, 1, 0.8 ], hipFlexors: [ 0.35, 1, 0.8 ], abs: [ 0.4, 1, 0.8 ] }, sidelift: { gluteMed: [ 0.35, 0.8, 1 ], glutes: [ 0.3, 0.8, 1 ], tfl: [ 0.35, 0.8, 1 ] }, sideer: TURN, cableer: TURN, cableir: TURN, singleleg: { gluteMed: [ 0.25, 1, 1 ], calves: [ 0.3, 1, 1 ], quads: [ 0.4, 0.9, 1 ], abs: [ 0.5, 1, 1 ] },
+};
+// one-sided work: which side a muscle works on as the exercise is shown. L: left only, R: right only, a pair: [ left, right ]
+const L = [ 1, 0 ], R = [ 0, 1 ], SIDE = {
+	onearmrow: { lats: L, rhomboids: L, traps: L, rearDelts: L, biceps: L }, cablerow: { lats: L, rhomboids: L, traps: L, rearDelts: L, biceps: L, obliques: [ 0.7, 1 ] }, cableer: { all: L }, cableir: { all: L }, sideer: { all: R }, sidelift: { all: R }, slr: { quads: L, hipFlexors: L },
+	splitsquat: { quads: [ 1, 0.55 ], glutes: [ 1, 0.3 ], hams: [ 1, 0.3 ], adductors: [ 1, 0.5 ], calves: [ 0.6, 1 ] }, stepup: { quads: L, glutes: L, hams: L, calves: [ 0.6, 1 ] }, singleleg: { gluteMed: L, calves: L, quads: L }, sideplank: { obliques: [ 1, 0.25 ], quadratus: [ 1, 0.25 ], gluteMed: [ 1, 0.3 ] }, birddog: { glutes: [ 0.35, 1 ], rearDelts: L, obliques: [ 1, 0.7 ] }, deadbug: { hipFlexors: [ 0.6, 1 ], obliques: [ 0.8, 1 ] },
+};
+// one leg's cycle from foot strike (walk, run, stairs) or the top of the pedal stroke (bike): [ centre, half width, height ] per burst
+const CYCLE = {
+	walk: { quads: [ [ 0.07, 0.10, 1 ] ], glutes: [ [ 0.06, 0.11, 1 ] ], hams: [ [ 0.95, 0.10, 1 ] ], calves: [ [ 0.38, 0.13, 1 ] ], shins: [ [ 0.02, 0.07, 1 ], [ 0.70, 0.13, 0.7 ] ] },
+	run: { quads: [ [ 0.07, 0.11, 1 ] ], glutes: [ [ 0.05, 0.11, 1 ] ], hams: [ [ 0.92, 0.11, 1 ], [ 0.08, 0.10, 0.6 ] ], calves: [ [ 0.15, 0.11, 1 ] ], hipFlexors: [ [ 0.48, 0.14, 1 ] ], shins: [ [ 0.62, 0.16, 0.9 ], [ 0.97, 0.08, 0.8 ] ] },
+	stairs: { quads: [ [ 0.10, 0.13, 1 ] ], glutes: [ [ 0.14, 0.15, 1 ] ], hams: [ [ 0.20, 0.14, 1 ] ], calves: [ [ 0.38, 0.12, 1 ] ] },
+	bike: { quads: [ [ 0.12, 0.14, 1 ] ], glutes: [ [ 0.20, 0.13, 1 ] ], hams: [ [ 0.38, 0.14, 1 ] ], calves: [ [ 0.30, 0.13, 1 ] ] },
+};
+// the drive of a rowing stroke runs from 0 to 1, the slide back from 1 to 2
+const ROW = { quads: [ [ 0.22, 0.32, 1 ], [ 1.95, 0.15, 0.4 ] ], glutes: [ [ 0.40, 0.32, 1 ] ], calves: [ [ 0.25, 0.3, 1 ] ], hams: [ [ 0.5, 0.35, 1 ], [ 1.75, 0.2, 0.35 ] ], erectors: [ [ 0.45, 0.42, 1 ] ], lats: [ [ 0.55, 0.38, 1 ] ], rhomboids: [ [ 0.82, 0.25, 1 ] ], biceps: [ [ 0.80, 0.24, 1 ] ] };
+const wave = ( bumps, x, turn ) => { let v = 0; for ( const [ c, w, a ] of bumps ) { let d = Math.abs( x - c ); d = Math.min( d, turn - d ); v = Math.max( v, a * Math.exp( - ( ( d / w ) ** 2 ) ) ); } return v; }, wrap = ( x ) => ( ( x % 1 ) + 1 ) % 1;
+const along = ( [ a, b, c ], p ) => { const x = Math.min( 1, Math.max( 0, p ) ); return x < 0.5 ? a + ( b - a ) * x * 2 : b + ( c - b ) * ( x - 0.5 ) * 2; };
+
+/** The eight busiest muscles of an exercise: what the body has room to show at once. */
+export const namesOf = ( X ) => Object.entries( X.muscles ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).slice( 0, 8 ).map( ( x ) => x[ 0 ] );
+
+/** key, e: the standing exercise. Gives ( p, phase ) => { muscle: [ left, right ] }, 0 to 1. */
+export function workOf( key, e ) {
+
+	const X = MOVES[ key ], use = X.muscles, names = namesOf( X ), size = ( k ) => 0.4 + 0.6 * use[ k ]; let finish = 0.4, top = 0, arms;
+	if ( key === 'rowing' || key === 'bike' ) { // read the timing off the machine itself
+
+		const z = [ [], [] ]; for ( let k = 0; k < 24; k ++ ) { e.solve( { p: k / 24 } ); for ( const i of [ 0, 1 ] ) z[ i ].push( e.h.pose.at( `wrist.${ 'LR'[ i ] }` ).z ); }
+		if ( key === 'rowing' ) finish = Math.max( 0.15, z[ 0 ].indexOf( Math.min( ...z[ 0 ] ) ) / 24 ); else { top = wrap( e.S.bt + 0.5 + ( e.S.flip ? 0.5 : 0 ) ); arms = z.map( ( a ) => { const v = a.map( ( _, k ) => a[ ( k + 1 ) % 24 ] - a[ ( k + 23 ) % 24 ] ), m = Math.max( ...v.map( Math.abs ) ) || 1; return v.map( ( x ) => x / m ); } ); }
+
+	}
+	return ( p, phase = 'press' ) => {
+
+		const out = {}; for ( const k of names ) {
+
+			let v; if ( phase === 'rest' ) v = [ 0.03, 0.03 ]; else if ( key === 'rowing' ) { const x = p < finish ? p / finish : 1 + ( p - finish ) / ( 1 - finish ), a = wave( ROW[ k ] ?? [], x, 2 ); v = [ a, a ]; } else if ( e.cycle ) v = [ 0, 1 ].map( ( i ) => { if ( arms && /^(pecs|triceps|lats|biceps)$/.test( k ) ) { const s = arms[ i ][ Math.floor( wrap( p ) * 24 ) % 24 ]; return Math.max( 0, /pecs|triceps/.test( k ) ? s : - s ); } return wave( CYCLE[ key ]?.[ k ] ?? [], wrap( p - top + ( i ? 0.5 : 0 ) ), 1 ); } );
+			else { const a = along( SHAPE[ key ]?.[ k ] ?? HOLD, p ) * ( phase === 'lower' ? LOWER : phase === 'pause' ? 0.7 : 1 ), s = SIDE[ key ]?.[ k ] ?? SIDE[ key ]?.all ?? FLAT; v = [ a * s[ 0 ], a * s[ 1 ] ]; }
+			out[ k ] = [ v[ 0 ] * size( k ), v[ 1 ] * size( k ) ];
+
+		} return out;
+
+	};
+
+}

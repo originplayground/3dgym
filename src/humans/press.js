@@ -1,6 +1,7 @@
 // Shoulder press on src/assets/shoulder-press. The machine's own geometry is the only source of truth:
 // grips come from the press arm, seat and back pad from ray casts, and the body is solved onto them.
 import * as THREE from 'three';
+import { sitting } from './skin.js';
 import { DIM } from '../assets/shoulder-press/index.js';
 import { eul, between } from './pose.js';
 import { Exercise } from './exercise.js';
@@ -31,7 +32,7 @@ export class ShoulderPress extends Exercise {
 		this.back = { p: b1, lean: Math.atan2( b1.z - b2.z, b2.y - b1.y ) };
 		this.cx = off.x;
 		const lean = Math.tan( this.back.lean ); if ( human.hair ) human.hair.backZ = ( y ) => y < 1.32 ? this.back.p.z - ( y - this.back.p.y ) * lean + 0.012 : - 9; // the ponytail lies on the pad
-		this.guard = guard; this.seat = seat; this.setHands(); this.wrap(); this.limits();
+		this.guard = guard; this.seat = seat; this.inmost = grip <= 0.461; this.setHands(); this.wrap(); this.limits();
 
 	}
 
@@ -63,7 +64,7 @@ export class ShoulderPress extends Exercise {
 		const rq = eul( - lean + 7, 0, sway * 0.4 );
 		// hips on the seat, spine against the pad
 		const hipOff = P.r( 'upperleg01.L' ).clone().sub( P.r( 'root' ) ); hipOff.x = 0; hipOff.applyQuaternion( rq );
-		const root = V( this.cx, this.seatAt.y + B.thigh * 0.80, this.back.p.z + 0.13 ).sub( hipOff );
+		const root = V( this.cx, this.seatAt.y + sitting( this.h ).under + ( this.h.perch ?? 0 ), this.back.p.z + 0.13 ).sub( hipOff );
 		const trunk = () => {
 
 			P.begin( root, rq );
@@ -77,7 +78,7 @@ export class ShoulderPress extends Exercise {
 		};
 		trunk();
 		const padZ = ( y ) => this.back.p.z - ( y - this.back.p.y ) * Math.tan( this.back.lean );
-		const s2 = P.at( 'spine02' ); root.z += padZ( s2.y ) + B.upperBack / Math.cos( this.back.lean ) - 0.012 - s2.z; trunk();
+		const s2 = P.at( 'spine02' ); root.z += padZ( s2.y ) + ( sitting( this.h ).blades + ( this.h.lay ?? 0 ) ) / Math.cos( this.back.lean ) - s2.z; trunk();
 		// neck and head: eyes level, chin tucks back as the handles pass, then through
 		const tuck = Math.sin( Math.min( 1, p * 1.6 ) * Math.PI ) ** 2 * 3;
 		const hx = - 2 + look[ 1 ] - tuck * 0.4 + effort * 1.5 - drive * 2, hy = look[ 0 ];

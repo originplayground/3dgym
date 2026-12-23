@@ -29,7 +29,7 @@ import * as G from '../../geometry/index.js';
 import { finishTag, initFinish } from '../../core/finish.js';
 import { createUpholsteredPadGeometry } from '../_shared/upholstered-pad.js';
 import { createSweptTubeGeometry, bentPath, sectionRing, createWeldBeadGeometry } from '../_shared/swept-tube.js';
-import { createPulley, placePulley, sheavePitchRadius, senseFor, createPullRig, CableMesh } from '../_shared/cable-system.js';
+import { createPulley, placePulley, sheavePitchRadius, senseFor, createPullRig, CableMesh, later } from '../_shared/cable-system.js';
 import meta from './meta.json';
 
 const I = G.INCH;
@@ -1095,6 +1095,7 @@ export function build( options = {} ) {
 	let written = '';
 	function writeStack() {
 
+		if ( later( writeStack, writeStack ) ) return;
 		const key = `${state.lift}|${state.plate}`;
 		if ( key === written ) return; // nothing changed (rep holds, repeated calls)
 		written = key;

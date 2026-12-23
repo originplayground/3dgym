@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { skinMaterial, eyeMaterial, clothMaterial, metalMaterial, fibreMaterial, corneaMaterial } from './materials.js';
 import { createHair } from './hair.js';
+import { fetchPack } from './pack.js';
+import { STUDIO } from './files.js';
 import { Pose } from './pose.js';
 import { LOOKS, WORLDS } from './looks.js';
 
-const STUDIO = { male: new URL( './assets/male-studio.glb', import.meta.url ).href, female: new URL( './assets/female-studio.glb', import.meta.url ).href };
 const FILES = { male: new URL( './assets/male.glb', import.meta.url ).href, female: new URL( './assets/female.glb', import.meta.url ).href };
 
 export const TIERS = {
@@ -23,7 +24,7 @@ export async function loadHuman( who, { kit = 'campaign', url = ( kit === 'studi
 	const probe = URL.createObjectURL( new Blob( [ '1' ] ) );
 	if ( ! await fetch( probe ).then( () => true, () => false ) ) loader.register( ( parser ) => { parser.textureLoader = new THREE.TextureLoader( parser.options.manager ); return { name: 'image-textures' }; } );
 	URL.revokeObjectURL( probe );
-	const gltf = data ? await loader.parseAsync( data, '' ) : await loader.loadAsync( url, progress );
+	const gltf = data || url.split( /[?#]/ )[ 0 ].endsWith( '.pk' ) ? await loader.parseAsync( data ?? await fetchPack( url, progress && ( ( loaded ) => progress( { loaded } ) ) ), '' ) : await loader.loadAsync( url, progress );
 	return new Human( who, gltf, TIERS[ tier ], world );
 
 }

@@ -3,12 +3,15 @@
 import * as THREE from 'three';
 import { eul, between } from '../humans/pose.js';
 import { Correctives } from './correct.js';
+import { hit } from './kit.js';
 import { Exercise, swivel } from '../humans/exercise.js';
 import { PALM } from '../humans/grip.js';
+import { skinOf, sitting } from '../humans/skin.js';
+import { Solid } from './contact.js';
 
 export const V = ( x = 0, y = 0, z = 0 ) => new THREE.Vector3( x, y, z ), rad = Math.PI / 180, lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp, SIDES = [ 'L', 'R' ];
 export { eul, between };
-const X = V( 1, 0, 0 ), ss = ( x, a, b ) => THREE.MathUtils.smoothstep( x, a, b ), Q = () => new THREE.Quaternion();
+const X = V( 1, 0, 0 ), UP = V( 0, 1, 0 ), ss = ( x, a, b ) => THREE.MathUtils.smoothstep( x, a, b ), Q = () => new THREE.Quaternion();
 export const smooth = ss;
 /** Direction in the sagittal plane: 0 = up, 90 = forward, 180 = down. */
 export const sag = ( deg, x = 0 ) => V( x, Math.cos( deg * rad ), Math.sin( deg * rad ) ).normalize();
@@ -26,7 +29,7 @@ function flexShoes( human ) {
 
 export class Move extends Exercise {
 
-	constructor( human, spec, rig, form = {} ) {
+	constructor( human, spec, rig, form = {}, tape = null ) {
 
 		super( human, rig, { barR: spec.barR ?? 0.0145, palm: spec.palm ?? 0.88 } ); this.X = spec; this.form = form; this.stick = spec.stick; this.startsTop = spec.startsTop ?? false; this.cycle = spec.cycle; this.setHands(); this.thumb = form.thumb ?? 'around';
 		const P = human.pose, r = ( n ) => P.r( n ), len = ( a, b ) => r( a ).distanceTo( r( b ) ), f = r( 'foot.L' ), t = r( 'toe1-1.L' );
@@ -36,8 +39,9 @@ export class Move extends Exercise {
 		flexShoes( human ); const hy = this.D.hipY, worn = [ 'body', 'crew', 'tank', 'short', 'tights' ].map( ( n ) => human.meshes[ n ]?.geometry.attributes.position ).filter( Boolean ); let pos; const zone = ( y0, y1, x0, x1, pick, from ) => { let o = 0; for ( pos of worn ) for ( let i = 0; i < pos.count; i ++ ) { const y = pos.getY( i ), x = pos.getX( i ); if ( y > y0 && y < y1 && x > x0 && x < x1 ) o = Math.max( o, pick( i ) - from ); } return o; };
 		const h0 = r( 'upperleg01.L' ), s1 = r( 'spine01' ), k0 = r( 'lowerleg01.L' );
 		this.D.butt = zone( hy - 0.10, hy + 0.08, 0.02, 0.12, ( i ) => - pos.getZ( i ), - h0.z ) + 0.004; this.D.back = zone( s1.y - 0.10, s1.y + 0.02, - 0.1, 0.1, ( i ) => - pos.getZ( i ), - h0.z ) + 0.004; this.D.chest = zone( s1.y - 0.16, s1.y + 0.02, - 0.16, 0.16, ( i ) => pos.getZ( i ), h0.z ) + 0.004; this.D.hipSide = zone( hy - 0.08, hy + 0.06, 0, 0.3, ( i ) => pos.getX( i ), 0 ) + 0.004; this.D.under = human.body.thigh; this.D.kneeFront = zone( k0.y - 0.05, k0.y + 0.05, 0, 0.25, ( i ) => pos.getZ( i ), k0.z ) + 0.003; this.D.calf = zone( k0.y - 0.18, k0.y - 0.06, 0, 0.25, ( i ) => - pos.getZ( i ), - k0.z ) + 0.003;
+		this.skin = skinOf( human ); this.D.under = sitting( human ).under; this.D.palm = this.flatHand( 0 ).palm;
 		if ( human.hair ) human.hair.backZ = undefined;
-		this.S = {}; if ( spec.grip !== false ) this.wrap( { thumb: this.thumb } ); spec.setup?.( this, form, rig ); spec.ready?.( this, form, rig ); if ( spec.straight ) this.tauten();
+		this.S = {}; this.tape = tape; if ( spec.grip !== false ) this.wrap( { thumb: this.thumb } ); spec.setup?.( this, form, rig ); spec.ready?.( this, form, rig ); if ( spec.straight ) this.tauten(); if ( tape?.play && tape.at !== tape.play.length ) throw new Error( 'fits' ); this.tape = null; this.tail();
 
 	}
 
@@ -94,6 +98,77 @@ export class Move extends Exercise {
 	/** Put a dumbbell or handle (its grip at the local origin along X) into hand i, or a bar across both. */
 	carry( o, i, turn ) { const h = this.held[ i ]; o.position.copy( h.p ); if ( turn ) o.quaternion.copy( turn ); else { const a = i ? h.a.clone().negate() : h.a, y = V( 0, 1, 0 ); if ( Math.abs( a.y ) > 0.95 ) y.set( 0, 0, 1 ); o.quaternion.copy( between( X, V( 0, 1, 0 ), a, y ) ); } o.updateMatrixWorld( true ); }
 
+	// ------------------------------------------------------------------ this body's own skin against a surface
+	/** Lowest point of these parts of the posed skin above the plane through o with normal n (metres, minus = inside). parts: 'seat back fore'. */
+	low( parts, n, o, side ) { return this.reading( () => this.lowNow( parts, n, o, side ) ); }
+	lowNow( parts, n = UP, o = null, side = 'LR' ) {
+
+		const P = this.h.pose, v = V(); let d = 9; const o0 = o ? o.dot( n ) : 0;
+		for ( const r of parts.split( ' ' ) ) for ( const k of [ r, ...[ ...side ].map( ( s ) => r + s ) ] ) for ( const w of this.skin[ k ] ?? [] ) { let h = 0; for ( const { b, x, v: q } of w ) h += x * ( v.copy( q ).applyQuaternion( P.q[ b ] ).add( P.p[ b ] ).dot( n ) ); if ( h < d ) d = h; }
+		return d - o0;
+
+	}
+	/** Lay the trunk on a surface: hips and shoulder blades both touch it, pressed in as far as padding gives. Moves T.hips along n and turns T.q. seat: also a seat to sit on, { o, n }. on: measure against this solid (padding is rarely flat) instead of the plane. */
+	rest( T, { o, n, on, sink = 0.010, blades = sink, seat, sit = 0.018, arms, spine, knee = 90, flex = 20, at } ) {
+
+		const t = V( 0, n.z, - n.y ); for ( let k = 0; k < 12; k ++ ) { // t runs down the pad, towards the feet or the seat
+
+			if ( at === undefined ) this.settle( { hips: T.hips, q: T.q, spine, foot: SIDES.map( ( s, i ) => ( { dir: seat && flex === 20 ? V( ( i ? - 1 : 1 ) * 0.2, 0, 1 ).applyQuaternion( T.q.clone().invert() ) : this.thighDir( i, flex ), knee } ) ), arms } ); else this.solve( { p: at } );
+			const far = ( parts, s, n, o ) => { const g = s ? this.gap( parts, s ) : 0.05; return g < 0.049 ? g : this.low( parts, n, o ); }, a = far( 'seat', on, n, o ) + sink, b = far( 'back', on, n, o ) + blades, turn = clamp( ( b - a ) / ( this.D.trunk * 0.72 ), - 0.12, 0.12 ); T.hips.addScaledVector( n, - a ); T.q.premultiply( Q().setFromAxisAngle( X, - turn ) );
+			if ( seat ) { const c = far( seat.parts ?? 'seat thigh', seat.on, seat.n, seat.o ) + sit; T.hips.addScaledVector( t, - c / t.dot( seat.n ) ); if ( Math.abs( c ) > 0.0008 ) continue; } if ( Math.abs( a ) < 0.0008 && Math.abs( b ) < 0.0012 ) break;
+
+		}
+		T.lean = Math.atan2( V( 0, 1, 0 ).applyQuaternion( T.q ).z, V( 0, 1, 0 ).applyQuaternion( T.q ).y ) / rad; return T;
+
+	}
+	/** The same for a round bar: distance from these parts of the skin to its surface. c: a point on its axis, a: the axis, r: its radius. */
+	round( parts, c, a, r, side ) { return this.reading( () => this.roundNow( parts, c, a, r, side ) ); }
+	roundNow( parts, c, a, r, side = 'LR' ) { const P = this.h.pose, v = V(), s = V(); let d = 9; for ( const n of parts.split( ' ' ) ) for ( const k of [ n, ...[ ...side ].map( ( x ) => n + x ) ] ) for ( const w of this.skin[ k ] ?? [] ) { s.set( 0, 0, 0 ); for ( const { b, x, v: q } of w ) s.addScaledVector( v.copy( q ).applyQuaternion( P.q[ b ] ).add( P.p[ b ] ), x ); s.sub( c ); const h = s.addScaledVector( a, - s.dot( a ) ).length(); if ( h < d ) d = h; } return d - r; }
+	/** Distance from these parts of the skin to a box whose top is at height y and whose front face is at z (it reaches back from there); minus = inside. */
+	edge( parts, y, z ) { return this.reading( () => this.edgeNow( parts, y, z ) ); }
+	edgeNow( parts, y, z ) { const P = this.h.pose, v = V(), s = V(); let d = 9; for ( const n of parts.split( ' ' ) ) for ( const k of [ n, n + 'L', n + 'R' ] ) for ( const w of this.skin[ k ] ?? [] ) { s.set( 0, 0, 0 ); for ( const { b, x, v: q } of w ) s.addScaledVector( v.copy( q ).applyQuaternion( P.q[ b ] ).add( P.p[ b ] ), x ); if ( s.y < y + 0.05 && s.z < z + 0.05 ) { const u = s.y - y, f = s.z - z, h = u > 0 && f > 0 ? Math.hypot( u, f ) : Math.max( u, f ); if ( h < d ) d = h; } } return d; }
+	/** Sit T.hips down on a seat: legs forward, buttocks and thighs pressed in by `sit`. */
+	perch( T, on, sit = 0.018, at, parts = 'seat thigh' ) { for ( let k = 0; k < 6; k ++ ) { if ( at === undefined ) this.settle( { hips: T.hips, q: T.q, foot: SIDES.map( ( s, i ) => ( { dir: V( ( i ? - 1 : 1 ) * 0.2, 0, 1 ).applyQuaternion( T.q.clone().invert() ), knee: 90 } ) ) } ); else this.solve( { p: at } ); const c = this.gap( parts, on ) + sit; T.hips.y -= c; if ( Math.abs( c ) < 0.0008 ) break; } return T; }
+	/** Fitting a body to its equipment asks for the same distances every time the same default is set up. fits.js holds those readings, to a hundredth of a millimetre, so that they need not be measured again; anything else is measured. */
+	reading( measure ) { const t = this.tape; if ( t?.play ) { if ( t.at >= t.play.length ) throw new Error( 'fits' ); return t.play[ t.at ++ ] / 1e5; } const v = Math.round( measure() * 1e5 ); t?.rec?.push( v ); return v / 1e5; }
+	/** Height of these parts of the skin above other parts of the same body, where one is over the other: a head on a forearm, a hand on a thigh. */
+	over( parts, under ) { return this.reading( () => this.overNow( parts, under ) ); }
+	overNow( parts, under ) {
+
+		const P = this.h.pose, v = V(), s = V(), top = new Map(), G = 0.02; let gap = 0.3; const each = ( key, f ) => { for ( const w of this.skin[ key ] ?? [] ) { s.set( 0, 0, 0 ); for ( const { b, x: a, v: o } of w ) s.addScaledVector( v.copy( o ).applyQuaternion( P.q[ b ] ).add( P.p[ b ] ), a ); f( Math.round( s.x / G ), Math.round( s.z / G ), s.y ); } };
+		for ( const key of under ) each( key, ( i, j, y ) => { for ( let a = - 1; a < 2; a ++ ) for ( let b = - 1; b < 2; b ++ ) { const k = ( i + a ) * 1000 + j + b; if ( y > ( top.get( k ) ?? 0 ) ) top.set( k, y ); } } );
+		for ( const key of parts ) each( key, ( i, j, y ) => { const t = top.get( i * 1000 + j ); if ( t ) gap = Math.min( gap, y - t ); } ); return gap;
+
+	}
+	/** A ponytail lies in front of a back pad, never in it: remember the pad's face from the side, two centimetres at a time. */
+	tail() {
+
+		const H = this.h.hair, m = this.m; if ( ! H || ! m || this.cycle ) return; this.solve( { p: 0 } ); const P = this.h.pose, n = P.at( 'neck01' ), up = P.at( 'head' ).clone().sub( n ).normalize(); if ( up.y < 0.8 ) return; const at = new Map(); let top = - 9;
+		for ( let y = n.y - 0.5; y < n.y + 0.35; y += 0.02 ) { const h = hit( m, V( n.x, y, n.z + 0.04 ), V( 0, 0, - 1 ), /back.?(pad|rest)|head.?(pad|rest)/i ); if ( h && n.z - h.p.z < 0.5 ) { at.set( Math.round( y * 50 ), h.p.z + 0.014 ); top = y; } }
+		if ( at.size ) H.backZ = ( y ) => at.get( Math.round( Math.min( y, top ) * 50 ) ) ?? ( y > top && y < top + 0.12 ? at.get( Math.round( top * 50 ) ) : - 9 ) ?? - 9;
+
+	}
+	/** Distance from these parts of the skin to the nearest surface of some equipment ( metres, minus = inside, 0.05 = nothing within 5 cm ). solid: from this.solid(). */
+	gap( parts, solid, side ) { return this.reading( () => this.gapNow( parts, solid, side ) ); }
+	gapNow( parts, solid, side = 'LR' ) { const P = this.h.pose, v = V(), s = V(); let d = 0.05; for ( const n of parts.split( ' ' ) ) for ( const k of [ n, ...[ ...side ].map( ( x ) => n + x ) ] ) for ( const w of this.skin[ k ] ?? [] ) { s.set( 0, 0, 0 ); for ( const { b, x, v: q } of w ) s.addScaledVector( v.copy( q ).applyQuaternion( P.q[ b ] ).add( P.p[ b ] ), x ); const h = solid.at( s ); if ( h && h.d < d ) d = h.d; } return d; }
+	/** The meshes whose names match, as something to measure against, where they stand now. */
+	solid( name ) { if ( this.tape?.play ) return {}; const g = { updateMatrixWorld: () => this.m.updateMatrixWorld( true ), traverseVisible: ( f ) => this.m.traverseVisible( ( o ) => { if ( o.isMesh && name.test( o.name ) ) f( o ); } ) }; return new Solid( g, new THREE.Box3( V( - 9, - 9, - 9 ), V( 9, 9, 9 ) ) ); }
+	/** Find the x between a and b where f( x ) changes sign. */
+	root( f, a, b, n = 14 ) { const fa = f( a ), fb = f( b ); if ( fa * fb > 0 ) { const x = Math.abs( fa ) < Math.abs( fb ) ? a : b; f( x ); return x; } for ( let k = 0; k < n; k ++ ) { const c = ( a + b ) / 2, y = f( c ); if ( Math.abs( y ) < 0.0003 ) return c; if ( y * fa > 0 ) a = c; else b = c; } return ( a + b ) / 2; }
+	/** Turn one knob ( set( x ) ) between a and b until this part of the skin touches the surface at moment p of the movement. */
+	press( set, a, b, parts, { p = 0, n = UP, o = null, sink = 0.003, side } = {} ) {
+
+		return this.root( ( x ) => { set( x ); this.solve( { p } ); return this.low( parts, n, o, side ) + sink; }, a, b );
+
+	}
+	/** Hand i flat on a surface: how far the wrist joint is above it with the palm down, and how far each finger bends for its pads to touch too. */
+	flatHand( i ) {
+
+		const P = this.h.pose, s = SIDES[ i ], H = this.hand[ i ], mem = this.skin.flat ??= []; if ( mem[ i ] ) return mem[ i ]; const W = P.r( `wrist.${ s }` ), pts = ( r ) => ( this.skin[ r + s ] ?? [] ).map( ( w ) => { const m = w.reduce( ( x, y ) => y.x > x.x ? y : x ); return m.v.clone().add( P.r( P.names[ m.b ] ) ).sub( W ); } ), deep = ( l ) => Math.max( ...l.map( ( v ) => v.dot( H.n ) ) ), palm = deep( pts( 'palm' ) ) - 0.004;
+		return mem[ i ] = { palm, turn: {} };
+
+	}
+
 	// ------------------------------------------------------------------ the solver
 	/** T: { hips, q, spine, neck, look, scap, foot, hand } -> skeleton. See the exercise files for examples. */
 	settle( T, { effort = 0, breath = 0, sway = 0, look = [ 0, 0 ] } = {} ) {
@@ -123,10 +198,10 @@ export class Move extends Exercise {
 			const miss = this.leg( s, target, pole, fq ); slack = Math.max( slack, f.dir ? 0 : miss );
 			if ( f.toes ) for ( const c of P.kids[ P.ix[ `foot.${ s }` ] ] ) { const n = P.names[ c ]; P.world( n, fq.clone().multiply( eul( - f.toes, 0, 0 ) ) ); P.fk( n ); }
 			if ( f.pitch > 0 && ! f.stiff ) for ( const c of P.kids[ P.ix[ `foot.${ s }` ] ] ) { const n = P.names[ c ]; P.world( n, fq.clone().multiply( eul( - f.pitch, 0, 0 ) ) ); P.fk( n ); }
-			this.contacts.push( { kind: 'foot', i, miss: f.dir ? 0 : miss, free: !! f.dir } );
+			this.contacts.push( { kind: 'foot', i, miss: f.dir ? 0 : miss, free: !! ( f.dir || f.free ) } );
 
 		} );
-		this.held = []; const aimed = T.hand?.( this ) ?? T.arms ?? [];
+		this.held = []; this.gripping = [ false, false ]; const aimed = T.hand?.( this ) ?? T.arms ?? [];
 		SIDES.forEach( ( s, i ) => { // ---- arms: the shoulder blade follows the arm, so settle twice
 
 			const sg = i ? - 1 : 1, h = aimed[ i ] ?? { u: this.arm( i, 9, 20 ), w: V( - sg * 0.2, 0, 1 ), elbow: 14, palm: V( - sg, 0, - 0.2 ), rest: true }, H = this.hand[ i ], names = [ `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }` ], fr = h.world ? Q() : top; let r;
@@ -145,14 +220,14 @@ export class Move extends Exercise {
 
 				} else {
 
-					let a = h.a, d = h.d ? h.d.clone() : run ?? h.p.clone().sub( S ); if ( h.flat ) { const n = h.flat.clone().negate(); d.addScaledVector( n, - d.dot( n ) ).normalize(); a = n.clone().cross( d ).multiplyScalar( Math.sign( H.d.clone().cross( H.a ).dot( H.n ) ) ); hq = between( H.a, H.d, a, d ); wrist = h.p.clone().addScaledVector( h.flat, 0.021 * D.H ).addScaledVector( d, - H.len * ( h.at ?? 0.35 ) ); } else { let o = this.hold( { p: h.p, a }, i, d ); if ( h.fit || h.diag ) { a = this.slant( o.wrist, a, S, h ); o = this.hold( { p: h.p, a }, i, d ); } wrist = o.wrist; hq = o.q; } g = { p: h.p, a }; pole = S.clone().add( h.pole ); if ( h.fit ) pole = this.swivel( S, wrist, pole, a, h.fit );
+					let a = h.a, d = h.d ? h.d.clone() : run ?? h.p.clone().sub( S ); if ( h.flat ) { const n = h.flat.clone().negate(); d.addScaledVector( n, - d.dot( n ) ).normalize(); a = n.clone().cross( d ).multiplyScalar( Math.sign( H.d.clone().cross( H.a ).dot( H.n ) ) ); hq = between( H.a, H.d, a, d ); wrist = h.p.clone().addScaledVector( h.flat, D.palm ).addScaledVector( d, - H.len * ( h.at ?? 0.35 ) ); } else { let o = this.hold( { p: h.p, a }, i, d ); if ( h.fit || h.diag ) { a = this.slant( o.wrist, a, S, h ); o = this.hold( { p: h.p, a }, i, d ); } wrist = o.wrist; hq = o.q; } g = { p: h.p, a }; pole = S.clone().add( h.pole ); if ( h.fit ) pole = this.swivel( S, wrist, pole, a, h.fit );
 
 				}
 				r = P.limb( ...names, wrist, pole, hq, { twist: 0.35, roll: 0.6, reach: h.reach ?? 0.996 } ); const hu = P.at( names[ 2 ] ).clone().sub( P.at( names[ 0 ] ) ).applyQuaternion( top.clone().invert() ).normalize(); el = Math.acos( clamp( - hu.y, - 1, 1 ) ) / rad; plane = clamp( hu.z / Math.max( 0.2, Math.hypot( hu.x, hu.z ) ), - 0.4, 1 ); this.held[ i ] = g; run = P.at( names[ 4 ] ).clone().sub( P.at( names[ 2 ] ) ).normalize();
 
 			}
 			if ( ! h.u ) slack = Math.max( slack, r.err ); this.contacts.push( { kind: 'hand', i, miss: h.u ? 0 : r.err, free: !! h.u } );
-			if ( h.flat || h.open ) this.openHand( s, h.flat ? 1 : 0.5 ); else if ( h.rest || this.X.grip === false ) this.openHand( s, h.fl ?? 0 ); else this.fingers( s, i );
+			if ( h.flat || h.open ) { this.openHand( s, h.flat ? 1 : 0.5 ); if ( h.flat ) this.pads( i ); } else if ( h.rest || this.X.grip === false ) { this.openHand( s, h.fl ?? 0 ); if ( h.fl === 1 ) this.pads( i ); } else { this.fingers( s, i ); this.gripping[ i ] = true; }
 
 		} );
 		this.slack = slack; T.after?.( this ); return { slack };
@@ -184,11 +259,23 @@ export class Move extends Exercise {
 
 	gripAt( i, wrist, q ) { const H = this.hand[ i ], h = this.D.hand; return wrist.clone().add( H.d.clone().multiplyScalar( h * this.palm ).addScaledVector( H.n, this.barR + h * PALM ).applyQuaternion( q ) ); }
 	/** Relaxed (0) or flat on a surface (1). */
-	openHand( s, flat ) { const P = this.h.pose, H = this.hand[ s === 'L' ? 0 : 1 ]; for ( let k = 2; k <= 5; k ++ ) for ( let j = 1; j <= 3; j ++ ) { const n = `finger${ k }-${ j }.${ s }`, seg = j < 3 ? P.r( `finger${ k }-${ j + 1 }.${ s }` ).clone().sub( P.r( n ) ) : P.r( n ).clone().sub( P.r( `finger${ k }-2.${ s }` ) ), up = seg.normalize().dot( H.n ), prev = j > 1 ? this._f : 0, now = - Math.asin( clamp( up, - 1, 1 ) ) * flat; this._f = now; P.local( n, Q().setFromAxisAngle( H.k, now - prev ) ); P.fk( n ); } if ( flat > 0.9 ) { // the thumb lies beside the hand, in its plane
+	openHand( s, flat ) { const P = this.h.pose, H = this.hand[ s === 'L' ? 0 : 1 ], loose = 1 - flat, turn = Math.sign( H.n.clone().cross( H.d ).dot( H.a ) );
+		const side = ( k ) => { const g = P.r( `finger${ k }-3.${ s }` ).clone().sub( P.r( `finger${ k }-1.${ s }` ) ); return Math.atan2( g.dot( H.a ), g.dot( H.d ) ); }, mid = side( 3 ), close = ( k ) => Q().setFromAxisAngle( H.n, - turn * ( side( k ) - mid ) * lerp( 0.95, 0.45, flat ) ); // fingers side by side when relaxed, a little apart when they carry weight
+		const n1 = `finger1-1.${ s }`, t1 = side( 1 ) - mid; P.local( n1, Q().setFromAxisAngle( H.n, - turn * Math.sign( t1 ) * 0.34 * loose ) ); P.fk( n1 );
+		for ( let k = 2; k <= 5; k ++ ) for ( let j = 1; j <= 3; j ++ ) { const n = `finger${ k }-${ j }.${ s }`, seg = j < 3 ? P.r( `finger${ k }-${ j + 1 }.${ s }` ).clone().sub( P.r( n ) ) : P.r( n ).clone().sub( P.r( `finger${ k }-2.${ s }` ) ), up = seg.normalize().dot( H.n ), prev = j > 1 ? this._f : 0, now = - Math.asin( clamp( up, - 1, 1 ) ) * flat; this._f = now; const curl = loose * [ 0, 13, 22, 11 ][ j ] * ( 0.8 + ( k - 2 ) * 0.2 ) * rad, q = Q().setFromAxisAngle( H.k, now - prev + curl ); P.local( n, j === 1 ? q.multiply( close( k ) ) : q ); P.fk( n ); } if ( flat > 0.9 ) { // the thumb lies beside the hand, in its plane
 
 		const n = `finger1-1.${ s }`, b = P.r( n ), w = P.r( `wrist.${ s }` ), t = P.r( `finger1-3.${ s }` ), t2 = t.clone().add( t.clone().sub( P.r( `finger1-2.${ s }` ) ) ), L = t2.distanceTo( b ), bn = b.clone().sub( w ).dot( H.n ), tn = t2.clone().sub( b ).dot( H.n ), ang = Math.asin( clamp( tn / L, - 1, 1 ) ) - Math.asin( clamp( ( 0.004 - bn ) / L, - 1, 1 ) ); if ( ang > 0 ) { P.local( n, Q().setFromAxisAngle( t2.sub( b ).normalize().cross( H.n ).normalize(), - ang ) ); P.fk( n ); }
 
 	} }
+
+	/** Fingers of a flat hand: each one turned at the knuckle until its pads lie in the plane of the palm. Worked out once for this body. */
+	pads( i ) {
+
+		const P = this.h.pose, s = SIDES[ i ], H = this.hand[ i ], F = this.flatHand( i ), q = P.rot( `wrist.${ s }` ), n = H.n.clone().applyQuaternion( q ).negate(), o = P.at( `wrist.${ s }` ).clone().addScaledVector( n, - F.palm );
+		for ( const k of [ 1, 2, 3, 4, 5 ] ) { const b = `finger${ k }-1.${ s }`, q0 = P.rot( b ).clone(), ax = ( k === 1 ? P.r( `finger1-3.${ s }` ).clone().sub( P.r( b ) ).normalize().cross( H.n ).normalize().negate() : H.k.clone() ).applyQuaternion( q ), put = ( a ) => { P.world( b, Q().setFromAxisAngle( ax, a ).multiply( q0 ) ); P.fk( b ); }; const part = k === 1 ? 'thumb' : `f${ k }`;
+			if ( F.turn[ k ] === undefined ) { let a = - 0.5, c = 0.5; const f = ( x ) => { put( x ); return this.lowNow( part, n, o, s ) + 0.0015; }; const fa = f( a ), fc = f( c ); if ( fa * fc > 0 ) { F.turn[ k ] = Math.abs( fa ) < Math.abs( fc ) ? a : c; } else { for ( let j = 0; j < 14; j ++ ) { const m = ( a + c ) / 2; if ( f( m ) * fa > 0 ) a = m; else c = m; } F.turn[ k ] = ( a + c ) / 2; } } put( F.turn[ k ] ); }
+
+	}
 
 	solve( o ) { const T = this.X.pose( this, o.p, o ); const r = this.settle( T, o ); Correctives.blend( this.h, o.p, this.cycle ); return { ...r, hands: this.held }; }
 

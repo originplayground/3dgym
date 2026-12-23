@@ -16,7 +16,7 @@ const here = dirname( fileURLToPath( import.meta.url ) ), recipe = JSON.parse( r
 const run = ( c, a, soft ) => { const r = spawnSync( c, a, { stdio: [ 'ignore', 'pipe', 'inherit' ], encoding: 'utf8', maxBuffer: 1 << 28 } ); if ( r.status !== 0 ) { console.error( r.signal ?? '', r.stdout?.slice( - 2000 ) ); if ( soft ) return null; process.exit( r.status || 1 ); } return r.stdout; }; // a killed process has no status, only a signal
 // one camera and one world per lift: the working joints side-on enough to judge, the face still visible
 const SET = {
-	squat: { shot: { az: 0.38, el: 0.06, dist: 3.7, at: [ 0, 1.0, 0 ], cam: 0.0006 }, world: 'ultramarine' },
+	squat: { shot: { az: 0.38, el: 0.06, dist: 3.7, at: [ 0, 1.0, 0 ], cam: 0.0006 }, world: 'ultramarine', rim: 25 }, // from this side the rim light glares off the temple
 	pulldown: { shot: { az: - 1.0, el: 0.05, dist: 4.4, at: [ 0, 1.1, - 0.32 ], cam: 0.0006 }, world: 'oxblood' },
 	press: { shot: { az: 0.6, el: 0.05, dist: 4.25, at: [ 0.1, 0.9, 0.12 ], cam: 0.0006 }, world: 'chalk' },
 }[ recipe.exercise ];
@@ -27,7 +27,7 @@ const { cam, ...shot } = SET.shot;
 // short batches: Cycles holds several gigabytes, and a batch that dies is simply run again
 for ( let todo = left(), tries = 0; todo.length; todo = left() ) { if ( tries ++ > n / 20 ) { console.error( `${ todo.length } frames could not be rendered` ); process.exit( 1 ); } run( o[ 'blender-python' ], [ join( here, 'shoot.py' ), join( here, `../../src/humans/assets/${ recipe.who }-studio.glb` ), work, '-', work, JSON.stringify( {
 	frames: todo.slice( 0, 45 ), shots: [ { shot: 'full', ...shot, drift: [ cam * 30, n ] } ], w: + o.w, h: + o.h, spp: + o.spp, threads: + o.threads, vellus: 5000, exposure: 0.35, grade: 'AgX - Punchy', room: { world, light: 0.55 * world.sky, glow: 0.3 },
-	lights: [ [ [ - 2.7, 4.3, 4.7 ], [ 0, 0.95, 0 ], [ 2.4, 2.4 ], 620 * world.key, [ 1, 0.94, 0.86 ] ], [ [ 0.5, 6.5, 0.9 ], [ 0, 0, 0 ], [ 5, 5 ], 260 * world.sky, [ 1, 0.985, 0.965 ] ], [ [ 4.2, 3, - 4 ], [ 0, 1.1, 0 ], [ 0.9, 3.2 ], 190, [ 1, 1, 1 ] ], [ [ - 4.6, 2.6, - 3.4 ], [ 0, 1.1, 0 ], [ 0.7, 3 ], 110, [ 1, 1, 1 ] ] ] } ) ], true ); }
+	lights: [ [ [ - 2.7, 4.3, 4.7 ], [ 0, 0.95, 0 ], [ 2.4, 2.4 ], 620 * world.key, [ 1, 0.94, 0.86 ] ], [ [ 0.5, 6.5, 0.9 ], [ 0, 0, 0 ], [ 5, 5 ], 260 * world.sky, [ 1, 0.985, 0.965 ] ], [ [ 4.2, 3, - 4 ], [ 0, 1.1, 0 ], [ 0.9, 3.2 ], SET.rim ?? 190, [ 1, 1, 1 ] ], [ [ - 4.6, 2.6, - 3.4 ], [ 0, 1.1, 0 ], [ 0.7, 3 ], 110, [ 1, 1, 1 ] ] ] } ) ], true ); }
 if ( o.only ) process.exit( 0 ); // --only 0,44 renders those stills and stops
 run( o.ffmpeg, [ '-y', '-loglevel', 'error', '-framerate', String( o.fps ), '-i', join( work, '%04d.png' ), '-c:v', 'libx264', '-crf', '19', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out ] );
 console.log( out, n, 'frames' );

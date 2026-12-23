@@ -472,6 +472,12 @@ export function solveCablePath( nodes, offsets = {} ) {
 // 3. cable mesh (in-place updates)
 // =======================================================================================
 
+let asleep = null;
+/** Run f while cables keep their shape: a search that moves a machine a hundred times only needs the cables drawn once, at the end. */
+export function quietly( f ) { if ( asleep ) return f(); asleep = new Map(); try { return f(); } finally { const due = asleep; asleep = null; for ( const f of due.values() ) f(); } }
+/** While quiet: remember to draw this at the end, and say so. */
+export const later = ( who, f ) => { if ( ! asleep ) return false; asleep.set( who, f ); return true; };
+
 export class CableMesh {
 
 	/**
@@ -567,6 +573,8 @@ export class CableMesh {
 	}
 
 	_write( pts, s ) {
+
+		if ( later( this, () => this._write( pts, s ) ) ) return;
 
 		const N = this.rings, K = this.K, r = this.radius;
 		const P = this.pos.array, Nn = this.nor.array, U = this.uv.array, ST = this.st.array, TA = this.tan.array;

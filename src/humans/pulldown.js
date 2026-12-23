@@ -1,6 +1,7 @@
 // Lat pulldown on src/assets/lat-pulldown. The lifter faces the tower, thighs under the rollers; the bar follows the machine's own
 // line of pull, the trunk stays tall with a slight lean, and the shoulder blades set down and back before the elbows drive.
 import * as THREE from 'three';
+import { sitting } from './skin.js';
 import { DIM } from '../assets/lat-pulldown/index.js';
 import { eul } from './pose.js';
 import { Exercise, swivel } from './exercise.js';
@@ -81,7 +82,7 @@ export class LatPulldown extends Exercise {
 
 		const P = this.h.pose, B = this.h.body, lean = lerp( this.lean[ 0 ], this.lean[ 1 ], ss( p, 0, 1 ) ), set = ss( p, 0, 0.35 ); // blades first, then arms
 		const rq = eul( - lean + 3, 0, sway * 0.3 ), hipOff = P.r( 'upperleg01.L' ).clone().sub( P.r( 'root' ) ); hipOff.x = 0; hipOff.applyQuaternion( rq );
-		const root = V( 0, this.seatY + B.thigh * 0.80, this.hipZ ).sub( hipOff ), ex = 2 + set * 4 + breath * 1.2;
+		const root = V( 0, this.seatY + sitting( this.h ).under + ( this.h.perch ?? 0 ), this.hipZ ).sub( hipOff ), ex = 2 + set * 4 + breath * 1.2;
 		P.begin( root, rq );
 		P.world( 'spine05', eul( - lean + 2, 0, sway * 0.3 ) ); P.world( 'spine04', eul( - lean, 0, sway * 0.2 ) ); P.world( 'spine03', eul( - lean - ex * 0.4, 0, 0 ) );
 		P.world( 'spine02', eul( - lean - ex * 0.7 - breath * 0.6, 0, - sway * 0.2 ) ); P.world( 'spine01', eul( - lean + 2 - ex * 0.5 - breath, 0, - sway * 0.3 ) ); P.fk();
@@ -101,8 +102,8 @@ export class LatPulldown extends Exercise {
 		[ 'L', 'R' ].forEach( ( s, i ) => {
 
 			const sg = i ? - 1 : 1, hip = P.at( `upperleg01.${ s }` ).clone(), r = ( n ) => P.r( `${ n }.${ s }` ), th = r( 'lowerleg01' ).distanceTo( r( 'upperleg01' ) );
-			const t = ( this.plant ??= [] )[ i ] ??= V( sg * 0.165, r( 'foot' ).y, this.hipZ + th * 0.93 );
-			t.z = this.hipZ + th * 0.93; P.world( `pelvis.${ s }`, rq ); P.fk( `pelvis.${ s }` ); this.leg( s, t, V( sg * 0.17, hip.y + 1.2, hip.z + 1.4 ), this.footQ( s, 8 ) );
+			const t = ( this.plant ??= [] )[ i ] ??= V( sg * 0.165, 0, this.hipZ + th * 0.93 );
+			t.y = r( 'foot' ).y + ( this.h.step ?? 0 ); t.z = this.hipZ + th * 0.93; P.world( `pelvis.${ s }`, rq ); P.fk( `pelvis.${ s }` ); this.leg( s, t, V( sg * 0.17, hip.y + 1.2, hip.z + 1.4 ), this.footQ( s, 8 ) );
 
 		} );
 		this.correct( p ); return { slack, hands };

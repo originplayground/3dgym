@@ -54,5 +54,8 @@ Add an entry to the file that fits (`machines.js`, `standing.js`, `floor.js`, `c
 npm run check:moves         # movement and standards. Add exercise keys to narrow it: -- squat,row
 npm run check:evidence      # quotes against their sources. Needs the internet
 npm run check:coach         # answers, emergencies first, honest gaps
+npm run fits               # record how each body settles on each machine (src/atlas/fits); run after changing a pose, a machine or a body
+npm run check:fits         # the recordings still give the same stance as measuring afresh
+npm run pack:humans        # squeeze the athletes (.glb, .bin) into the .pk files the site loads; run after tools/humans/build.py
 npm run build:app && npm run check:app     # the built site in a real browser, desktop and phone sizes
 ```

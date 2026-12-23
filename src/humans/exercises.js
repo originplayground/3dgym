@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ShoulderPress } from './press.js';
 import { LatPulldown } from './pulldown.js';
 import { BackSquat } from './squat.js';
+import { setSafeties } from './rack.js';
 
 const near = ( v, a, b ) => v >= a && v <= b;
 /** Each check: label, live value, target in words, pass. e = exercise, a = measure() at the bottom (p 0), b = at the top (p 1). */
@@ -17,10 +18,10 @@ export const EXERCISES = {
 
 			const [ rack, bp ] = await Promise.all( [ import( '../assets/power-rack/index.js' ), import( '../assets/bumper-plates/index.js' ) ] ), plates = []; let left = ( load - 20 ) / 2; for ( const k of [ 20, 15, 10, 5 ] ) while ( left >= k ) { plates.push( k ); left -= k; }
 			const group = new THREE.Group(), r = rack.build( { finish: 'Stealth Black', jcupHole: 5, safetyHole: 11 } ), bar = new THREE.Group(), full = bp.loadedBarScene( { perSide: plates, material: 'bumper-black' } ), axis = new THREE.Box3().setFromObject( full ).getCenter( new THREE.Vector3() );
-			full.position.sub( axis ); bar.add( full ); group.add( r, bar ); group.userData.bar = bar; return group;
+			full.position.sub( axis ); bar.add( full ); group.add( r, bar ); bar.userData.free = true; group.userData.bar = bar; group.userData.rack = r; return group;
 
 		},
-		on: ( human, m, form ) => new BackSquat( human, { group: m, bar: m.userData.bar }, form ),
+		on: ( human, m, form ) => { const e = new BackSquat( human, { group: m, bar: m.userData.bar }, form ); e.solve( { p: 0 } ); e.safety = setSafeties( m.userData.rack, m.userData.bar.position.y - e.barR ); return e; }, // deeper or shallower, the safeties follow
 		checks: ( e, a, b ) => [
 			[ 'Hip to knee depth', a.thighDrop > 0.5 ? `${ a.thighDrop.toFixed( 0 ) }° high` : `${ ( - a.thighDrop ).toFixed( 0 ) }° below level`, 'thigh parallel or lower', a.thighDrop <= 0.6 && a.thighDrop > - 12 ],
 			[ 'Trunk against shin', `${ Math.abs( a.trunk - a.shank ).toFixed( 0 ) }° apart`, 'parallel, within 10°', Math.abs( a.trunk - a.shank ) <= 10 ],

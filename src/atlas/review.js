@@ -7,7 +7,7 @@ import { LOOK } from '../humans/athlete.js';
 import { Correctives } from './correct.js';
 import { MOVES, makeMove, thumbsOf } from './catalogue.js';
 import { measure } from './standards.js';
-import { contacts } from './contact.js';
+import { contacts, clashes } from './contact.js';
 import { judge } from './rests.js';
 
 const q = new URLSearchParams( location.search ), who = q.get( 'who' ) ?? 'male', renderer = new THREE.WebGLRenderer( { antialias: true, preserveDrawingBuffer: true } );
@@ -25,14 +25,14 @@ window.__show = async ( key, p, { az, el, dist, at, on, form } = {} ) => {
 const f1 = ( o ) => Object.fromEntries( Object.entries( o ).map( ( [ k, v ] ) => [ k, typeof v === 'number' ? + v.toFixed( k === 'kneeLine' ? 3 : 0 ) : f1( v ) ] ) );
 /** Skin against equipment: what should rest rests, what holds holds, nothing sinks in further than flesh and foam give. */
 const touch = ( key, e ) => ( e.cycle ? [ 0, 0.25, 0.5, 0.75 ] : [ 0, 0.5, 1 ] ).flatMap( ( p ) => judge( key, e, contacts( e, p ), p ) );
-window.__check = async ( key, o ) => { const e = await window.__use( key, o ), bad = e.audit(), hit = [ ...e.collide(), ...e.pierce?.() ?? [] ], an = [ 0, 1 ].map( ( p ) => { e.solve( { p } ); return f1( e.angles() ); } ); return { bad, hit, an, touch: touch( key, e ), std: measure( key, e ).list, grip: e.grip && { gaps: e.grip.gaps, thumbGap: e.grip.thumbGap, touch: e.grip.touch, thumbIn: e.grip.thumbIn } }; };
+window.__check = async ( key, o ) => { const e = await window.__use( key, o ), bad = [ ...e.audit(), ...clashes( e ) ], hit = [ ...e.collide(), ...e.pierce?.() ?? [] ], an = [ 0, 1 ].map( ( p ) => { e.solve( { p } ); return f1( e.angles() ); } ); return { bad, hit, an, touch: touch( key, e ), std: measure( key, e ).list, grip: e.grip && { gaps: e.grip.gaps, thumbGap: e.grip.thumbGap, touch: e.grip.touch, thumbIn: e.grip.thumbIn } }; };
 /** Changing a slider on standing equipment must give the same pose as setting it up afresh. */
 window.__reuse = async ( key ) => { const X = MOVES[ key ], f = Object.fromEntries( Object.entries( X.form ).map( ( [ k, v ] ) => [ k, v.max ] ) ), at = ( e ) => [ 0, 0.5, 1 ].flatMap( ( p ) => { e.solve( { p } ); return human.pose.p.map( ( v ) => v.clone() ); } ), a = await makeMove( key, human ), b = at( await makeMove( key, human, { form: f, rig: a.m } ) ), c = at( await makeMove( key, human, { form: f } ) ); return Math.max( ...b.map( ( v, i ) => v.distanceTo( c[ i ] ) ) ); };
 /** Both ends of every slider, the lightest and heaviest load, every thumb position on offer. */
 window.__ends = async ( key, skin = true ) => {
 
 	const X = MOVES[ key ], L = X.loads ?? [], sets = [ ...Object.entries( X.form ?? {} ).flatMap( ( [ k, f ] ) => [ [ `${ k } ${ f.min }`, { form: { [ k ]: f.min } } ], [ `${ k } ${ f.max }`, { form: { [ k ]: f.max } } ] ] ), ...( L.length ? [ [ `load ${ L[ 0 ] }`, { load: L[ 0 ] } ], [ `load ${ L.at( - 1 ) }`, { load: L.at( - 1 ) } ] ] : [] ), ...thumbsOf( key ).slice( 1 ).map( ( t ) => [ `thumb ${ t }`, { thumb: t } ] ) ], out = [];
-	for ( const [ name, o ] of sets ) { const e = await makeMove( key, human, o ), bad = e.audit(); if ( e.grip && Math.max( ...e.grip.gaps ) > 0.6 ) bad.push( `finger gap ${ Math.max( ...e.grip.gaps ) } mm` ); if ( skin ) bad.push( ...touch( key, e ) ); if ( bad.length ) out.push( `${ name }: ${ bad.slice( 0, 4 ).join( ', ' ) }` ); e.m.traverse( ( q ) => q.geometry?.dispose() ); } return { n: sets.length, out };
+	for ( const [ name, o ] of sets ) { const e = await makeMove( key, human, o ), bad = [ ...e.audit(), ...clashes( e, [ 0, 0.5, 1 ] ) ]; if ( e.grip && Math.max( ...e.grip.gaps ) > 0.6 ) bad.push( `finger gap ${ Math.max( ...e.grip.gaps ) } mm` ); if ( skin ) bad.push( ...touch( key, e ) ); if ( bad.length ) out.push( `${ name }: ${ bad.slice( 0, 4 ).join( ', ' ) }` ); e.m.traverse( ( q ) => q.geometry?.dispose() ); } return { n: sets.length, out };
 
 };
 window.__ready = true;

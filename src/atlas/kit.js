@@ -4,15 +4,17 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 const F = { finish: 'Stealth Black' }, V = ( x, y, z ) => new THREE.Vector3( x, y, z );
 export const split = ( load, bar = 20 ) => { const o = []; let left = ( load - bar ) / 2; for ( const k of [ 20, 15, 10, 5 ] ) while ( left >= k ) { o.push( k ); left -= k; } return o; };
-export async function barbell( load ) { const bp = await import( '../assets/bumper-plates/index.js' ), g = new THREE.Group(), full = bp.loadedBarScene( { perSide: split( load ), material: 'bumper-black' } ); full.position.sub( new THREE.Box3().setFromObject( full ).getCenter( V() ) ); g.add( full ); return g; }
-export async function plainBar() { const m = await import( '../assets/olympic-barbell/index.js' ), g = new THREE.Group(), b = m.build( {} ); b.position.y = - 0.034; g.add( b ); return g; }
-export async function ezBar() { const m = await import( '../assets/ez-curl-bar/index.js' ), g = new THREE.Group(), b = m.build( {} ), s = b.userData.barSpec; b.position.y = - ( s.axisY ?? 0.034 ); g.add( b ); g.userData.camber = b.userData.dims?.camber; return g; }
-export async function dumbbell( kg ) { const m = await import( '../assets/dumbbells/index.js' ), g = new THREE.Group(), b = m.build( { weight: kg, units: 'kg' } ); b.position.y = - b.userData.anchors.grip.position.y; g.add( b ); g.userData.r = b.userData.anchors.grip.radius; g.userData.head = b.userData.anchors.grip.position.y; return g; }
+export async function barbell( load ) { const bp = await import( '../assets/bumper-plates/index.js' ), g = new THREE.Group(), full = bp.loadedBarScene( { perSide: split( load ), material: 'bumper-black' } ); full.position.sub( new THREE.Box3().setFromObject( full ).getCenter( V() ) ); g.add( full ); g.userData.free = true; return g; }
+export async function plainBar() { const m = await import( '../assets/olympic-barbell/index.js' ), g = new THREE.Group(), b = m.build( {} ); b.position.y = - 0.034; g.add( b ); g.userData.free = true; return g; }
+export async function ezBar() { const m = await import( '../assets/ez-curl-bar/index.js' ), g = new THREE.Group(), b = m.build( {} ), s = b.userData.barSpec; b.position.y = - ( s.axisY ?? 0.034 ); g.add( b ); g.userData.camber = b.userData.dims?.camber; g.userData.free = true; return g; }
+export async function dumbbell( kg ) { const m = await import( '../assets/dumbbells/index.js' ), g = new THREE.Group(), b = m.build( { weight: kg, units: 'kg' } ); b.position.y = - b.userData.anchors.grip.position.y; g.add( b ); g.userData.free = true; g.userData.r = b.userData.anchors.grip.radius; g.userData.head = b.userData.anchors.grip.position.y; return g; }
 export async function kettlebell( kg = 16 ) { const m = await import( '../assets/kettlebells/index.js' ), g = new THREE.Group(), b = m.build( { set: 'off', weight: kg, bodyColor: '#1c1d1f' } ), a = b.userData.anchors; b.position.copy( a.grip.position ).negate(); g.add( b ); g.userData = { r: a.grip.radius, ball: a.grip.position.y - a.sphere.centre.y, br: a.sphere.radius }; return g; }
 export async function flatBench() { const m = await import( '../assets/adjustable-bench/index.js' ), g = m.build( { ...F, backAngle: 0 } ); return g; }
 export async function adjustable( deg, seat = 15 ) { const m = await import( '../assets/adjustable-bench/index.js' ); return m.build( { ...F, backAngle: deg, seatAngle: seat } ); }
 export async function pressBench() { const m = await import( '../assets/olympic-flat-bench/index.js' ); return m.build( F ); }
 export async function rack( o = {} ) { const m = await import( '../assets/power-rack/index.js' ); return m.build( { ...F, jcupHole: 5, safetyHole: 11, ...o } ); }
+/** Set the safeties as a spotter would: the highest hole that still leaves `clear` metres under the bar at its lowest. bar: height of the bar's underside there. */
+export { setSafeties } from '../humans/rack.js';
 export async function machine( id, o = {} ) { const { build } = await loaders[ id ](); return build( { ...F, ...o } ); }
 /** Fetch a machine's code ahead of time. */
 export const fetchMachine = ( id ) => loaders[ id ]?.();

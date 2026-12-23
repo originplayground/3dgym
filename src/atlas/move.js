@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { eul, between } from '../humans/pose.js';
 import { Correctives } from './correct.js';
+import { hit } from './kit.js';
 import { Exercise, swivel } from '../humans/exercise.js';
 import { PALM } from '../humans/grip.js';
 import { skinOf, sitting } from '../humans/skin.js';
@@ -40,7 +41,7 @@ export class Move extends Exercise {
 		this.D.butt = zone( hy - 0.10, hy + 0.08, 0.02, 0.12, ( i ) => - pos.getZ( i ), - h0.z ) + 0.004; this.D.back = zone( s1.y - 0.10, s1.y + 0.02, - 0.1, 0.1, ( i ) => - pos.getZ( i ), - h0.z ) + 0.004; this.D.chest = zone( s1.y - 0.16, s1.y + 0.02, - 0.16, 0.16, ( i ) => pos.getZ( i ), h0.z ) + 0.004; this.D.hipSide = zone( hy - 0.08, hy + 0.06, 0, 0.3, ( i ) => pos.getX( i ), 0 ) + 0.004; this.D.under = human.body.thigh; this.D.kneeFront = zone( k0.y - 0.05, k0.y + 0.05, 0, 0.25, ( i ) => pos.getZ( i ), k0.z ) + 0.003; this.D.calf = zone( k0.y - 0.18, k0.y - 0.06, 0, 0.25, ( i ) => - pos.getZ( i ), - k0.z ) + 0.003;
 		this.skin = skinOf( human ); this.D.under = sitting( human ).under; this.D.palm = this.flatHand( 0 ).palm;
 		if ( human.hair ) human.hair.backZ = undefined;
-		this.S = {}; this.tape = tape; if ( spec.grip !== false ) this.wrap( { thumb: this.thumb } ); spec.setup?.( this, form, rig ); spec.ready?.( this, form, rig ); if ( spec.straight ) this.tauten(); if ( tape?.play && tape.at !== tape.play.length ) throw new Error( 'fits' ); this.tape = null;
+		this.S = {}; this.tape = tape; if ( spec.grip !== false ) this.wrap( { thumb: this.thumb } ); spec.setup?.( this, form, rig ); spec.ready?.( this, form, rig ); if ( spec.straight ) this.tauten(); if ( tape?.play && tape.at !== tape.play.length ) throw new Error( 'fits' ); this.tape = null; this.tail();
 
 	}
 
@@ -130,6 +131,14 @@ export class Move extends Exercise {
 	perch( T, on, sit = 0.018, at, parts = 'seat thigh' ) { for ( let k = 0; k < 6; k ++ ) { if ( at === undefined ) this.settle( { hips: T.hips, q: T.q, foot: SIDES.map( ( s, i ) => ( { dir: V( ( i ? - 1 : 1 ) * 0.2, 0, 1 ).applyQuaternion( T.q.clone().invert() ), knee: 90 } ) ) } ); else this.solve( { p: at } ); const c = this.gap( parts, on ) + sit; T.hips.y -= c; if ( Math.abs( c ) < 0.0008 ) break; } return T; }
 	/** Fitting a body to its equipment asks for the same distances every time the same default is set up. fits.js holds those readings, to a hundredth of a millimetre, so that they need not be measured again; anything else is measured. */
 	reading( measure ) { const t = this.tape; if ( t?.play ) { if ( t.at >= t.play.length ) throw new Error( 'fits' ); return t.play[ t.at ++ ] / 1e5; } const v = Math.round( measure() * 1e5 ); t?.rec?.push( v ); return v / 1e5; }
+	/** A ponytail lies in front of a back pad, never in it: remember the pad's face from the side, two centimetres at a time. */
+	tail() {
+
+		const H = this.h.hair, m = this.m; if ( ! H || ! m || this.cycle ) return; this.solve( { p: 0 } ); const P = this.h.pose, n = P.at( 'neck01' ), up = P.at( 'head' ).clone().sub( n ).normalize(); if ( up.y < 0.8 ) return; const at = new Map(); let top = - 9;
+		for ( let y = n.y - 0.5; y < n.y + 0.35; y += 0.02 ) { const h = hit( m, V( n.x, y, n.z + 0.04 ), V( 0, 0, - 1 ), /back.?(pad|rest)|head.?(pad|rest)/i ); if ( h && n.z - h.p.z < 0.5 ) { at.set( Math.round( y * 50 ), h.p.z + 0.014 ); top = y; } }
+		if ( at.size ) H.backZ = ( y ) => at.get( Math.round( Math.min( y, top ) * 50 ) ) ?? ( y > top && y < top + 0.12 ? at.get( Math.round( top * 50 ) ) : - 9 ) ?? - 9;
+
+	}
 	/** Distance from these parts of the skin to the nearest surface of some equipment ( metres, minus = inside, 0.05 = nothing within 5 cm ). solid: from this.solid(). */
 	gap( parts, solid, side ) { return this.reading( () => this.gapNow( parts, solid, side ) ); }
 	gapNow( parts, solid, side = 'LR' ) { const P = this.h.pose, v = V(), s = V(); let d = 0.05; for ( const n of parts.split( ' ' ) ) for ( const k of [ n, ...[ ...side ].map( ( x ) => n + x ) ] ) for ( const w of this.skin[ k ] ?? [] ) { s.set( 0, 0, 0 ); for ( const { b, x, v: q } of w ) s.addScaledVector( v.copy( q ).applyQuaternion( P.q[ b ] ).add( P.p[ b ] ), x ); const h = solid.at( s ); if ( h && h.d < d ) d = h.d; } return d; }

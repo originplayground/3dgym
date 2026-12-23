@@ -2,7 +2,7 @@
 // 'part part' holds all the way through; 'part@1' only at that moment (0 bottom or start, 1 top or end). Tolerances are working values, not published ones.
 const M = 'seat back', H = 'seat back head';
 export const RESTS = {
-	bench: H, incline: H, fly: H, skullcrusher: H, onearmrow: 'shinR handR', pushup: 'handL handR', plank: 'foreL foreR', sideplank: 'foreL handL seat@0 footL', birddog: 'handR shinL footL shinR@0 handL@0', deadbug: H, bridge: 'back head handL handR seat@0', slr: 'seat back head handL handR footL@0', sidelift: 'seat upperL handR footL', sideer: 'seat upperL footL', hipthrust: 'back',
+	bench: H, incline: H, fly: H, skullcrusher: H, onearmrow: 'shinR handR', pushup: 'handL handR', plank: 'foreL foreR', sideplank: 'foreL handL seat@0 footL', birddog: 'handR shinL footL shinR@0 handL@0', deadbug: H, bridge: 'back head handL handR seat@0', slr: 'seat back head handL handR footL@0', sidelift: 'seat upperL foreL handR footL', sideer: 'seat upperL foreL footL', hipthrust: 'back',
 	legpress: M, hacksquat: M, pendulum: M, press: M, chestpress: M, inclinepress: M, machinepress: M, dbpress: M, legext: M, seatedcurl: M, lyingcurl: 'thighL thighR', machinerow: 'seat back', highrow: 'seat', frontpulldown: 'seat', pulldown: 'seat', machinecurl: 'seat upperL upperR', machinetriceps: 'seat upperL upperR', machinecrunch: 'seat back@0', bike: 'seat', rowing: 'seat', sitstand: 'seat@0',
 };
 /** Deepest a part may press in, mm. Buttocks, thighs and back meet padding and give way themselves; gripping fingers wrap; shoes flex. */

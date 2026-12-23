@@ -8,11 +8,14 @@ import { LOOK, TEMPO } from '../humans/athlete.js';
 import { createStage } from '../humans/stage.js';
 import { Picture } from '../humans/picture.js';
 import { WORLDS } from '../humans/looks.js';
-import { MOVES, makeMove } from './catalogue.js';
-import { Correctives } from './correct.js';
-import { MuscleMap } from './muscles.js';
+import { MOVES, makeMove, formOf } from './catalogue.js';
+import * as K from './kit.js';
+import { Shaper } from './shaper.js';
+import { Glow } from './glow.js';
+import { workOf, namesOf } from './work.js';
 import { coat } from './coat.js';
 
+const FITS = { male: () => import( './fits/male.js' ), female: () => import( './fits/female.js' ) }, read = {}, fits = ( who ) => read[ who ] ??= FITS[ who ]().then( ( m ) => m.default, () => ( {} ) );
 const V = ( ...a ) => new THREE.Vector3( ...a ), colour = ( v ) => new THREE.Color( v ), FOV = 20, TAN = Math.tan( FOV * Math.PI / 360 ) * 2, { clamp } = THREE.MathUtils;
 const WORD = { Legs: 'LEGS', Pull: 'PULL', Shoulders: 'DELTS', Hinge: 'HINGE', Push: 'PUSH', Arms: 'ARMS', Rehab: 'REHAB', Squat: 'SQUAT', Core: 'CORE', Cardio: 'CARDIO' };
 
@@ -21,7 +24,7 @@ export class Scene {
 	/** el: the box to draw in. free(): the part of the window no panel covers, { l, r, t, b } in pixels. on: { rep, phase, view, ready } */
 	constructor( el, { tier, still = false, calm = false, free, on = {} } ) {
 
-		Object.assign( this, { el, tier, still, calm, free, on, people: {}, playing: ! calm, speed: 1, view: 'main', turn: 0, mix: {}, rested: 0 } ); const phone = this.phone = matchMedia( '(pointer: coarse)' ).matches;
+		Object.assign( this, { el, tier, still, calm, free, on, people: {}, kept: new Map(), playing: ! calm, speed: 1, view: 'main', turn: 0, mix: {}, rested: 0 } ); const phone = this.phone = matchMedia( '(pointer: coarse)' ).matches;
 		const r = this.r = new THREE.WebGLRenderer( { antialias: tier !== 'high', powerPreference: 'high-performance', preserveDrawingBuffer: still } ); r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; el.append( r.domElement );
 		this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera( FOV, 1, 0.1, 40 ); this.stage = createStage( r, this.scene, { shadow: tier !== 'low', map: tier === 'high' ? 2048 : 1024, rays: tier === 'high' ? 64 : 24 } );
 		this.pic = new Picture( r, { direct: tier !== 'high', exposures: phone ? 32 : 64 } ); this.g = new THREE.Group(); this.scene.add( this.g );
@@ -34,7 +37,12 @@ export class Scene {
 	// ---- athlete and exercise
 	person( who, progress ) {
 
-		return this.people[ who ] ??= ( async () => { const h = await loadHuman( who, { tier: this.tier, kit: 'studio', progress } ), ed = await Editor.load( h ); await h.hair?.ready; h.shades( false ); if ( h.meshes.hoops ) h.meshes.hoops.visible = who === 'female'; h.paint( LOOK[ who ] ); h.root.traverse( ( o ) => { if ( o.isMesh ) o.frustumCulled = false; } ); const fix = new Correctives( ed ); return { who, h, ed, fix, map: new MuscleMap( fix ) }; } )().catch( ( e ) => { delete this.people[ who ]; throw e; } );
+		return this.people[ who ] ??= ( async () => { fits( who ); // seen as soon as the body is here; the surface data for muscle, cloth and shape follows
+
+			const h = await loadHuman( who, { tier: this.tier, kit: 'studio', progress } ); await h.hair?.ready; h.shades( false ); if ( h.meshes.hoops ) h.meshes.hoops.visible = who === 'female'; h.paint( LOOK[ who ] ); h.root.traverse( ( o ) => { if ( o.isMesh ) o.frustumCulled = false; } );
+			const P = { who, h, sig: '0', shape: new Shaper( h ), glow: new Glow( h ), ease: 0 }; P.edited = Editor.load( h ).then( ( ed ) => { P.ed = ed; P.shape.edit( ed ); } ); P.edited.catch( () => {} ); return P;
+
+		} )().catch( ( e ) => { delete this.people[ who ]; throw e; } );
 
 	}
 
@@ -42,15 +50,34 @@ export class Scene {
 	async use( { who, key, form, load, thumb, body }, progress ) {
 
 		const n = ++ this.turn, stale = () => this.turn !== n, P = await this.person( who, progress ); if ( stale() ) return null; const rigId = `${ key }-${ load }-${ who }`, same = this.rigId === rigId, fresh = this.key !== key || this.P !== P;
-		const sig = JSON.stringify( body ?? 0 ), dressed = P.sig !== sig; if ( dressed ) { P.sig = sig; P.ed.set( body?.shape ?? {} ); P.h.paint( { ...LOOK[ who ], ...body?.look } ); P.h.hair?.reshape( null, null, null, body?.look?.length ?? 1 ); }
-		const X = MOVES[ key ], rig = same && ! dressed ? this.e.m : await X.rig( P.h, load ?? X.start?.[ who ] ); if ( stale() ) return null; if ( P.h.hair ) P.h.hair.backZ = undefined;
-		const e = await makeMove( key, P.h, { form, load, thumb, rig } ); if ( stale() ) return null;
-		if ( rig !== this.e?.m ) { if ( this.e ) { this.g.remove( this.e.m ); this.e.m.traverse( ( o ) => o.geometry?.dispose() ); } rig.traverse( ( o ) => { if ( o.isMesh ) o.castShadow = o.receiveShadow = true; } ); this.g.add( rig ); coat( rig, this.mix ); }
-		if ( this.P !== P ) { if ( this.P ) this.g.remove( this.P.h.root ); this.g.add( P.h.root ); } if ( fresh || dressed ) P.fix.clear();
-		Object.assign( this, { P, e, X, key, rigId } ); e.startsTop ??= X.startsTop; e.stick ??= X.stick; e.period ??= X.period; this.fr = this.measure();
+		const sig = JSON.stringify( body ?? 0 ), dressed = P.sig !== sig; if ( dressed ) { await P.edited; if ( stale() ) return null; P.sig = sig; P.ed.set( body?.shape ?? {} ); P.h.paint( { ...LOOK[ who ], ...body?.look } ); P.h.hair?.reshape( null, null, null, body?.look?.length ?? 1 ); }
+		if ( dressed ) for ( const [ k, v ] of this.kept ) if ( v.e.h === P.h ) this.drop( k ); // set up for another body
+		const X = MOVES[ key ], plain = ! body && load === undefined && ( thumb ?? 'around' ) === 'around' && JSON.stringify( { ...formOf( X, who ), ...form } ) === JSON.stringify( formOf( X, who ) ), had = this.kept.get( rigId ), id = JSON.stringify( [ form, thumb ] ), rig = had?.rig ?? await X.rig( P.h, load ?? X.start?.[ who ] ); if ( stale() ) return null;
+		if ( ! had ) { coat( rig, this.mix ); rig.traverse( ( o ) => { if ( o.isMesh ) o.castShadow = o.receiveShadow = true; } ); await this.ready( rig, P ); if ( stale() ) { rig.traverse( ( o ) => o.geometry?.dispose() ); return null; } }
+		if ( P.h.hair ) P.h.hair.backZ = undefined; const e = had?.id === id ? had.e : await makeMove( key, P.h, { form, load, thumb, rig, tape: plain && ( await fits( who ) )[ key ] && { play: ( await fits( who ) )[ key ], at: 0 } } ); if ( stale() ) return null; this.kept.delete( rigId ); this.kept.set( rigId, { e, rig, id } ); while ( this.kept.size > ( this.phone ? 2 : 5 ) ) this.drop( this.kept.keys().next().value );
+		if ( rig !== this.e?.m ) { if ( this.e ) this.g.remove( this.e.m ); this.g.add( rig ); coat( rig, this.mix ); }
+		if ( this.P !== P ) { if ( this.P ) this.g.remove( this.P.h.root ); this.g.add( P.h.root ); } if ( fresh || dressed ) { P.h.ease = P.ease = 0; P.glow.clear(); }
+		Object.assign( this, { P, e, X, key, rigId } ); this.work = workOf( key, e ); e.startsTop ??= X.startsTop; e.stick ??= X.stick; e.period ??= X.period; this.fr = this.measure();
 		const old = fresh ? null : this.act, a = this.act = new Performance( P.h, e, { reps: 10, rest: 4, time: X.still ? { up: 1.4, hold: 8, down: 1.4, pause: 1.2 } : TEMPO, on: { rep: ( r ) => this.on.rep?.( r ), phase: ( p ) => this.on.phase?.( p ) } } ); if ( old ) { a.clock = old.clock; a.rep = old.rep; a.set = old.set; a.s = old.s; a.t = old.t; }
 		const p = fresh ? ( e.startsTop ? 1 : 0 ) : this.p; if ( this.playing ) a.update( 1e-4, this.cam ); else this.pose( p ); this.muscles(); if ( fresh ) { if ( P.h.hair ) P.h.hair.fresh = true; this.frame( this.view ?? 'main', ! this.shown ); this.shown = true; }
-		if ( this.tier !== 'low' && ( fresh || ! same ) ) this.floor(); this.settling = ( async () => { const done = await P.fix.run( e, { muscles: X.muscles, stop: stale } ); if ( stale() ) return; if ( done && ! this.playing ) this.pose( this.p ); this.rested = 0; return done; } )(); return e;
+		if ( this.tier !== 'low' && ( fresh || ! same ) ) this.floor(); this.settling = this.settle( P, e, `${ rigId }-${ JSON.stringify( [ form, thumb ] ) }`, stale ); return e;
+
+	}
+
+	/** Let go of equipment that has been put away. */
+	drop( id ) { const k = this.kept.get( id ); this.kept.delete( id ); if ( k && k.rig !== this.e?.m ) k.rig.traverse( ( o ) => o.geometry?.dispose() ); }
+	/** Shaders are built while the last exercise is still on screen, so that the new one arrives without a hitch. */
+	async ready( rig, P ) { const r = this.r, jobs = []; r.setRenderTarget( this.pic.direct ? null : this.pic.frame ); try { jobs.push( r.compileAsync( rig, this.cam, this.scene ) ); if ( ! P.built ) { P.built = true; jobs.push( r.compileAsync( P.h.root, this.cam, this.scene ) ); } } finally { r.setRenderTarget( null ); } await Promise.race( [ Promise.all( jobs ).catch( () => {} ), new Promise( ( f ) => setTimeout( f, 700 ) ) ] ); }
+	/** Fetch what an exercise needs before it is asked for. */
+	warm( key ) { const id = MOVES[ key ]?.rig?.id; if ( id ) K.fetchMachine( id )?.catch( () => {} ); }
+	/** The rest of the gym comes in one piece at a time while nothing else is going on. */
+	async stock() { if ( navigator.connection?.saveData ) return; const idle = () => new Promise( ( r ) => ( window.requestIdleCallback ?? ( ( f ) => setTimeout( f, 200 ) ) )( r ) ); for ( const f of [ ...K.machineIds().map( ( id ) => () => K.fetchMachine( id ) ), ...K.free ] ) { await idle(); await f().catch( () => {} ); } }
+
+	/** Muscle, creases and cloth for this movement, worked out beside the picture and eased in when they are ready. */
+	async settle( P, e, id, stop ) {
+
+		await P.edited; if ( stop() ) return; const names = namesOf( this.X ), job = P.shape.run( id, e, { muscles: this.X.muscles, names, stop, lit: ( ch ) => { if ( ! stop() ) { P.glow.lay( names, ch ); this.rested = 0; } } } ); if ( ! this.playing ) this.pose( this.p );
+		if ( await job && ! stop() ) { P.ease = 1; if ( this.calm || this.still ) P.h.ease = 1; if ( ! this.playing ) this.pose( this.p ); this.rested = 0; return true; }
 
 	}
 
@@ -66,7 +93,14 @@ export class Scene {
 
 	// ---- muscles
 	/** only: one muscle, or null for all that work. */
-	muscles( on = this.glow, only = this.only ) { this.glow = on; this.only = only; if ( ! this.P ) return; const m = this.P.map; m.show = on || only ? 1 : 0; if ( on || only ) m.paint( only ? { [ only ]: 1 } : this.X.muscles ); this.rested = 0; }
+	muscles( on = this.glow, only = this.only ) { this.glow = on; this.only = only; if ( this.P ) this.P.glow.want = on || only ? 1 : 0; this.rested = 0; }
+	/** Light up what works at this very moment: brighter while lifting than while lowering, left and right by themselves. */
+	light( dt ) {
+
+		const P = this.P, a = this.act; if ( ! P || ! a ) return false; let busy = false; if ( P.h.ease !== P.ease ) { P.h.ease = P.ease > P.h.ease ? Math.min( P.ease, P.h.ease + dt / 0.35 ) : P.ease; if ( ! this.playing ) this.pose( this.p ); busy = true; }
+		if ( ! P.glow.want && ! P.glow.show ) { this.levels = null; return busy; } const all = this.work( this.p, this.playing ? a.phase : 'press' ); this.levels = all; return P.glow.set( this.only ? { [ this.only ]: all[ this.only ] } : all, this.calm || this.still ? 9 : dt ) || busy;
+
+	}
 
 	// ---- colour
 	world( name, cut = this.calm || this.still ) { const to = WORLDS[ name ]; this.dye = { from: this.mix.set === undefined ? to : { ...this.mix }, to, k: cut ? 1 : 0, lit: false }; if ( cut ) this.blend( 0 ); }
@@ -127,8 +161,8 @@ export class Scene {
 	lens() { const dir = this.cam.getWorldDirection( V() ), focus = this.orbit.target.clone().sub( this.cam.position ).dot( dir ); return { focus, lens: Math.min( 0.02, 0.0036 * focus ) }; }
 	tick( now ) {
 
-		const raw = Math.min( 100, Math.max( 0, now - this.last ) ), dt = raw / 1000; this.last = now; const busy = this.blend( dt ) | this.stage.update( dt ); this.glide( dt ); this.orbit.update();
-		if ( this.playing && this.act ) { this.act.update( dt * this.speed, this.cam ); this.p = this.act.p; } if ( this.P && this.act ) this.P.map.effort = this.playing ? this.act.s.effort.x : 0.6; this.on.tick?.( now );
+		const raw = Math.min( 100, Math.max( 0, now - this.last ) ), dt = raw / 1000; this.last = now; let busy = this.blend( dt ) | this.stage.update( dt ); this.glide( dt ); this.orbit.update();
+		if ( this.playing && this.act ) { this.act.update( dt * this.speed, this.cam ); this.p = this.act.p; } busy |= this.light( dt ); this.on.tick?.( now );
 		this.cam.updateMatrixWorld(); const same = this.cam.matrixWorld.equals( this.seen ); this.seen.copy( this.cam.matrixWorld );
 		if ( this.playing || busy || ! same || this.rested < 6 ) { this.rested = this.playing || busy || ! same ? 0 : this.rested + 1; this.draw(); } else { this.pic.expose( this.scene, this.cam, this.stage, this.lens() ); return; } // at rest the photograph develops
 		this.ms += ( raw - this.ms ) * 0.05; if ( ++ this.count > 90 ) { this.count = 0; const top = Math.min( devicePixelRatio, this.phone ? 2 : 1.75 ), c = clamp( this.ms > 21 ? this.dpr * 0.86 : this.ms < 12.5 ? this.dpr * 1.08 : this.dpr, 0.8, Math.max( 0.8, top ) ); if ( Math.abs( c - this.dpr ) > 0.04 ) { this.dpr = c; this.resize(); } }

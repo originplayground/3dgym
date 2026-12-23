@@ -54,7 +54,7 @@ export const EXERCISES = {
 		phases: { press: 'Press overhead', hold: 'Tall, not locked', lower: 'Lower under control', pause: 'Reset the blades' },
 		muscles: { delts: 1, triceps: 0.8, traps: 0.5, pecs: 0.4, abs: 0.35 },
 		loads: [ 2, 4, 6, 8, 10, 12 ], unit: 'plates', start: { male: 8, female: 4 },
-		form: { grip: { label: 'Hands inward', min: 0.46, max: 0.7, step: 0.02, unit: '', male: 0.5, female: 0.7 } },
+		form: { grip: { label: 'Hands inward', min: 0.46, max: 0.68, step: 0.02, unit: '', male: 0.5, female: 0.68 } },
 		async rig( human, load ) { const { build } = await import( '../assets/shoulder-press/index.js' ); return build( { finish: 'Stealth Black', selectedPlate: load } ); },
 		// set the seat as a coach would: the pin whose bottom, top and forearm line are closest to the standard
 		on: ( human, m, { grip } ) => {

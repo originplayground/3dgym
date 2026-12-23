@@ -19,7 +19,10 @@
 		"check:mechanisms": "node tools/check-mechanisms.mjs",
 		"check:fit": "node tools/check-fit.mjs",
 		"build:app": "vite build --config vite.app.config.js",
-		"check:moves": "node tools/check-moves.mjs",
+		"fits": "node tools/fits.mjs",
+    "check:fits": "node tools/fits.mjs --check",
+    "pack:humans": "node tools/humans/pack.mjs",
+    "check:moves": "node tools/check-moves.mjs",
 		"check:evidence": "node tools/evidence/check.mjs",
 		"check:coach": "node tools/evidence/ask.mjs",
 		"check:app": "node tools/check-app.mjs"

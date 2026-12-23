@@ -1,5 +1,6 @@
-// Shows which muscles work. Each muscle is laid out on the undressed body from its attachments, relative to the joints, so it follows any body shape;
-// clothes take the value of the skin beneath them. Prime movers glow most.
+// Where the muscles are. glow.js lights them.
+//  Each muscle is laid out on the undressed body from its attachments, relative to the joints, so it follows any body shape;
+// clothes take the value of the skin beneath them.
 import * as THREE from 'three';
 
 const ss = THREE.MathUtils.smoothstep, SIDE = { front: [ 0, 0, 1 ], back: [ 0, 0.25, - 1 ], side: [ 1, 0, 0 ] };
@@ -7,22 +8,7 @@ const ss = THREE.MathUtils.smoothstep, SIDE = { front: [ 0, 0, 1 ], back: [ 0, 0
 export class MuscleMap {
 
 	/** fix: a Correctives instance (it knows the bare surface and what lies on it). */
-	constructor( fix ) { this.fix = fix; this.h = fix.h; this.u = { uShow: { value: 0 }, uEffort: { value: 0.6 }, uHot: { value: new THREE.Color( 0xff4a12 ) } }; for ( const p of fix.pieces ) this.patch( p ); }
-
-	patch( { m, g, count } ) {
-
-		g.setAttribute( 'aWork', new THREE.BufferAttribute( new Float32Array( count ), 1 ) ); const mat = m.material, was = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind( mat )(); mat.customProgramCacheKey = () => key + 'work';
-		mat.onBeforeCompile = ( s, r ) => {
-
-			was.call( mat, s, r ); Object.assign( s.uniforms, this.u ); s.vertexShader = s.vertexShader.replace( 'void main() {', 'attribute float aWork; varying float vWork;\nvoid main() {\n\tvWork = aWork;' );
-			s.fragmentShader = s.fragmentShader.replace( 'void main() {', 'varying float vWork; uniform float uShow, uEffort; uniform vec3 uHot;\nvoid main() {' ).replace( /#include <lights_physical_fragment>|PhysicalMaterial material;/, ( at ) => /* glsl */` // skin has this chunk written out already
-				float work = smoothstep( 0.06, 0.9, vWork ), lum = dot( diffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) );
-				diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( lum ) * 0.55 + 0.02, uHot, work ), uShow * ( 0.35 + 0.65 * work ) ); totalEmissiveRadiance += uHot * work * work * uShow * ( 0.10 + 0.38 * uEffort );
-				${ at }` );
-
-		}; mat.needsUpdate = true;
-
-	}
+	constructor( fix ) { this.fix = fix; this.h = fix.h; }
 
 	/** Where each muscle lies on this body: 0 to 1 per surface point. */
 	region( name ) {
@@ -57,10 +43,11 @@ export class MuscleMap {
 
 	}
 
-	/** use: { muscle: 0 to 1 }. */
-	paint( use ) { this.fix.rest(); const w = new Float32Array( this.fix.n ); for ( const [ k, v ] of Object.entries( use ) ) { const f = this.region( k ); for ( let i = 0; i < w.length; i ++ ) w[ i ] = Math.max( w[ i ], f[ i ] * v ); } for ( const p of this.fix.pieces ) { const a = p.g.attributes.aWork; for ( let i = 0; i < p.count; i ++ ) a.array[ i ] = w[ p.map[ i ] ]; a.needsUpdate = true; } }
+	/** One byte per muscle and drawn point: { piece: [ four muscles, four more ] }. */
+	channels( names ) {
 
-	set show( v ) { this.u.uShow.value = v; } get show() { return this.u.uShow.value; }
-	set effort( v ) { this.u.uEffort.value = v; }
+		this.fix.rest(); const f = names.map( ( k ) => this.region( k ) ); return this.fix.pieces.map( ( p ) => [ 0, 4 ].map( ( o ) => { const a = new Uint8Array( p.count * 4 ); for ( let c = 0; c < 4; c ++ ) { const r = f[ o + c ]; if ( r ) for ( let i = 0; i < p.count; i ++ ) a[ i * 4 + c ] = Math.round( Math.min( 1, Math.max( 0, r[ p.map[ i ] ] ) ) * 255 ); } return a; } ) );
+
+	}
 
 }

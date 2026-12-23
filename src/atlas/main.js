@@ -1,6 +1,8 @@
 // GYM3D Movement Atlas: pick any exercise, see it done to its published standard, ask why.
 import { Raycaster } from 'three';
 import { Scene } from './scene.js';
+import { early } from '../humans/pack.js';
+import { STUDIO } from '../humans/files.js';
 import { MOVES, formOf } from './catalogue.js';
 import { measure } from './standards.js';
 import { WORLDS } from '../humans/looks.js';
@@ -14,14 +16,14 @@ if ( MOVES[ was.key ] ) S.key = was.key; { const h = location.hash.slice( 1 ); i
 const save = () => { try { localStorage.setItem( KEY, JSON.stringify( { who: S.who, key: S.key, world: S.world, has: S.has, plain: S.plain } ) ); } catch { /* private window */ } };
 const studio = box( 'gym3d-studio' ), bodyOf = ( who ) => ! S.plain && studio.who === who && studio.shape && ( Object.keys( studio.shape ).length || studio.look ) ? { shape: studio.shape, look: studio.look } : undefined;
 
-let live = null, said = 0;
+let live = null, said = 0, lit = 0, due = 0;
 const free = () => { const w = innerWidth, h = innerHeight; if ( mobile.matches ) { const f = document.body.classList.contains( 'fold' ), top = $( '#panel' ).offsetHeight; return { l: 0, r: w, t: 74, b: h - ( f ? 52 : top ) - 88 }; } const side = $( '#panel' ).offsetWidth; return { l: narrow.matches ? 0 : 330, r: w - side, t: 66, b: h - 118 }; };
 const V = new Scene( $( '#view' ), { tier, still, calm, free, on: { rep: count, phase: cue, view: () => mark(), tick, lost() { note( 'The graphics context was lost. Reload to continue.' ); } } } );
 const note = ( t ) => { $( '#load-note' ).textContent = t; $( '#loading' ).hidden = false; };
 
 function cue( p = V.act?.phase ) { const X = MOVES[ S.key ]; $( '#cue' ).textContent = p === 'rest' ? 'Rest' : X.phases?.[ p ] ?? ''; }
 function count() { const a = V.act, X = MOVES[ S.key ]; if ( a ) $( '#rep' ).textContent = X.cycle ? '' : `${ Math.min( a.reps, a.rep + 1 ) } of ${ a.reps }`; }
-function tick( now ) { if ( ! V.act ) return; if ( document.activeElement !== $( '#scrub' ) || V.playing ) $( '#scrub' ).value = V.p; if ( now - said > 90 && S.tab === 'form' && live ) { said = now; UI.liveJoints( $( '#body' ), live.joints, V.e.angles() ); } }
+function tick( now ) { if ( ! V.act ) return; if ( now - lit > 100 ) { lit = now; UI.lit( $( '#lit' ), $( '#body' ), V.levels, S.only, MOVES[ S.key ].muscles ); } if ( document.activeElement !== $( '#scrub' ) || V.playing ) $( '#scrub' ).value = V.p; if ( now - said > 90 && S.tab === 'form' && live ) { said = now; UI.liveJoints( $( '#body' ), live.joints, V.e.angles() ); } }
 
 function world( name, cut ) { S.world = name; const w = WORLDS[ name ], css = document.documentElement, day = w.ink !== '#ffffff', hex = '#' + w.set.toString( 16 ).padStart( 6, '0' ); css.style.setProperty( '--set', hex ); css.style.setProperty( '--ink', w.ink ); css.style.setProperty( '--paper', day ? '#ffffff' : '#0b0c0d' ); css.toggleAttribute( 'data-day', day ); $( 'meta[name=theme-color]' ).content = hex; V.world( name, cut ); mark(); }
 function mark() {
@@ -38,7 +40,8 @@ function panel( top = false ) { const b = $( '#body' ), y = b.scrollTop; S.custo
 async function apply( progress ) {
 
 	const key = S.key, e = await V.use( { who: S.who, key, form: { ...formOf( MOVES[ key ], S.who ), ...S.form }, load: S.load, thumb: S.thumb, body: bodyOf( S.who ) }, progress ); if ( ! e ) return;
-	const p = V.p, m = measure( key, e ); live = { list: m.list, joints: UI.joints( m.samples ) }; if ( V.playing ) V.act.update( 1e-4, V.cam ); else V.pose( p ?? 0 );
+	if ( live && ! still ) await new Promise( ( r ) => requestAnimationFrame( () => setTimeout( r ) ) ); if ( V.e !== e ) return; // picture first, readings after
+	const p = V.p, m = e.read ??= measure( key, e ); live = { list: m.list, joints: UI.joints( m.samples ) }; if ( V.playing ) V.act.update( 1e-4, V.cam ); else V.pose( p ?? 0 );
 	if ( S.tab === 'form' && $( '#checks' ) ) { $( '#checks' ).innerHTML = UI.checks( live ); $( '#joints' ).innerHTML = UI.jointRows( live ); } cue(); count(); return e;
 
 }
@@ -69,8 +72,9 @@ document.addEventListener( 'click', ( ev ) => {
 function fold( on = ! document.body.classList.contains( 'fold' ) ) { document.body.classList.toggle( 'fold', on ); $( '#fold' ).setAttribute( 'aria-label', on ? 'Show details' : 'Hide details' ); V.resize(); if ( V.view ) V.frame( V.view ); }
 function question( t ) { S.q = t; S.answer = UI.ask( t, { names: UI.NAMES, now: S.key, has: S.has } ); panel( true ); }
 document.addEventListener( 'submit', ( e ) => { e.preventDefault(); const t = new FormData( e.target ).get( 'q' ).trim(); if ( t ) { question( t ); $( '#ask input' ).focus( { preventScroll: true } ); } } );
-document.addEventListener( 'input', ( e ) => { const t = e.target; if ( t.id === 'find' ) { S.find = t.value; list(); } else if ( t.id === 'scrub' ) { V.seek( Number( t.value ) ); mark(); } else if ( t.dataset.form ) { const k = t.dataset.form, v = Number( t.value ); S.form = { ...S.form, [ k ]: v }; $( `[data-o=${ k }]` ).textContent = UI.unitOf( MOVES[ S.key ].form[ k ], v ); apply().catch( fail ); } } );
+document.addEventListener( 'input', ( e ) => { const t = e.target; if ( t.id === 'find' ) { S.find = t.value; list(); } else if ( t.id === 'scrub' ) { V.seek( Number( t.value ) ); mark(); } else if ( t.dataset.form ) { const k = t.dataset.form, v = Number( t.value ); S.form = { ...S.form, [ k ]: v }; $( `[data-o=${ k }]` ).textContent = UI.unitOf( MOVES[ S.key ].form[ k ], v ); if ( ! due ) due = requestAnimationFrame( () => { due = 0; apply().catch( fail ); } ); } } );
 document.addEventListener( 'keydown', ( e ) => { if ( e.code === 'Space' && ! e.target.closest( 'button, input, summary, a' ) ) { e.preventDefault(); $( '#play' ).click(); } if ( e.key === 'Escape' && $( '#index' ).classList.contains( 'open' ) ) $( '#shut' ).click(); } );
+document.addEventListener( 'pointerover', ( ev ) => { const d = ev.target.closest?.( 'button' )?.dataset; if ( d?.go ) V.warm( d.go ); else if ( d?.who && ! V.people[ d.who ] ) early( STUDIO[ d.who ] ); } );
 addEventListener( 'hashchange', () => { const h = location.hash.slice( 1 ); if ( h === 'studio' ) openStudio(); else if ( MOVES[ h ] && h !== S.key ) go( h ); } );
 
 /** The athlete studio takes over the page. Coming back is a reload, so nothing of either view lingers. */
@@ -85,7 +89,7 @@ window.gym3d = { V, S, Ray: Raycaster, go, apply, world, question, panel, live: 
 	try {
 
 		V.resize(); list(); title(); world( S.world, true ); panel( true ); await document.fonts?.ready; title();
-		await apply( ( e ) => { if ( e.loaded ) $( '#load-note' ).textContent = `Loading athlete, ${ ( e.loaded / 1e6 ).toFixed( 0 ) } MB`; } ); V.draw(); $( '#loading' ).hidden = true; if ( ! still ) V.start(); else await V.settling; window.__ready = true;
+		await apply( ( e ) => { if ( e.loaded ) $( '#load-note' ).textContent = `Loading athlete, ${ ( e.loaded / 1e6 ).toFixed( 0 ) } MB`; } ); V.draw(); $( '#loading' ).hidden = true; if ( ! still ) { V.start(); V.settling.finally( () => V.stock() ); } else await V.settling; window.__ready = true;
 
 	} catch ( e ) { console.error( e ); note( 'The athlete could not be loaded. Check the connection and reload.' ); }
 

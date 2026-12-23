@@ -1,13 +1,14 @@
 // Live editing. Sliders move the MakeHuman base mesh and its joints; every visible surface (skin, kit, lashes, hair roots) is a known mix
 // of base vertices, so it all follows, and the lift is solved again on the machine for the new proportions.
+import { fetchPack } from './pack.js';
 import * as THREE from 'three';
 
 const T = { uint8: Uint8Array, int8: Int8Array, uint16: Uint16Array, int16: Int16Array, uint32: Uint32Array, float32: Float32Array };
-const FILES = import.meta.glob( './assets/*.bin', { query: '?url', import: 'default', eager: true } );
+const FILES = import.meta.glob( [ './assets/*.pk', '!./assets/*-studio.pk' ], { query: '?url', import: 'default', eager: true } );
 
 async function container( name, over ) {
 
-	const b = over ?? await fetch( FILES[ `./assets/${ name }.bin` ] ).then( ( r ) => { if ( ! r.ok ) throw new Error( `${ name }: ${ r.status }` ); return r.arrayBuffer(); } ), n = new DataView( b ).getUint32( 0, true );
+	const b = over ?? await fetchPack( FILES[ `./assets/${ name }.pk` ] ), n = new DataView( b ).getUint32( 0, true );
 	return { h: JSON.parse( new TextDecoder().decode( new Uint8Array( b, 4, n ) ) ), get: ( [ t, o, c ] ) => new T[ t ]( b, 4 + n + o, c ) };
 
 }

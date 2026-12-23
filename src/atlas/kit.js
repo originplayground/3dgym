@@ -14,6 +14,10 @@ export async function adjustable( deg, seat = 15 ) { const m = await import( '..
 export async function pressBench() { const m = await import( '../assets/olympic-flat-bench/index.js' ); return m.build( F ); }
 export async function rack( o = {} ) { const m = await import( '../assets/power-rack/index.js' ); return m.build( { ...F, jcupHole: 5, safetyHole: 11, ...o } ); }
 export async function machine( id, o = {} ) { const { build } = await loaders[ id ](); return build( { ...F, ...o } ); }
+/** Fetch a machine's code ahead of time. */
+export const fetchMachine = ( id ) => loaders[ id ]?.();
+export const free = [ () => import( '../assets/bumper-plates/index.js' ), () => import( '../assets/dumbbells/index.js' ), () => import( '../assets/adjustable-bench/index.js' ), () => import( '../assets/power-rack/index.js' ), () => import( '../assets/kettlebells/index.js' ), () => import( '../assets/ez-curl-bar/index.js' ), () => import( '../assets/olympic-flat-bench/index.js' ) ];
+export const machineIds = () => Object.keys( loaders );
 const loaders = {
 	'leg-press-45': () => import( '../assets/leg-press-45/index.js' ), 'hack-squat': () => import( '../assets/hack-squat/index.js' ), 'pendulum-squat': () => import( '../assets/pendulum-squat/index.js' ), 'leg-extension': () => import( '../assets/leg-extension/index.js' ), 'seated-leg-curl': () => import( '../assets/seated-leg-curl/index.js' ), 'lying-leg-curl': () => import( '../assets/lying-leg-curl/index.js' ),
 	'biceps-curl': () => import( '../assets/biceps-curl/index.js' ), 'triceps-extension': () => import( '../assets/triceps-extension/index.js' ), 'ab-crunch': () => import( '../assets/ab-crunch/index.js' ), 'iso-bench-press': () => import( '../assets/iso-bench-press/index.js' ), 'iso-incline-press': () => import( '../assets/iso-incline-press/index.js' ), 'iso-decline-press': () => import( '../assets/iso-decline-press/index.js' ), 'iso-shoulder-press': () => import( '../assets/iso-shoulder-press/index.js' ), 'iso-row': () => import( '../assets/iso-row/index.js' ), 'iso-high-row': () => import( '../assets/iso-high-row/index.js' ), 'iso-front-pulldown': () => import( '../assets/iso-front-pulldown/index.js' ),
@@ -21,14 +25,54 @@ const loaders = {
 };
 const stuff = ( color, roughness ) => new THREE.MeshPhysicalMaterial( { color, roughness, sheen: 0.25, sheenRoughness: 0.8 } );
 /** An exercise mat rolled out on the floor. */
-export function mat( { l = 1.95, w = 0.72, h = 0.018, z = 0, x = 0 } = {} ) { const m = new THREE.Mesh( new RoundedBoxGeometry( w, h, l, 3, h * 0.45 ), stuff( 0x1a1c1f, 0.92 ) ); m.userData.dye = 'pad'; m.position.set( x, h / 2, z ); m.receiveShadow = m.castShadow = true; m.name = 'mat'; m.userData.h = h; return m; }
+export function mat( { l = 1.95, w = 1.0, h = 0.018, z = 0, x = 0 } = {} ) { const m = new THREE.Mesh( new RoundedBoxGeometry( w, h, l, 3, h * 0.45 ), stuff( 0x1a1c1f, 0.92 ) ); m.userData.dye = 'pad'; m.position.set( x, h / 2, z ); m.receiveShadow = m.castShadow = true; m.name = 'mat'; m.userData.h = h; return m; }
 /** A plain padded step or box of any height. */
 export function box( { w = 0.62, h = 0.2, l = 0.42, x = 0, z = 0 } = {} ) { const m = new THREE.Mesh( new RoundedBoxGeometry( w, h, l, 4, 0.014 ), stuff( 0x17191c, 0.8 ) ); m.userData.dye = 'frame'; m.position.set( x, h / 2, z ); m.receiveShadow = m.castShadow = true; m.name = 'box'; m.userData.h = h; return m; }
+/** A pair of hand grips beside a seat, on two posts each: x from the middle, y and z of the middle of the grip. */
+export function sideGrips( host, { x, y, z, tilt = 0, r = 0.016, l = 0.13 } ) {
+
+	const old = host.getObjectByName( 'side grips' ); if ( old ) { old.position.set( 0, y, z ); old.children.forEach( ( c ) => { c.position.x = Math.sign( c.position.x ) * ( x + c.userData.dx ); } ); return; }
+	const g = new THREE.Group(), add = ( geo, m, p, dx = 0 ) => { for ( const s of [ 1, - 1 ] ) { const o = new THREE.Mesh( geo, m ); o.position.copy( p ); o.position.x = s * ( x + dx ); o.userData.dx = dx; o.castShadow = o.receiveShadow = true; o.name = 'side grip'; g.add( o ); } }, rub = stuff( 0x17181a, 0.8 ), steel = stuff( 0x2b2d31, 0.45 ); g.name = 'side grips';
+	add( new THREE.CapsuleGeometry( r, l, 6, 24 ).rotateX( Math.PI / 2 ), rub, V( 0, 0, 0 ) ); for ( const q of [ - 1, 1 ] ) { add( new THREE.CylinderGeometry( 0.009, 0.009, 0.085, 16 ), steel, V( 0, - 0.0425, q * ( l / 2 + 0.006 ) ) ); add( new THREE.CylinderGeometry( 0.009, 0.009, 0.12, 16 ).rotateZ( Math.PI / 2 ), steel, V( 0, - 0.085, q * ( l / 2 + 0.006 ) ), - 0.055 ); }
+	g.position.set( 0, y, z ); g.rotation.x = - tilt * Math.PI / 180; host.add( g );
+
+}
+/** A low step for the feet of a person whose seat is high for them. */
+export function footstep( host, { h, z, x = 0, w = 0.55, l = 0.36, y = 0 } ) { const old = host.getObjectByName( 'step' ); if ( old ) { old.removeFromParent(); old.geometry.dispose(); } if ( ! ( h > 0 ) ) return; const b = new THREE.Mesh( new THREE.BoxGeometry( w, h, l ), stuff( 0x1b1c1f, 0.9 ) ); b.userData.dye = 'dark'; b.position.set( x, y + h / 2, z ); b.name = 'step'; b.castShadow = b.receiveShadow = true; host.add( b ); }
 export const group = ( ...o ) => { const g = new THREE.Group(); g.add( ...o ); return g; };
 
-const casts = new THREE.Raycaster();
-/** Height of the first surface of `o` under (x, z), or the hit along any ray. */
-export function hit( o, from, dir, name ) { o.updateMatrixWorld( true ); casts.set( from, dir ); casts.far = 10; const h = casts.intersectObject( o, true ).filter( ( k ) => k.object.isMesh && ( ! name || name.test( k.object.name ) ) )[ 0 ]; return h ? { p: h.point.clone(), n: h.face.normal.clone().transformDirection( h.object.matrixWorld ), o: h.object } : null; }
+const flat = new WeakMap(), ray = new THREE.Ray(), IM = new THREE.Matrix4(), MW = new THREE.Matrix4(), INV = new THREE.Matrix4(), BB = new THREE.Box3();
+/** Triangles of a geometry as plain numbers: corner, two edges. Rebuilt when its points move. */
+function corners( g ) {
+
+	const pos = g.attributes.position, was = flat.get( g ); if ( was && was.v === pos.version ) return was; const ix = g.index, n = Math.floor( ( ix ? ix.count : pos.count ) / 3 ), a = was?.a.length === n * 9 ? was.a : new Float32Array( n * 9 ), at = ( i ) => ix ? ix.getX( i ) : i;
+	for ( let i = 0; i < n; i ++ ) { const p = at( i * 3 ), q = at( i * 3 + 1 ), r = at( i * 3 + 2 ), o = i * 9, x = pos.getX( p ), y = pos.getY( p ), z = pos.getZ( p ); a[ o ] = x; a[ o + 1 ] = y; a[ o + 2 ] = z; a[ o + 3 ] = pos.getX( q ) - x; a[ o + 4 ] = pos.getY( q ) - y; a[ o + 5 ] = pos.getZ( q ) - z; a[ o + 6 ] = pos.getX( r ) - x; a[ o + 7 ] = pos.getY( r ) - y; a[ o + 8 ] = pos.getZ( r ) - z; } const f = { a, n, v: pos.version }; flat.set( g, f ); return f;
+
+}
+/** The first surface of `o` a ray meets, within 10 m. Same answer as three's Raycaster, several times faster on these meshes. */
+export function hit( o, from, dir, name ) {
+
+	o.updateMatrixWorld( true ); let best = 10, on = null, inst = null, tri = - 1;
+	o.traverse( ( m ) => {
+
+		if ( ! m.isMesh || ( name && ! name.test( m.name ) ) || ! m.geometry?.attributes.position ) return; const g = m.geometry; if ( ! g.boundingBox ) g.computeBoundingBox(); const mat = Array.isArray( m.material ) ? m.material[ 0 ] : m.material; if ( ! mat ) return;
+		for ( let k = 0; k < ( m.isInstancedMesh ? m.count : 1 ); k ++ ) {
+
+			MW.copy( m.matrixWorld ); if ( m.isInstancedMesh ) { m.getMatrixAt( k, IM ); MW.multiply( IM ); } INV.copy( MW ).invert(); ray.origin.copy( from ).applyMatrix4( INV ); ray.direction.copy( from ).add( dir ).applyMatrix4( INV ).sub( ray.origin ); // not made unit length: t stays in metres of the world
+			BB.copy( g.boundingBox ).expandByScalar( 1e-5 ); if ( ! ray.intersectsBox( BB ) ) continue; const { a, n } = corners( g ), ox = ray.origin.x, oy = ray.origin.y, oz = ray.origin.z, dx = ray.direction.x, dy = ray.direction.y, dz = ray.direction.z, sd = mat.side;
+			for ( let i = 0, q = 0; i < n; i ++, q += 9 ) {
+
+				const e1x = a[ q + 3 ], e1y = a[ q + 4 ], e1z = a[ q + 5 ], e2x = a[ q + 6 ], e2y = a[ q + 7 ], e2z = a[ q + 8 ], px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz; if ( det === 0 || ( sd === THREE.FrontSide && det < 0 ) || ( sd === THREE.BackSide && det > 0 ) ) continue;
+				const f = 1 / det, sx = ox - a[ q ], sy = oy - a[ q + 1 ], sz = oz - a[ q + 2 ], u = f * ( sx * px + sy * py + sz * pz ); if ( u < - 1e-6 || u > 1 + 1e-6 ) continue; const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = f * ( dx * qx + dy * qy + dz * qz ); if ( v < - 1e-6 || u + v > 1 + 1e-6 ) continue;
+				const t = f * ( e2x * qx + e2y * qy + e2z * qz ); if ( t >= 0 && t < best ) { best = t; on = m; tri = q; inst = MW.clone(); }
+
+			}
+
+		}
+
+	} ); if ( ! on ) return null; const { a } = corners( on.geometry ); return { p: from.clone().addScaledVector( dir, best ), n: V( a[ tri + 3 ], a[ tri + 4 ], a[ tri + 5 ] ).cross( V( a[ tri + 6 ], a[ tri + 7 ], a[ tri + 8 ] ) ).normalize().transformDirection( inst ), o: on };
+
+}
 
 /** Every separate tube in the meshes with this name: its centre line where it is straight, its radius and its length, in `host` space. */
 const cacheTubes = new WeakMap();
@@ -43,7 +87,12 @@ export function tubes( host, name ) {
 			const id = new Map(), of = new Int32Array( pos.count ), up = []; const find = ( i ) => { while ( up[ i ] !== i ) i = up[ i ] = up[ up[ i ] ]; return i; };
 			for ( let i = 0; i < pos.count; i ++ ) { const k = `${ Math.round( pos.getX( i ) * 5e3 ) },${ Math.round( pos.getY( i ) * 5e3 ) },${ Math.round( pos.getZ( i ) * 5e3 ) }`; let n = id.get( k ); if ( n === undefined ) { n = up.length; up.push( n ); id.set( k, n ); } of[ i ] = n; }
 			const ix = g.index, n = ix ? ix.count : pos.count, at = ( i ) => of[ ix ? ix.getX( i ) : i ]; for ( let i = 0; i < n; i += 3 ) { const a = find( at( i ) ); up[ find( at( i + 1 ) ) ] = a; up[ find( at( i + 2 ) ) ] = a; }
-			const sets = new Map(); for ( let i = 0; i < pos.count; i ++ ) { const r = find( of[ i ] ); ( sets.get( r ) ?? sets.set( r, [] ).get( r ) ).push( V().fromBufferAttribute( pos, i ) ); } parts = [ ...sets.values() ].filter( ( p ) => p.length >= 24 ); cacheTubes.set( g, parts );
+			const sets = new Map(); for ( let i = 0; i < pos.count; i ++ ) { const r = find( of[ i ] ); ( sets.get( r ) ?? sets.set( r, [] ).get( r ) ).push( V().fromBufferAttribute( pos, i ) ); } { // a straight run of tube has points only at its ends: fill in along the long edges, or a fit would only see the bends
+
+				const a = V(), b = V(); for ( let i = 0; i < n; i ++ ) { const p = ix ? ix.getX( i ) : i, j = i % 3 === 2 ? i - 2 : i + 1, q = ix ? ix.getX( j ) : j; if ( p > q && ix ) continue; a.fromBufferAttribute( pos, p ); b.fromBufferAttribute( pos, q ); const w = a.distanceTo( b ), c = Math.floor( w / 0.012 ); if ( c < 1 || c > 40 ) continue; const set = sets.get( find( of[ p ] ) ); for ( let t = 1; t <= c; t ++ ) set.push( a.clone().lerp( b, t / ( c + 1 ) ) ); }
+
+			}
+			parts = [ ...sets.values() ].filter( ( p ) => p.length >= 24 ); cacheTubes.set( g, parts );
 
 		}
 		const m = inv.clone().multiply( o.matrixWorld ); for ( const p of parts ) out.push( p.map( ( v ) => v.clone().applyMatrix4( m ) ) );
@@ -51,16 +100,17 @@ export function tubes( host, name ) {
 	} ); return out;
 
 }
-const longest = ( pts, c ) => { // direction of greatest spread, by power iteration
-	let a = V( 0.3, 0.5, 0.8 ).normalize(); for ( let n = 0; n < 60; n ++ ) { const s = V(); for ( const p of pts ) { const d = p.clone().sub( c ); s.addScaledVector( d, d.dot( a ) ); } a = s.normalize(); } return a; };
+const longest = ( pts, c ) => { // direction of greatest spread: power iteration on the covariance
+	let xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0; for ( const p of pts ) { const x = p.x - c.x, y = p.y - c.y, z = p.z - c.z; xx += x * x; xy += x * y; xz += x * z; yy += y * y; yz += y * z; zz += z * z; }
+	const a = V( 0.3, 0.5, 0.8 ).normalize(); for ( let n = 0; n < 60; n ++ ) a.set( xx * a.x + xy * a.y + xz * a.z, xy * a.x + yy * a.y + yz * a.z, xz * a.x + yz * a.y + zz * a.z ).normalize(); return a; };
 /** Centre, axis and radius of the grip nearest to a point, read off its own mesh, in `host` space. */
 export function gripNear( host, at, { name = /grip|foam|handle/i, half = 0.05 } = {} ) {
 
 	let best, d = 1e9; for ( const p of tubes( host, name ) ) { const b = new THREE.Box3().setFromPoints( p ), k = b.distanceToPoint( at ) + 0.0005 / b.getSize( V() ).length(); if ( k < d ) { d = k; best = p; } } if ( ! best ) return null;
-	const mid = ( q ) => q.reduce( ( s, p ) => s.add( p ), V() ).divideScalar( q.length ), fit = ( q ) => { const c = mid( q ), a = longest( q, c ); let s = 0, s2 = 0, t0 = 9, t1 = - 9; for ( const p of q ) { const e = p.clone().sub( c ), t = e.dot( a ), r = e.addScaledVector( a, - t ).length(); s += r; s2 += r * r; t0 = Math.min( t0, t ); t1 = Math.max( t1, t ); } s /= q.length; return { p: c.addScaledVector( a, ( t0 + t1 ) / 2 ), a, r: s, spread: Math.sqrt( Math.max( 0, s2 / q.length - s * s ) ), len: t1 - t0 }; };
-	let f = fit( best ); if ( f.spread > 0.0035 ) { // a bent handle: keep to the straight piece round the point
+	const mid = ( q ) => q.reduce( ( s, p ) => s.add( p ), V() ).divideScalar( q.length ), fit = ( q ) => { const c = mid( q ), a = longest( q, c ); let s = 0, s2 = 0, t0 = 9, t1 = - 9; for ( const p of q ) { const x = p.x - c.x, y = p.y - c.y, z = p.z - c.z, t = x * a.x + y * a.y + z * a.z, r = Math.sqrt( Math.max( 0, x * x + y * y + z * z - t * t ) ); s += r; s2 += r * r; t0 = Math.min( t0, t ); t1 = Math.max( t1, t ); } s /= q.length; return { p: c.addScaledVector( a, ( t0 + t1 ) / 2 ), a, r: s, spread: Math.sqrt( Math.max( 0, s2 / q.length - s * s ) ), len: t1 - t0 }; };
+	let f = fit( best ); if ( f.spread > 0.0035 ) { // a bent handle: the straightest piece near the point that is long enough to give a direction
 
-		for ( let h = half; h < 0.12; h *= 1.3 ) { const q = best.filter( ( p ) => p.distanceTo( at ) < h + 0.02 ); if ( q.length < 24 ) continue; const g = fit( q ); if ( g.len > g.r * 2.6 ) { f = g; break; } }
+		let least = 9; const mids = best.filter( ( p, i ) => i % 7 === 0 && p.distanceTo( at ) < 0.09 ); for ( const c of [ at, ...mids ] ) for ( const h of [ half, half * 1.3, half * 1.6 ] ) { const q = best.filter( ( p ) => p.distanceTo( c ) < h + 0.012 ); if ( q.length < 24 ) continue; const g = fit( q ); if ( g.len < g.r * 4.2 ) continue; const v = g.spread + g.p.distanceTo( at ) * 0.08; if ( v < least ) { least = v; f = g; } }
 
 	}
 	const t = clampT( at.clone().sub( f.p ).dot( f.a ), Math.max( 0, f.len / 2 - 0.045 ) ); f.p.addScaledVector( f.a, t ); return f;

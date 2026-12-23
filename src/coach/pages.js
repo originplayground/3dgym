@@ -4,6 +4,7 @@ const NHS = ( title, path ) => ( { by: 'NHS (UK)', title, url: `https://www.nhs.
 const HK = ( by, title, path ) => ( { by, title: `${ title } (Human Kinetics, publisher’s excerpt)`, url: `https://us.humankinetics.com/blogs/excerpt/${ path }` } );
 /** Exercise handouts of the American Academy of Orthopaedic Surgeons. */
 const AAOS = ( title, part ) => ( { by: 'American Academy of Orthopaedic Surgeons', title, url: `https://orthoinfo.aaos.org/en/recovery/${ part }-conditioning-program/` } );
+const GUIDE = ( title, part ) => ( { by: 'American Academy of Orthopaedic Surgeons', title, url: `https://orthoinfo.aaos.org/en/recovery/${ part }-exercise-guide/` } );
 export const PAGES = {
 	atp: { by: 'US Army', year: 2022, title: 'ATP 7-22.02, Holistic Health and Fitness Drills and Exercises', url: 'https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf', pdf: true },
 	ao: { by: 'AO Foundation', title: 'Hand: functional anatomy and biomechanical concepts', url: 'https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/further-reading/hand-functional-anatomy-and-biomechanical-concepts' },
@@ -46,4 +47,16 @@ export const PAGES = {
 	'aaos-foot': AAOS( 'Foot and ankle conditioning program', 'foot-and-ankle' ), 'aaos-hip': AAOS( 'Hip conditioning program', 'hip' ), 'aaos-spine': AAOS( 'Spine conditioning program', 'spine' ),
 	otago: { by: 'Carolina Geriatric Workforce Enhancement Program, University of North Carolina', year: 2024, title: 'Otago Exercise Program: patient exercise guide', url: 'https://www.med.unc.edu/aging/cgwep/wp-content/uploads/sites/865/2024/04/Patient-Exercise-Guide_April-2024-Revision.pdf', pdf: true },
 	'nhs-flex': NHS( 'Flexibility exercises', 'live-well/exercise/flexibility-exercises' ), 'nhs-balance': NHS( 'Balance exercises', 'live-well/exercise/balance-exercises' ),
+	'aaos-shoulder': AAOS( 'Rotator cuff and shoulder conditioning program', 'rotator-cuff-and-shoulder' ), 'aaos-knee': AAOS( 'Knee conditioning program', 'knee' ),
+	'aaos-tkr': GUIDE( 'Total knee replacement exercise guide', 'total-knee-replacement' ), 'aaos-thr': GUIDE( 'Total hip replacement exercise guide', 'total-hip-replacement' ), 'aaos-scope': GUIDE( 'Knee arthroscopy exercise guide', 'knee-arthroscopy' ),
+	leedsneck: { by: 'Leeds Community Healthcare NHS Trust', title: 'New and undiagnosed neck problems', url: 'https://leedscommunityhealthcare.nhs.uk/our-services-a-z/musculoskeletal-msk/neck-problems/new-and-undiagnosed-neck-problems/' },
+	rbknee: { by: 'Royal Berkshire NHS Foundation Trust', year: 2026, title: 'Anterior knee pain', url: 'https://www.royalberkshire.nhs.uk/media/tqkacsyt/anterior-knee-pain_mar26.pdf', pdf: true },
+	ouhback: { by: 'Oxford University Hospitals NHS Foundation Trust', title: 'Back pain', url: 'https://www.ouh.nhs.uk/media/mrfblszk/116451pain.pdf', pdf: true },
+	ouhach: { by: 'Oxford University Hospitals NHS Foundation Trust', title: 'Achilles tendinopathy', url: 'https://www.ouh.nhs.uk/media/0svhhdqk/86720achilles.pdf', pdf: true },
+	leicsach: { by: 'Leicestershire Partnership NHS Trust', year: 2026, title: 'Achilles tendinopathy', url: 'https://www.leicspart.nhs.uk/wp-content/uploads/2026/08/LPT-CHSMSK22-Achilles-Tendinopathy.pdf', pdf: true },
+	leicselbow: { by: 'Leicestershire Partnership NHS Trust', year: 2026, title: 'Tennis elbow', url: 'https://www.leicspart.nhs.uk/wp-content/uploads/2026/06/LPT-CHSMSK17-Tennis-Elbow.pdf', pdf: true },
+	elhtcuff: { by: 'East Lancashire Hospitals NHS Trust', title: 'Rotator cuff related pain', url: 'https://elht.nhs.uk/application/files/1917/3763/8686/RCRP_PDF.pdf', pdf: true },
+	wwlshoulder: { by: 'Wrightington, Wigan and Leigh Teaching Hospitals NHS Foundation Trust', title: 'Shoulder exercises', url: 'https://www.wwl.nhs.uk/media/.leaflets/6214d764c33001.70284992.pdf', pdf: true },
+	hkprog: { by: 'Human Kinetics', title: 'Introduction to the key components of functional progression programs', url: 'https://us.humankinetics.com/blogs/excerpt/introduction-to-the-key-components-of-functional-progression-programs' },
+	hkimp: { by: 'Human Kinetics', title: 'Rehabilitation of impingement', url: 'https://us.humankinetics.com/blogs/excerpt/rehabilitation-of-impingement' },
 };

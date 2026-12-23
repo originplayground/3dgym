@@ -7,6 +7,14 @@
   "url": "https://pubmed.ncbi.nlm.nih.gov/434132/",
   "pmid": "434132"
  },
+ "2010843": {
+  "t": "Fatigue rates of vastus medialis oblique and vastus lateralis during static and dynamic knee extension",
+  "a": "Grabiner et al.",
+  "j": "J Orthop Res",
+  "y": 1991,
+  "url": "https://doi.org/10.1002/jor.1100090311",
+  "pmid": "2010843"
+ },
  "2033951": {
   "t": "Measurement of finger joint angles and maximum finger forces during cylinder grip activity",
   "a": "Lee and Rim",
@@ -54,6 +62,14 @@
   "y": 1998,
   "url": "https://doi.org/10.1097/00005768-199804000-00014",
   "pmid": "9565938"
+ },
+ "9617396": {
+  "t": "Heavy-load eccentric calf muscle training for the treatment of chronic Achilles tendinosis",
+  "a": "Alfredson et al.",
+  "j": "Am J Sports Med",
+  "y": 1998,
+  "url": "https://doi.org/10.1177/03635465980260030301",
+  "pmid": "9617396"
  },
  "10380242": {
   "t": "A 30-s chair-stand test as a measure of lower body strength in community-residing older adults",
@@ -159,6 +175,14 @@
   "url": "https://doi.org/10.1519/15094.1",
   "pmid": "16095413"
  },
+ "16108583": {
+  "t": "Quadriceps strength and the time course of functional recovery after total knee arthroplasty",
+  "a": "Mizner et al.",
+  "j": "J Orthop Sports Phys Ther",
+  "y": 2005,
+  "url": "https://doi.org/10.2519/jospt.2005.35.7.424",
+  "pmid": "16108583"
+ },
  "16168998": {
   "t": "The effect of arm swing on lower extremities in vertical jumping",
   "a": "Hara et al.",
@@ -174,6 +198,22 @@
   "y": 2006,
   "url": "https://pubmed.ncbi.nlm.nih.gov/16649890/",
   "pmid": "16649890"
+ },
+ "16926259": {
+  "t": "Does stretching increase ankle dorsiflexion range of motion? A systematic review",
+  "a": "Radford et al.",
+  "j": "Br J Sports Med",
+  "y": 2006,
+  "url": "https://doi.org/10.1136/bjsm.2006.029348",
+  "pmid": "16926259"
+ },
+ "17193867": {
+  "t": "A comparison of serratus anterior muscle activation during a wall slide exercise and other traditional exercises",
+  "a": "Hardwick et al.",
+  "j": "J Orthop Sports Phys Ther",
+  "y": 2006,
+  "url": "https://doi.org/10.2519/jospt.2006.2306",
+  "pmid": "17193867"
  },
  "17307888": {
   "t": "Continued sports activity, using a pain-monitoring model, during rehabilitation in patients with Achilles tendinopathy: a randomized controlled study",
@@ -278,6 +318,14 @@
   "y": 2009,
   "url": "https://doi.org/10.1519/JSC.0b013e3181b8d30a",
   "pmid": "19855327"
+ },
+ "20200451": {
+  "t": "Activation of the shoulder musculature during pendulum exercises and light activities",
+  "a": "Long et al.",
+  "j": "J Orthop Sports Phys Ther",
+  "y": 2010,
+  "url": "https://doi.org/10.2519/jospt.2010.3095",
+  "pmid": "20200451"
  },
  "20543740": {
   "t": "Grip width and forearm orientation effects on muscle activity during the lat pull-down",
@@ -447,6 +495,22 @@
   "url": "https://doi.org/10.1007/s40279-013-0073-6",
   "pmid": "23821469"
  },
+ "23881334": {
+  "t": "Is eccentric exercise an effective treatment for lateral epicondylitis? A systematic review",
+  "a": "Cullinane et al.",
+  "j": "Clin Rehabil",
+  "y": 2014,
+  "url": "https://doi.org/10.1177/0269215513491974",
+  "pmid": "23881334"
+ },
+ "23945760": {
+  "t": "Adductor longus activation during common hip exercises",
+  "a": "Delmore et al.",
+  "j": "J Sport Rehabil",
+  "y": 2014,
+  "url": "https://doi.org/10.1123/jsr.2012-0046",
+  "pmid": "23945760"
+ },
  "24100287": {
   "t": "The effectiveness of exercise interventions to prevent sports injuries: a systematic review and meta-analysis of randomised controlled trials",
   "a": "Lauersen et al.",
@@ -462,6 +526,14 @@
   "y": 2009,
   "url": "https://pubmed.ncbi.nlm.nih.gov/24150552/",
   "pmid": "24150552"
+ },
+ "24287215": {
+  "t": "Physiotherapist-directed rehabilitation exercises in the outpatient or home setting improve strength, gait speed and cadence after elective total hip replacement: a systematic review",
+  "a": "Coulter et al.",
+  "j": "J Physiother",
+  "y": 2013,
+  "url": "https://doi.org/10.1016/S1836-9553(13)70198-X",
+  "pmid": "24287215"
  },
  "24560168": {
   "t": "Different hip rotations influence hip abductor muscles activity during isometric side-lying hip abduction in subjects with gluteus medius weakness",
@@ -503,6 +575,22 @@
   "url": "https://doi.org/10.1155/2014/693013",
   "pmid": "24701581"
  },
+ "25145882": {
+  "t": "High-load strength training improves outcome in patients with plantar fasciitis: A randomized controlled trial with 12-month follow-up",
+  "a": "Rathleff et al.",
+  "j": "Scand J Med Sci Sports",
+  "y": 2015,
+  "url": "https://doi.org/10.1111/sms.12313",
+  "pmid": "25145882"
+ },
+ "25540492": {
+  "t": "Influence of Hip Joint Position on Muscle Activity during Prone Hip Extension with Knee Flexion",
+  "a": "Suehiro et al.",
+  "j": "J Phys Ther Sci",
+  "y": 2014,
+  "url": "https://doi.org/10.1589/jpts.26.1895",
+  "pmid": "25540492"
+ },
  "25601394": {
   "t": "Effect of repetition duration during resistance training on muscle hypertrophy: a systematic review and meta-analysis",
   "a": "Schoenfeld et al.",
@@ -510,6 +598,22 @@
   "y": 2015,
   "url": "https://doi.org/10.1007/s40279-015-0304-0",
   "pmid": "25601394"
+ },
+ "25603546": {
+  "t": "Exercise for treating patellofemoral pain syndrome",
+  "a": "van der Heijden et al.",
+  "j": "Cochrane Database Syst Rev",
+  "y": 2015,
+  "url": "https://doi.org/10.1002/14651858.CD010387.pub2",
+  "pmid": "25603546"
+ },
+ "25629215": {
+  "t": "Exercises for mechanical neck disorders",
+  "a": "Gross et al.",
+  "j": "Cochrane Database Syst Rev",
+  "y": 2015,
+  "url": "https://doi.org/10.1002/14651858.CD004250.pub5",
+  "pmid": "25629215"
  },
  "26018970": {
   "t": "Heavy Slow Resistance Versus Eccentric Training as Treatment for Achilles Tendinopathy: A Randomized Controlled Trial",
@@ -607,6 +711,14 @@
   "url": "https://doi.org/10.1016/j.jhsa.2016.07.100",
   "pmid": "27569783"
  },
+ "27632891": {
+  "t": "Effectiveness of Stretching on Posterior Shoulder Tightness and Glenohumeral Internal-Rotation Deficit: A Systematic Review of Randomized Controlled Trials",
+  "a": "Mine et al.",
+  "j": "J Sport Rehabil",
+  "y": 2017,
+  "url": "https://doi.org/10.1123/jsr.2015-0172",
+  "pmid": "27632891"
+ },
  "27776926": {
   "t": "Ultrasound evaluation of the subacromial space in healthy subjects performing three different positions of shoulder abduction in both loaded and unloaded conditions",
   "a": "Longo et al.",
@@ -614,6 +726,14 @@
   "y": 2017,
   "url": "https://doi.org/10.1016/j.ptsp.2016.08.007",
   "pmid": "27776926"
+ },
+ "28053200": {
+  "t": "Treatment and prevention of acute and recurrent ankle sprain: an overview of systematic reviews with meta-analysis",
+  "a": "Doherty et al.",
+  "j": "Br J Sports Med",
+  "y": 2017,
+  "url": "https://doi.org/10.1136/bjsports-2016-096178",
+  "pmid": "28053200"
  },
  "28259850": {
   "t": "Blood flow restriction training in clinical musculoskeletal rehabilitation: a systematic review and meta-analysis",
@@ -703,6 +823,14 @@
   "url": "https://pubmed.ncbi.nlm.nih.gov/29763045/",
   "pmid": "29763045"
  },
+ "29891614": {
+  "t": "The Adductor Strengthening Programme prevents groin problems among male football players: a cluster-randomised controlled trial",
+  "a": "Harøy et al.",
+  "j": "Br J Sports Med",
+  "y": 2019,
+  "url": "https://doi.org/10.1136/bjsports-2017-098937",
+  "pmid": "29891614"
+ },
  "30020676": {
   "t": "Anatomy, Bony Pelvis and Lower Limb: Tibialis Anterior Muscles",
   "a": "Juneja and Hubbard",
@@ -774,6 +902,14 @@
   "y": 2018,
   "url": "https://doi.org/10.1002/14651858.CD008570.pub3",
   "pmid": "30350850"
+ },
+ "30422476": {
+  "t": "Anatomy, Head and Neck: Sternocleidomastoid Muscle",
+  "a": "Bordoni et al.",
+  "j": "StatPearls",
+  "y": 2026,
+  "url": "https://pubmed.ncbi.nlm.nih.gov/30422476/",
+  "pmid": "30422476"
  },
  "30422541": {
   "t": "Anatomy, Bony Pelvis and Lower Limb: Gastrocnemius Muscle",
@@ -1031,6 +1167,14 @@
   "url": "https://doi.org/10.1080/15438627.2020.1777552",
   "pmid": "32567954"
  },
+ "32778907": {
+  "t": "Active heel-slide exercise therapy facilitates the functional and proprioceptive enhancement following total knee arthroplasty compared to continuous passive motion",
+  "a": "Eymir et al.",
+  "j": "Knee Surg Sports Traumatol Arthrosc",
+  "y": 2021,
+  "url": "https://doi.org/10.1007/s00167-020-06181-4",
+  "pmid": "32778907"
+ },
  "32796420": {
   "t": "Is the Rear Foot Elevated Split Squat Unilateral? An Investigation Into the Kinetic and Kinematic Demands",
   "a": "Helme et al.",
@@ -1063,6 +1207,14 @@
   "url": "https://doi.org/10.3390/ijerph17197339",
   "pmid": "33049982"
  },
+ "33139256": {
+  "t": "Comparative effectiveness of physical exercise interventions for chronic non-specific neck pain: a systematic review with network meta-analysis of 40 randomised controlled trials",
+  "a": "de Zoete et al.",
+  "j": "Br J Sports Med",
+  "y": 2020,
+  "url": "https://doi.org/10.1136/bjsports-2020-102664",
+  "pmid": "33139256"
+ },
  "33239350": {
   "t": "World Health Organization 2020 guidelines on physical activity and sedentary behaviour",
   "a": "Bull et al.",
@@ -1094,6 +1246,14 @@
   "y": 2021,
   "url": "https://doi.org/10.1136/bjsports-2020-102533",
   "pmid": "33397675"
+ },
+ "33635329": {
+  "t": "Evaluation of Exercise Interventions and Outcomes After Hip Arthroplasty: A Systematic Review and Meta-analysis",
+  "a": "Saueressig et al.",
+  "j": "JAMA Netw Open",
+  "y": 2021,
+  "url": "https://doi.org/10.1001/jamanetworkopen.2021.0254",
+  "pmid": "33635329"
  },
  "33691592": {
   "t": "Equations to Prescribe Bicycle Saddle Height based on Desired Joint Kinematics and Bicycle Geometry",
@@ -1143,6 +1303,22 @@
   "url": "https://doi.org/10.1111/sms.14006",
   "pmid": "34170576"
  },
+ "34265255": {
+  "t": "Progressive exercise compared with best practice advice, with or without corticosteroid injection, for the treatment of patients with rotator cuff disorders (GRASP): a multicentre, pragmatic, 2 × 2 factorial, randomised controlled trial",
+  "a": "Hopewell et al.",
+  "j": "Lancet",
+  "y": 2021,
+  "url": "https://doi.org/10.1016/S0140-6736(21)00846-1",
+  "pmid": "34265255"
+ },
+ "34580864": {
+  "t": "Exercise therapy for chronic low back pain",
+  "a": "Hayden et al.",
+  "j": "Cochrane Database Syst Rev",
+  "y": 2021,
+  "url": "https://doi.org/10.1002/14651858.CD009790.pub2",
+  "pmid": "34580864"
+ },
  "34719942": {
   "t": "Interventions for the Management of Acute and Chronic Low Back Pain: Revision 2021",
   "a": "George et al.",
@@ -1182,6 +1358,14 @@
   "y": 2022,
   "url": "https://doi.org/10.1249/MSS.0000000000002800",
   "pmid": "35029593"
+ },
+ "35038194": {
+  "t": "Changes in deep neck muscle length from the neutral to forward head posture. A cadaveric study using Thiel cadavers",
+  "a": "Lin et al.",
+  "j": "Clin Anat",
+  "y": 2022,
+  "url": "https://doi.org/10.1002/ca.23834",
+  "pmid": "35038194"
  },
  "35577538": {
   "t": "Strong, steady and straight: UK consensus statement on physical activity and exercise for osteoporosis",
@@ -1335,6 +1519,14 @@
   "url": "https://doi.org/10.1038/s41598-024-65753-3",
   "pmid": "38987617"
  },
+ "39084328": {
+  "t": "Shoulder Rotation Affects Trapezius Muscle Activity During Shoulder Horizontal Abduction",
+  "a": "Yu and Kang",
+  "j": "Int J Sports Med",
+  "y": 2024,
+  "url": "https://doi.org/10.1055/a-2358-4759",
+  "pmid": "39084328"
+ },
  "39315436": {
   "t": "Core Components of Cardiac Rehabilitation Programs: 2024 Update: A Scientific Statement From the American Heart Association and the American Association of Cardiovascular and Pulmonary Rehabilitation",
   "a": "Brown et al.",
@@ -1366,6 +1558,22 @@
   "y": 2025,
   "url": "https://doi.org/10.1007/s40279-024-02143-9",
   "pmid": "39614059"
+ },
+ "39625083": {
+  "t": "Exercise for osteoarthritis of the knee",
+  "a": "Lawford et al.",
+  "j": "Cochrane Database Syst Rev",
+  "y": 2024,
+  "url": "https://doi.org/10.1002/14651858.CD004376.pub4",
+  "pmid": "39625083"
+ },
+ "39934098": {
+  "t": "The Efficacy of Hip and Knee Muscles Strengthening Versus Knee Muscle Strengthening Alone in Managing Patellofemoral Pain Syndrome: A Systematic Review and Meta-Analysis",
+  "a": "Halabi et al.",
+  "j": "Musculoskeletal Care",
+  "y": 2025,
+  "url": "https://doi.org/10.1002/msc.70059",
+  "pmid": "39934098"
  },
  "40165544": {
   "t": "Rotator Cuff Tendinopathy Diagnosis, Nonsurgical Medical Care, and Rehabilitation: A Clinical Practice Guideline",
@@ -1422,6 +1630,14 @@
   "y": 2026,
   "url": "https://doi.org/10.1161/STR.0000000000000536",
   "pmid": "42657476"
+ },
+ "42835374": {
+  "t": "Quantifiable ankle pump exercise monitoring for early postoperative rehabilitation after hip and knee arthroplasty: an exploratory randomized controlled trial",
+  "a": "Shen et al.",
+  "j": "Front Rehabil Sci",
+  "y": 2026,
+  "url": "https://doi.org/10.3389/fresc.2026.1933740",
+  "pmid": "42835374"
  },
  "atp": {
   "t": "ATP 7-22.02, Holistic Health and Fitness Drills and Exercises",
@@ -1679,5 +1895,83 @@
   "t": "Balance exercises",
   "a": "NHS (UK)",
   "url": "https://www.nhs.uk/live-well/exercise/balance-exercises/"
+ },
+ "aaos-shoulder": {
+  "t": "Rotator cuff and shoulder conditioning program",
+  "a": "American Academy of Orthopaedic Surgeons",
+  "url": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/"
+ },
+ "aaos-knee": {
+  "t": "Knee conditioning program",
+  "a": "American Academy of Orthopaedic Surgeons",
+  "url": "https://orthoinfo.aaos.org/en/recovery/knee-conditioning-program/"
+ },
+ "aaos-tkr": {
+  "t": "Total knee replacement exercise guide",
+  "a": "American Academy of Orthopaedic Surgeons",
+  "url": "https://orthoinfo.aaos.org/en/recovery/total-knee-replacement-exercise-guide/"
+ },
+ "aaos-thr": {
+  "t": "Total hip replacement exercise guide",
+  "a": "American Academy of Orthopaedic Surgeons",
+  "url": "https://orthoinfo.aaos.org/en/recovery/total-hip-replacement-exercise-guide/"
+ },
+ "aaos-scope": {
+  "t": "Knee arthroscopy exercise guide",
+  "a": "American Academy of Orthopaedic Surgeons",
+  "url": "https://orthoinfo.aaos.org/en/recovery/knee-arthroscopy-exercise-guide/"
+ },
+ "leedsneck": {
+  "t": "New and undiagnosed neck problems",
+  "a": "Leeds Community Healthcare NHS Trust",
+  "url": "https://leedscommunityhealthcare.nhs.uk/our-services-a-z/musculoskeletal-msk/neck-problems/new-and-undiagnosed-neck-problems/"
+ },
+ "rbknee": {
+  "t": "Anterior knee pain",
+  "a": "Royal Berkshire NHS Foundation Trust",
+  "y": 2026,
+  "url": "https://www.royalberkshire.nhs.uk/media/tqkacsyt/anterior-knee-pain_mar26.pdf"
+ },
+ "ouhback": {
+  "t": "Back pain",
+  "a": "Oxford University Hospitals NHS Foundation Trust",
+  "url": "https://www.ouh.nhs.uk/media/mrfblszk/116451pain.pdf"
+ },
+ "ouhach": {
+  "t": "Achilles tendinopathy",
+  "a": "Oxford University Hospitals NHS Foundation Trust",
+  "url": "https://www.ouh.nhs.uk/media/0svhhdqk/86720achilles.pdf"
+ },
+ "leicsach": {
+  "t": "Achilles tendinopathy",
+  "a": "Leicestershire Partnership NHS Trust",
+  "y": 2026,
+  "url": "https://www.leicspart.nhs.uk/wp-content/uploads/2026/08/LPT-CHSMSK22-Achilles-Tendinopathy.pdf"
+ },
+ "leicselbow": {
+  "t": "Tennis elbow",
+  "a": "Leicestershire Partnership NHS Trust",
+  "y": 2026,
+  "url": "https://www.leicspart.nhs.uk/wp-content/uploads/2026/06/LPT-CHSMSK17-Tennis-Elbow.pdf"
+ },
+ "elhtcuff": {
+  "t": "Rotator cuff related pain",
+  "a": "East Lancashire Hospitals NHS Trust",
+  "url": "https://elht.nhs.uk/application/files/1917/3763/8686/RCRP_PDF.pdf"
+ },
+ "wwlshoulder": {
+  "t": "Shoulder exercises",
+  "a": "Wrightington, Wigan and Leigh Teaching Hospitals NHS Foundation Trust",
+  "url": "https://www.wwl.nhs.uk/media/.leaflets/6214d764c33001.70284992.pdf"
+ },
+ "hkprog": {
+  "t": "Introduction to the key components of functional progression programs",
+  "a": "Human Kinetics",
+  "url": "https://us.humankinetics.com/blogs/excerpt/introduction-to-the-key-components-of-functional-progression-programs"
+ },
+ "hkimp": {
+  "t": "Rehabilitation of impingement",
+  "a": "Human Kinetics",
+  "url": "https://us.humankinetics.com/blogs/excerpt/rehabilitation-of-impingement"
  }
 }

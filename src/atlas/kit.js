@@ -52,6 +52,10 @@ export function chair( { w = 0.44, h = 0.89, seat = 0.45, d = 0.42, r = 0.016 } 
 }
 /** A plain padded step or box of any height. */
 export function box( { w = 0.62, h = 0.2, l = 0.42, x = 0, z = 0 } = {} ) { const m = new THREE.Mesh( new RoundedBoxGeometry( w, h, l, 4, 0.014 ), stuff( 0x17191c, 0.8 ) ); m.userData.dye = 'frame'; m.position.set( x, h / 2, z ); m.receiveShadow = m.castShadow = true; m.name = 'box'; m.userData.h = h; return m; }
+/** A towel rolled up tight: its middle is the group's origin, it lies along x. */
+export function roll( { r = 0.075, w = 0.42 } = {} ) { const g = new THREE.Group(), cloth = stuff( 0x4a4d52, 0.96 ), a = new THREE.Mesh( new THREE.CylinderGeometry( r, r, w, 56 ).rotateZ( Math.PI / 2 ), cloth ), pts = []; a.name = 'towel roll'; a.userData.dye = 'pad'; for ( let i = 0; i <= 90; i ++ ) { const t = i / 90 * Math.PI * 7, q = r * ( 0.12 + 0.86 * i / 90 ); pts.push( new THREE.Vector3( 0, Math.sin( t ) * q, Math.cos( t ) * q ) ); } const swirl = new THREE.TubeGeometry( new THREE.CatmullRomCurve3( pts ), 220, 0.0016, 6 ); g.add( a ); for ( const s of [ 1, - 1 ] ) { const m = new THREE.Mesh( swirl, stuff( 0x24262a, 0.95 ) ); m.position.x = s * w / 2; m.name = 'towel edge'; g.add( m ); } g.traverse( ( o ) => { o.castShadow = o.receiveShadow = true; } ); g.userData.r = r; return g; }
+/** A flat pillow for the head or under the hips. */
+export function pillow( { w = 0.46, h = 0.06, l = 0.34 } = {} ) { const m = new THREE.Mesh( new RoundedBoxGeometry( w, h, l, 6, h * 0.49 ), stuff( 0x3a3d42, 0.94 ) ); m.userData.dye = 'pad'; m.userData.h = h; m.name = 'pillow'; m.castShadow = m.receiveShadow = true; return m; }
 /** A pair of hand grips beside a seat, on two posts each: x from the middle, y and z of the middle of the grip. */
 export function sideGrips( host, { x, y, z, tilt = 0, r = 0.016, l = 0.13 } ) {
 

@@ -1,6 +1,6 @@
 # Movement atlas
 
-109 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
+132 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
 
 | Tab | What it holds |
 |---|---|
@@ -21,6 +21,10 @@ It is an education tool. It does not diagnose, treat or clear anyone to exercise
 A quote shows that a source says something. It does not show that the source is right, or that the row sums up the whole field. Rows say so where evidence is weak or mixed.
 
 The **Bodyweight** and **Functional** sections draw on excerpts that Human Kinetics publishes openly from its own books, along with studies of the same exercises. Only those excerpts were read, not the whole books, and a book is cited only for what its excerpt says.
+
+The four **rehab** sections (shoulder, back and neck, hip and knee, ankle) follow the American Academy of Orthopaedic Surgeons' conditioning programs and joint-replacement guides, and leaflets from NHS physiotherapy services. Trials that disagree are listed beside them. They are starting positions to learn from, not a treatment plan: after an injury or surgery the timing belongs to the clinician. When the coach is told about a condition it lists what to avoid first.
+
+Two common rehab exercises are left out. Gaze stabilisation needs eyes that stay on a target while the head turns, which these athletes cannot show correctly yet. For the curl-up no open technique source was found.
 
 ACSM, NSCA, ACE and ExRx pages refused automated reading, so nothing here is quoted from them.
 
@@ -44,7 +48,7 @@ Muscle bars are a coaching judgement of relative emphasis, not recordings.
 
 ## Add an exercise
 
-Add an entry to the file that fits (`machines.js`, `cables.js`, `standing.js`, `floor.js`, `cardio.js`, `bodyweight.js`, `functional.js`), its claims to `evidence.js`, and a row to `standards.js`. Then run the checks.
+Add an entry to the file that fits (`machines.js`, `cables.js`, `standing.js`, `floor.js`, `cardio.js`, `bodyweight.js`, `functional.js`, `rehab.js`), its claims to `evidence.js`, and a row to `standards.js`. Then run the checks.
 
 ## Host it on Vercel
 

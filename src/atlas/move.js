@@ -190,7 +190,8 @@ export class Move extends Exercise {
 		// the lumbar spine bends most from front to back, the thoracic spine turns: White and Panjabi's usual picture, spread over five joints
 		[ [ 'spine05', 0.22, 0.05, 0.2, 0 ], [ 'spine04', 0.45, 0.15, 0.4, 0 ], [ 'spine03', 0.65, 0.35, 0.6, - 0.3 ], [ 'spine02', 0.85, 0.7, 0.8, - 0.9 ], [ 'spine01', 1, 1, 1, - 1.3 ] ].forEach( ( [ n, f, t, l, c ] ) => P.world( n, q.clone().multiply( eul( flex * f + b * c, twist * t, side * l + sway * 0.12 * l ) ) ) ); P.fk();
 		const top = P.rot( 'spine01' ), nk = T.neck ?? [ 0, 0, 0 ], hd = eul( nk[ 0 ] + look[ 1 ] * 0.6 + effort * 0.8, ( nk[ 1 ] ?? 0 ) + look[ 0 ] * ( T.free ?? 0.7 ), nk[ 2 ] ?? 0 );
-		[ [ 'neck01', 0.2 ], [ 'neck02', 0.5 ], [ 'neck03', 0.8 ], [ 'head', 1 ] ].forEach( ( [ n, f ] ) => P.world( n, top.clone().multiply( Q().slerp( hd, f ) ) ) ); P.fk( 'neck01' );
+		const tuck = nk[ 3 ] ?? 0; // + = head slides straight back over the shoulders ( the lower neck extends, the upper neck flexes ), - = head forward
+		[ [ 'neck01', 0.2, - 1 ], [ 'neck02', 0.5, - 0.8 ], [ 'neck03', 0.8, - 0.45 ], [ 'head', 1, 0 ] ].forEach( ( [ n, f, t ] ) => { const r = Q().slerp( hd, f ); P.world( n, top.clone().multiply( tuck ? eul( t * tuck, 0, 0 ).multiply( r ) : r ) ); } ); P.fk( 'neck01' );
 		let slack = 0; this.contacts = [];
 		SIDES.forEach( ( s, i ) => { // ---- legs
 
@@ -323,7 +324,7 @@ export class Move extends Exercise {
 			for ( const s of SIDES ) for ( const k in LIMITS ) { const v = a[ s ][ k ]; if ( v !== undefined && ( v < LIMITS[ k ][ 0 ] || v > LIMITS[ k ][ 1 ] ) ) bad.push( `${ k }.${ s } ${ v.toFixed( 0 ) } @${ p }` ); }
 			if ( a.lumbar < LIMITS.lumbar[ 0 ] || a.lumbar > LIMITS.lumbar[ 1 ] ) bad.push( `lumbar ${ a.lumbar.toFixed( 0 ) } @${ p }` );
 			for ( const c of this.contacts ) if ( c.miss > 0.006 ) bad.push( `${ c.kind }${ c.i ? 'R' : 'L' } off by ${ ( c.miss * 1000 ).toFixed( 0 ) } mm @${ p }` );
-			if ( skin ) { const low = this.lowest(); if ( low.y < - ( this.X.group === 'Rehab' || this.X.group === 'Core' || this.m.userData.top === 0.018 ? 0.028 : 0.016 ) + ( this.m.userData.top ?? 0 ) ) bad.push( `skin ${ ( - low.y * 1000 ).toFixed( 0 ) } mm under the floor near ${ low.near } @${ p }` ); }
+			if ( skin ) { const low = this.lowest(); if ( low.y < - ( /rehab$/.test( this.X.group ) || this.X.group === 'Core' || this.m.userData.top === 0.018 ? 0.028 : 0.016 ) + ( this.m.userData.top ?? 0 ) ) bad.push( `skin ${ ( - low.y * 1000 ).toFixed( 0 ) } mm under the floor near ${ low.near } @${ p }` ); }
 
 		}
 		// smoothness: no joint may jump between neighbouring frames

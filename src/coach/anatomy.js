@@ -27,4 +27,6 @@ export const MUSCLES = {
 	calves: [ 'Gastrocnemius', 'Points the foot and helps bend the knee. Crosses both joints.', '30422541', 'The gastrocnemius produces plantarflexion of the ankle and assists with knee flexion' ],
 	soleus: [ 'Soleus', 'Lies under the gastrocnemius and points the foot whatever the knee does.', '30726025', 'The posterior compartment primarily produces plantarflexion.' ],
 	shins: [ 'Tibialis anterior', 'Lifts the front of the foot.', '30020676', 'The muscle is primarily responsible for dorsiflexion and inversion of the foot.' ],
+	neckTurn: [ 'Sternocleidomastoid', 'Turns the head to the other side and tips it to its own.', '30422476', 'The SCM facilitates lateral neck flexion, contralateral head rotation' ],
+	neckFlexors: [ 'Deep neck flexors', 'Lie in front of the neck bones and nod the head.', '35038194', 'longus capitis (occipital flexor) and the superior oblique part of the longus colli (cervical flexor)' ],
 };

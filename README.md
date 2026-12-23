@@ -37,11 +37,11 @@ Lever arms swing, carriages slide and weight stacks follow their cables. You can
 
 [![Kai and Nova on the shoulder press](docs/humans/both.jpg)](docs/HUMANS.md)
 
-**[Movement atlas](docs/ATLAS.md):** 109 exercises, with bodyweight, functional, power, mobility, balance and mind-body sections, posed to published technique standards, with every claim linked to its source. `npm run dev`, then open `/app.html`. It is ready to host on [Vercel](docs/ATLAS.md#host-it-on-vercel).
+**[Movement atlas](docs/ATLAS.md):** 132 exercises, with bodyweight, functional, power, mobility, balance, mind-body and rehabilitation sections, posed to published technique standards, with every claim linked to its source. `npm run dev`, then open `/app.html`. It is ready to host on [Vercel](docs/ATLAS.md#host-it-on-vercel).
 
 Two real-time people, Kai and Nova, train on the shoulder press: `npm run dev`, then open `/humans.html`. [How they are made, the research behind them, and the iOS wrapper](docs/HUMANS.md).
 
-The athlete studio lets you shape a person step by step, pick any of the 109 exercises, start from ready-made builds, faces, hairstyles and outfits, and check the movement against exercise science: open `/studio.html`. [How it works](docs/STUDIO.md).
+The athlete studio lets you shape a person step by step, pick any of the 132 exercises, start from ready-made builds, faces, hairstyles and outfits, and check the movement against exercise science: open `/studio.html`. [How it works](docs/STUDIO.md).
 
 ## Colour presets
 

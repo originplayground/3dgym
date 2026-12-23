@@ -24,6 +24,8 @@ export class MuscleMap {
 			pecs() { for ( const t of [ 0.62, 0.7, 0.8 ] ) strip( 'front', [ X * 0.16, Y( t ) ], [ X * 0.92, Y( 0.86 ) ], 0.034 ); strip( 'front', [ X * 0.4, Y( 0.93 ) ], [ X * 0.95, Y( 0.88 ) ], 0.03 ); },
 			lats() { strip( 'back', [ X * 0.3, Y( 0.22 ) ], [ X * 0.88, Y( 0.7 ) ], 0.045 ); strip( 'back', [ X * 0.35, Y( 0.45 ) ], [ X * 0.9, Y( 0.72 ) ], 0.05 ); strip( [ 1, 0, - 0.6 ], [ sh.z - 0.05 * H, Y( 0.35 ) ], [ sh.z - 0.03 * H, Y( 0.7 ) ], 0.045 ); },
 			traps() { strip( [ 0, 0.8, - 1 ], [ X * 0.1, r( 'neck01' ).y + 0.03 ], [ X * 0.78, Y( 1.0 ) ], 0.034 ); strip( 'back', [ X * 0.08, Y( 0.9 ) ], [ X * 0.62, Y( 0.94 ) ], 0.045 ); strip( 'back', [ X * 0.08, Y( 0.62 ) ], [ X * 0.12, r( 'neck01' ).y ], 0.036 ); strip( [ 0, 0.5, - 1 ], [ X * 0.1, Y( 1.02 ) ], [ X * 0.5, Y( 1.0 ) ], 0.04 ); strip( 'back', [ X * 0.06, Y( 0.5 ) ], [ X * 0.35, Y( 0.82 ) ], 0.03 ); },
+			neckTurn() { const hd = r( 'head' ), nk = r( 'neck01' ); strip( [ 0.7, 0, 0.8 ], [ 0.018 * H, nk.y + 0.005 * H ], [ 0.052 * H, hd.y + 0.012 * H ], 0.017 ); },
+			neckFlexors() { const hd = r( 'head' ), nk = r( 'neck01' ); strip( 'front', [ 0.016 * H, nk.y + 0.012 * H ], [ 0.02 * H, hd.y - 0.02 * H ], 0.022 ); },
 			rhomboids() { strip( 'back', [ X * 0.12, Y( 0.88 ) ], [ X * 0.4, Y( 0.7 ) ], 0.036 ); strip( 'back', [ X * 0.12, Y( 0.78 ) ], [ X * 0.38, Y( 0.64 ) ], 0.03 ); },
 			erectors() { strip( 'back', [ X * 0.17, Y( 0.0 ) ], [ X * 0.17, Y( 0.72 ) ], 0.027 ); },
 			quadratus() { strip( 'back', [ X * 0.34, Y( 0.08 ) ], [ X * 0.32, Y( 0.34 ) ], 0.03 ); },

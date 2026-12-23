@@ -43,4 +43,4 @@ export const BALANCE = {
 		pose( e, p ) { const D = e.D, S = e.S, t = 1 - p, r = e.squat( { foot: S.f, y: lerp( S.low, S.top, p ), ratio: 0.7, over: V( 0, D.trunk * 0.7, 0.06 ), z: midfoot( e ) } ), pole = e.kneeOut( S.f, 0 ); pole.x += S.in * smooth( t, 0, 0.5 ); const g = smooth( t, 0, 0.85 ); return { hips: r.hip.clone().setX( D.hipX * 0.06 ), q: eul( r.lean, 0, 0 ), neck: [ - r.lean * 0.45 ], foot: [ { ...S.f, pole }, { p: V( lerp( - D.hipX * 0.9, - 0.02, g ), lerp( 0.10, S.y, smooth( t, 0.2, 1 ) ), lerp( 0.02, S.l, g ) ), out: 3, pitch: lerp( 0, 8, g ), stiff: true, free: true, pole: V( - 0.05, 1, 0.8 ) } ], hand: () => SIDES.map( ( s, i ) => ( { world: true, u: V( sg( i ) * lerp( 0.25, 0.85, t ), - 1, lerp( 0.05, 0.35, t ) ), w: V( - sg( i ) * 0.2, 0.3, 1 ), elbow: lerp( 14, 24, t ), palm: V( - sg( i ), - 0.5, 0 ), rest: true } ) ) }; },
 	},
 };
-void clamp;
+void clamp; export { rail, front, oneLeg, touch, hipY, seat };

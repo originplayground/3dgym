@@ -1,5 +1,6 @@
 // What the picture is held to. Each line measures the moving skeleton, not the plan for it, and names the checked claim (src/coach/evidence.js) it comes from.
 // [ exercises, what is measured, claim, target in words, ( m ) => [ value, pass ] ]. m: s = samples through the rep { L, R, trunk, lumbar }, a = bottom, b = top, e = the exercise.
+import { toeLine } from './rehab.js';
 const d = ( v ) => `${ Math.round( v ) }°`, within = ( v, lo, hi ) => v >= lo && v <= hi, worst = ( m, f ) => Math.max( ...m.s.flatMap( ( x ) => [ f( x.L ), f( x.R ) ] ) ), least = ( m, f ) => Math.min( ...m.s.flatMap( ( x ) => [ f( x.L ), f( x.R ) ] ) );
 const HANDS = 'pushpress hangclean chinup invertedrow kbswing onelegrdl rfess landminepress kbpress farmer chop trapbar pulldown press squat bench ohp row deadlift sumo rdl barcurl pullup frontpulldown pushdown skullcrusher hipthrust curl lateral scaption dbpress incline fly onearmrow splitsquat goblet chestpress inclinepress machinepress machinerow highrow machinecurl machinetriceps cableer cableir cablerow pallof bike rowing';
 export const STANDARDS = [
@@ -89,7 +90,42 @@ export const STANDARDS = [
 	[ 'downdog', 'Knees in the hold', 'dogheels', 'straight, heels down', ( { b } ) => [ `${ d( b.L.knee ) } bend`, b.L.knee < 10 ] ],
 	[ 'downdog', 'Back', 'doghead', 'straight', ( { b } ) => [ `${ d( Math.abs( b.lumbar ) ) } of bend`, Math.abs( b.lumbar ) < 10 ] ],
 	[ 'tree', 'Lifted foot', 'treefoot', 'on the calf, below the knee', ( { e } ) => { e.solve( { p: 1 } ); const P = e.h.pose, y = P.at( 'lowerleg01.L' ).y - P.at( 'foot.R' ).y; return [ `ankle ${ ( y * 100 ).toFixed( 0 ) } cm below the knee joint`, y > 0.02 ]; } ],
+	[ 'codman', 'Hanging arm', 'codmanhang', 'hangs long', ( m ) => { const k = Math.max( ...m.s.map( ( x ) => x.L.elbow ) ); return [ `${ d( k ) } bend`, k < 16 ]; } ],
+	[ 'codman', 'Back and knees', 'codmanback', 'back flat, knees soft', ( { b } ) => [ `back ${ d( Math.abs( b.lumbar ) ) } off flat, knees ${ d( b.L.knee ) }`, Math.abs( b.lumbar ) < 10 && b.L.knee > 5 ] ],
+	[ 'crossarm', 'Helping hand', 'crosshold', 'on the upper arm, not the elbow', ( { e } ) => { e.solve( { p: 1 } ); const P = e.h.pose, a = P.at( 'upperarm01.L' ), f = P.at( 'lowerarm01.L' ).clone().sub( a ), k = P.at( 'finger3-1.R' ).clone().sub( a ).dot( f ) / f.lengthSq(); return [ `${ Math.round( k * 100 ) }% of the way to the elbow`, within( k, 0.3, 0.95 ) ]; } ],
+	[ 'crossarm', 'Arm', 'crosspull', 'across the chest', ( { b } ) => [ `${ d( b.L.plane - 90 ) } past straight ahead`, b.L.plane > 100 ] ],
+	[ 'sleeper', 'Lower arm', 'sleeperset', 'bent, in front of the shoulder', ( { b } ) => [ `shoulder ${ d( b.L.elev ) }, elbow ${ d( b.L.elbow ) }`, within( b.L.elev, 80, 100 ) && within( b.L.elbow, 80, 100 ) ] ],
+	[ 'sleeper', 'Lower wrist', 'sleeperwrist', 'straight', ( { b } ) => [ `${ d( Math.abs( b.L.wristExt ) ) } bend`, Math.abs( b.L.wristExt ) < 8 ] ],
+	[ 'wallslide', 'Arms at the top', 'wallstep', 'as high as they go', ( { b } ) => [ `raised ${ d( b.L.elev ) }`, b.L.elev > 125 ] ],
+	[ 'traprise', 'Hand at the top', 'trapup', 'at shoulder height', ( { e } ) => { e.solve( { p: 1 } ); const y = e.h.pose.at( 'wrist.L' ).y - e.h.pose.at( 'upperarm01.L' ).y; return [ `${ ( Math.abs( y ) * 100 ).toFixed( 0 ) } cm ${ y < 0 ? 'below' : 'above' }`, Math.abs( y ) < 0.07 ]; } ],
+	[ 'traprise', 'Way down', 'trapslow', 'a count of 5', ( { e } ) => [ `${ e.X.phases.lower && e.X.time.down } s`, e.X.time.down >= 4 ] ],
+	[ 'wristlower', 'Way down', 'wristdown', 'slow and controlled', ( { a, b, e } ) => [ `${ d( Math.abs( b.L.wristExt - a.L.wristExt ) ) } in ${ e.X.time.down } s`, e.X.time.down >= 3 && Math.abs( b.L.wristExt - a.L.wristExt ) > 50 ] ],
+	[ 'chintuck', 'Head', 'chindraw', 'slides back, eyes ahead', ( { e } ) => { const r = [ 0, 1 ].map( ( p ) => { e.solve( { p } ); const v = V3( e, 'head' ); return [ e.h.pose.at( 'head' ).z, Math.asin( v.y ) * 180 / Math.PI ]; } ), k = ( r[ 0 ][ 0 ] - r[ 1 ][ 0 ] ) * 100; return [ `${ k.toFixed( 1 ) } cm back, gaze ${ d( Math.abs( r[ 1 ][ 1 ] ) ) } off level`, k > 1.5 && Math.abs( r[ 1 ][ 1 ] - r[ 0 ][ 1 ] ) < 12 ]; } ],
+	[ 'neckturn', 'Shoulders', 'neckset', 'still, trunk upright', ( m ) => { const t = Math.max( ...m.s.map( ( x ) => Math.max( Math.abs( x.trunk ), Math.abs( x.twist ) ) ) ); return [ `${ d( t ) } off upright`, t < 5 ]; } ],
+	[ 'neckturn', 'Turn', 'neckside', 'towards the shoulder', ( { e } ) => { const r = [ 0, 1 ].map( ( p ) => { e.solve( { p } ); const v = V3( e, 'head' ); return Math.atan2( v.x, v.z ) * 180 / Math.PI; } ), k = Math.abs( r[ 1 ] - r[ 0 ] ); return [ d( k ), within( k, 35, 80 ) ]; } ],
+	[ 'pelvictilt', 'Low back', 'tiltflat', 'flattens into the floor', ( { a, b } ) => [ `from ${ d( a.lumbar ) } to ${ d( b.lumbar ) }`, b.lumbar - a.lumbar > 12 ] ],
+	[ 'kneeroll', 'Knees', 'rollset', 'bent, rolling together', ( { b, e } ) => { e.solve( { p: 1 } ); const x = e.h.pose.at( 'lowerleg01.L' ).distanceTo( e.h.pose.at( 'lowerleg01.R' ) ); return [ `${ d( b.L.knee ) }, ${ ( x * 100 ).toFixed( 0 ) } cm apart`, within( b.L.knee, 80, 115 ) && x < 0.2 ]; } ],
+	[ 'pronehipext', 'Working knee', 'pronebend', '90°', ( m ) => { const k = m.s.map( ( x ) => x.L.knee ); return [ d( k[ 4 ] ), k.every( ( x ) => within( x, 80, 100 ) ) ]; } ],
+	[ 'pronehipext', 'Low back', 'pronecalm', 'quiet', ( { a, b } ) => [ `moves ${ d( Math.abs( b.lumbar - a.lumbar ) ) }`, Math.abs( b.lumbar - a.lumbar ) < 6 ] ],
+	[ 'sideadd', 'Lift', 'addlift', '6 to 8 inches (15 to 20 cm)', ( { e } ) => { const y = [ 0, 1 ].map( ( p ) => { e.solve( { p } ); return e.h.pose.at( 'foot.L' ).y; } ), k = ( y[ 1 ] - y[ 0 ] ) * 100; return [ `${ k.toFixed( 0 ) } cm`, within( k, 13, 22 ) ]; } ],
+	[ 'hipextstand', 'Back', 'hipback', 'straight, no leaning', ( m ) => { const t = Math.max( ...m.s.map( ( x ) => Math.max( Math.abs( x.trunk ), Math.abs( x.lumbar ) ) ) ); return [ `${ d( t ) } off upright`, t < 8 ]; } ],
+	[ 'quadset', 'Knee in the hold', 'quadsethold', 'as straight as it goes', ( { b } ) => [ `${ d( b.L.knee ) } bend`, b.L.knee < 8 ] ],
+	[ 'shortarc', 'Knee in the hold', 'arcstraight', 'straight, toes up', ( { b } ) => [ `knee ${ d( b.L.knee ) }, foot ${ d( b.L.ankle ) } up`, b.L.knee < 8 && b.L.ankle > - 5 ] ],
+	[ 'heelslide', 'Heel', 'slideheel', 'stays on the bed', ( { e } ) => { const y = [ 0, 0.5, 1 ].map( ( p ) => { e.solve( { p } ); return e.low( 'foot', undefined, undefined, 'L' ); } ), k = ( Math.max( ...y ) - Math.min( ...y ) ) * 1000; return [ `within ${ k.toFixed( 0 ) } mm`, k < 8 ]; } ],
+	[ 'kneeext', 'Knee at the top', 'extslow', 'straight', ( { b } ) => [ `${ d( b.L.knee ) } bend`, b.L.knee < 10 ] ],
+	[ 'kneeext', 'Trunk', 'extsit', 'upright', ( m ) => { const t = Math.max( ...m.s.map( ( x ) => Math.abs( x.trunk ) ) ); return [ `${ d( t ) } lean`, t < 8 ]; } ],
+	[ 'quadstretch', 'Back', 'quadback', 'not arched or twisted', ( m ) => { const t = Math.max( ...m.s.map( ( x ) => Math.max( Math.abs( x.lumbar ), Math.abs( x.twist ) ) ) ); return [ `${ d( t ) } off straight`, t < 6 ]; } ],
+	[ 'quadstretch', 'Hand', 'quadgrasp', 'at the ankle', ( { e } ) => { e.solve( { p: 1 } ); const k = e.h.pose.at( 'finger3-1.L' ).distanceTo( e.h.pose.at( 'foot.L' ) ); return [ `${ ( k * 100 ).toFixed( 0 ) } cm from the joint`, k < 0.13 ]; } ],
+	[ 'stepdown', 'Knee', 'stepknee', 'over the second or third toe', ( { e } ) => { let w = 0; for ( const p of [ 0, 0.5, 1 ] ) { e.solve( { p } ); w = Math.max( w, Math.abs( toeLine( e ) ) ); } return [ `${ ( w * 100 ).toFixed( 1 ) } cm off the line`, w < 0.02 ]; } ],
+	[ 'stepdown', 'Pelvis', 'steppelvis', 'level', ( m ) => { const t = Math.max( ...m.s.map( ( x ) => Math.abs( x.level ) ) ); return [ `${ d( t ) } tilt`, t < 5 ]; } ],
+	[ 'heeldrop', 'Bottom', 'dropgood', 'heel below the step, knee straight', ( { a } ) => [ `ankle ${ d( a.L.ankle ) } up, knee ${ d( a.L.knee ) }`, a.L.ankle > 10 && a.L.knee < 10 ] ],
+	[ 'soleusstretch', 'Back knee', 'soleusknee', 'bent', ( { b } ) => [ d( b.L.knee ), b.L.knee > 18 ] ],
+	[ 'soleusstretch', 'Back heel', 'soleusheel', 'stays down', ( { e } ) => { const y = [ 0, 0.5, 1 ].map( ( p ) => { e.solve( { p } ); return e.h.pose.at( 'foot.L' ).y; } ), k = ( Math.max( ...y ) - Math.min( ...y ) ) * 1000; return [ `ankle rises ${ k.toFixed( 0 ) } mm`, k < 8 ]; } ],
+	[ 'towelcalf', 'Knee', 'towelstraight', 'straight', ( { b } ) => [ `${ d( b.L.knee ) } bend`, b.L.knee < 8 ] ],
+	[ 'anklepump', 'Range', 'pumpankle', 'fully up and fully down', ( { a, b } ) => [ `${ d( b.L.ankle - a.L.ankle ) }`, b.L.ankle - a.L.ankle > 40 ] ],
 ];
+/** The way a bone faces. */
+function V3( e, bone ) { return e.h.pose.at( bone ).clone().set( 0, 0, 1 ).applyQuaternion( e.h.pose.rot( bone ) ); }
 /** Measure one set-up exercise. Returns [ { label, value, target, ok, claim } ]. */
 export function measure( key, e ) {
 

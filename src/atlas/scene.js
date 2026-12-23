@@ -91,7 +91,7 @@ export class Scene {
 
 		const v = this.X.view ?? { az: 0.6, el: 0.05 }, F = this.fr, { w, h } = this.size, f = this.free(), dist = ( H, W ) => Math.max( H * h / ( f.b - f.t ), W * w / ( f.r - f.l ) / this.cam.aspect ) / TAN;
 		if ( view === 'grip' && this.e.held?.length ) return this.closeup( dist );
-		const az = { front: 0, side: Math.PI / 2 * ( Math.sin( v.az ) < 0 ? - 1 : 1 ), back: Math.PI }[ view ] ?? v.az, d = dist( F.h * 1.06, F.w * 1.04 ) + F.body.w * 0.2; return { t: F.at.clone(), d, az, el: view === 'main' ? v.el : 0.05 };
+		const front = view === 'front' && this.X.front, az = { front: front ? front.az : 0, side: Math.PI / 2 * ( Math.sin( v.az ) < 0 ? - 1 : 1 ), back: Math.PI }[ view ] ?? v.az, d = dist( F.h * 1.06, F.w * 1.04 ) + F.body.w * 0.2; return { t: F.at.clone(), d, az, el: view === 'main' ? v.el : front ? front.el : 0.05 };
 
 	}
 	closeup( dist ) { // the side of the hand nothing stands in front of, knuckles and thumb in sight

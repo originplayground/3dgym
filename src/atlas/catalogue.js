@@ -8,6 +8,8 @@ import { LIFTS, makeLift } from './lifts.js';
 export const MOVES = { ...LIFTS, ...STANDING, ...FLOOR, ...MACHINES, ...CABLES, ...CARDIO };
 // where the frame of the machine does not stand in front of the lifter (found by casting rays from every joint)
 for ( const [ k, az, el ] of [ [ 'squat', 0.2, 0.05 ], [ 'pendulum', 1.15, 0.2 ], [ 'machinerow', 1.65, 0.12 ], [ 'highrow', 1.6, 0.08 ], [ 'frontpulldown', 1.5, 0.08 ], [ 'machinepress', 0.12, 0.16 ] ] ) MOVES[ k ] = { ...MOVES[ k ], view: { az, el } };
+// Front views: step aside where a column or console hides the athlete, and look down on someone lying on their back.
+for ( const [ k, az, el ] of [ [ 'pulldown', - 0.62, 0.08 ], [ 'pushdown', - 0.6, 0.08 ], [ 'cablerow', - 0.5, 0.08 ], [ 'rowing', 0.6, 0.12 ], [ 'stairs', 0.6, 0.1 ], [ 'legpress', 0.5, 0.6 ], ...[ 'bench', 'fly', 'skullcrusher', 'hipthrust', 'bridge', 'deadbug', 'slr' ].map( ( k ) => [ k, 0, 0.75 ] ), [ 'incline', 0, 0.4 ], [ 'machinecrunch', 0, 0.3 ] ] ) MOVES[ k ] = { ...MOVES[ k ], front: { az, el } };
 export const formOf = ( X, who ) => Object.fromEntries( Object.entries( X.form ).map( ( [ k, f ] ) => [ k, f[ who ] ] ) );
 /** rig: reuse equipment that already stands there (only the technique changed). */
 export async function makeMove( key, human, { form = {}, load, thumb, rig } = {} ) {

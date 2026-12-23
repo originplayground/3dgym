@@ -4,7 +4,8 @@ const d = ( v ) => `${ Math.round( v ) }°`, within = ( v, lo, hi ) => v >= lo &
 const HANDS = 'pulldown press squat bench ohp row deadlift sumo rdl barcurl pullup frontpulldown pushdown skullcrusher hipthrust curl lateral scaption dbpress incline fly onearmrow splitsquat goblet chestpress inclinepress machinepress machinerow highrow machinecurl machinetriceps cableer cableir cablerow pallof bike rowing';
 export const STANDARDS = [
 	[ HANDS, 'Fingers', 'knuckles', 'side by side, no gaps', ( { e } ) => { const g = Math.max( ...e.grip.gaps ); return [ g <= 0.6 ? 'touching' : `${ g.toFixed( 1 ) } mm apart`, g <= 0.6 ]; } ],
-	[ 'pulldown', 'Upper arms at the bottom', 'pdup', 'level with the floor or a little lower', ( { b } ) => [ `${ d( 90 - b.L.humerus ) } below level`, within( b.L.humerus, 45, 96 ) ] ],
+	[ 'pulldown', 'Upper arms at the bottom', 'pdup', 'at least level with the floor', ( { b } ) => [ b.L.humerus <= 90 ? `${ d( 90 - b.L.humerus ) } past level` : `${ d( b.L.humerus - 90 ) } short`, b.L.humerus <= 92 ] ],
+	[ 'pulldown', 'Bar at the bottom', 'pdchest', 'down to the chest, in front of the face', ( { e } ) => { const c = Math.round( e.end * 100 ); return [ c < 1.5 ? 'at the collarbones' : `${ c } cm above the collarbones`, c <= 4 && e.clear > 0 ]; } ],
 	[ 'frontpulldown', 'Upper arms at the bottom', 'pdup', 'level with the floor or lower', ( { b } ) => [ d( b.L.humerus ), b.L.humerus < 96 ] ],
 	[ 'pulldown', 'Trunk', 'pdup', 'upright, a small steady lean', ( m ) => { const t = m.s.map( ( x ) => - x.trunk ); return [ `${ d( Math.max( ...t ) ) } back`, Math.max( ...t ) <= 28 && Math.max( ...t ) - Math.min( ...t ) < 10 ]; } ],
 	[ 'press machinepress dbpress', 'Elbow at the start', 'ohpseat', 'about 90°', ( { a } ) => [ `${ d( a.L.elbow ) } bend`, within( a.L.elbow, 80, 122 ) ] ],

@@ -237,6 +237,17 @@ export class Move extends Exercise {
 	/** The lowest point of the posed skin and clothes, and the joint next to it. */
 	lowest() { this.h.commit( 0, 0 ); let y = 9; const v = V(), at = V(); for ( const n of [ 'body', 'head', 'crew', 'tank', 'short', 'tights' ] ) { const m = this.h.meshes[ n ]; if ( ! m?.visible || ! m.isSkinnedMesh ) continue; const c = m.geometry.attributes.position.count; for ( let i = 0; i < c; i += 5 ) { m.getVertexPosition( i, v ); if ( v.y < y ) { y = v.y; at.copy( v ); } } } for ( const s of SIDES ) { const m = this.h.meshes.shoe, c = m.geometry.attributes.position.count; void s; for ( let i = 0; i < c; i += 9 ) { m.getVertexPosition( i, v ); if ( v.y < y ) { y = v.y; at.copy( v ); } } break; } let near = '', d = 9; this.h.pose.p.forEach( ( p, i ) => { const k = p.distanceTo( at ); if ( k < d ) { d = k; near = this.h.pose.names[ i ]; } } ); return { y, near, at }; }
 
+	/** Equipment inside the trunk: rays from the spine out to the shirt must reach it. Skin and padding together may give 25 mm, measured square to the surface. */
+	pierce( at = this.cycle ? [ 0, 0.2, 0.36, 0.7 ] : [ 0, 0.5, 1 ] ) {
+
+		if ( ! this.m ) return []; const P = this.h.pose, sh = this.h.meshes.crew?.visible ? this.h.meshes.crew : this.h.meshes.tank, g = sh.geometry.attributes.position, n = g.count, r = P.r( 'spine01' ), low = P.r( 'spine04' ).y, ray = new THREE.Raycaster(), bad = new Set();
+		// a ring of points on the shirt at four heights, chosen once on the resting body
+		const pick = this.ring ??= []; if ( ! pick.length ) for ( let k = 0; k < 4; k ++ ) for ( let w = 0; w < 10; w ++ ) { const y = low + ( r.y - low ) * ( 0.05 + 0.3 * k ), t = w / 10 * Math.PI * 2; let b = - 1, d = 9; for ( let i = 0; i < n; i ++ ) { const X = g.getX( i ), Z = g.getZ( i ) - r.z; if ( Math.abs( X ) > 0.17 || Math.abs( g.getY( i ) - y ) > 0.02 ) continue; const q = Math.abs( Math.atan2( Math.sin( Math.atan2( X, Z ) - t ), Math.cos( Math.atan2( X, Z ) - t ) ) ); if ( q < d ) { d = q; b = i; } } if ( b >= 0 && d < 0.3 ) pick.push( b ); }
+		const v = V(), A = V(), B = V(), o = V(); for ( const p of at ) { this.solve( { p } ); this.h.commit( 0, 0 ); this.m.updateMatrixWorld( true ); A.copy( P.at( 'spine05' ) ); B.copy( P.at( 'spine01' ) ).sub( A ); for ( const i of pick ) { sh.getVertexPosition( i, v ); const t = Math.min( 1, Math.max( 0, o.copy( v ).sub( A ).dot( B ) / B.lengthSq() ) ); o.copy( A ).addScaledVector( B, t ); const d = v.clone().sub( o ), L = d.length(); ray.set( o, d.normalize() ); ray.far = L; const h = ray.intersectObject( this.m, true ).find( ( x ) => x.object.visible && ! x.object.isLine ); if ( ! h ) continue; const deep = ( L - h.distance ) * Math.abs( o.copy( h.face.normal ).transformDirection( h.object.matrixWorld ).dot( d ) ); this.deep?.push( [ p, pick.indexOf( i ), deep, h.object.name ] ); if ( deep > 0.025 ) bad.add( `${ h.object.name || h.object.parent?.name } ${ ( deep * 1000 ).toFixed( 0 ) } mm inside the trunk @${ p }` ); } }
+		return [ ...bad ];
+
+	}
+
 	/** Bones that pass through solid parts of the machine (ray along the bone). allow: names of parts the body rests in. */
 	collide( at = [ 0, 0.5, 1 ] ) {
 

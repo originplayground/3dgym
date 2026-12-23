@@ -106,9 +106,10 @@ export function driveFraction( spm ) {
 /**
  * Pose of the moving parts at a phase (0 = catch, the drive runs to D = driveFraction, then the
  * recovery back to the catch at 1). Periodic: strokePose(0) == strokePose(1).
+ * reach: metres of extra slide at the finish, for longer legs (0..0.21, where the seat meets its stop).
  * seatU / handleU: 0 = catch, 1 = finish. fly = flywheel turns done since the catch (0..turns).
  */
-export function strokePose( phase, spm = 24 ) {
+export function strokePose( phase, spm = 24, reach = 0 ) {
 
 	const D = driveFraction( spm );
 	const ph = Number.isFinite( phase ) ? phase : 0;
@@ -135,8 +136,8 @@ export function strokePose( phase, spm = 24 ) {
 	}
 
 	const H = DIM.handle, S = DIM.seat;
-	const seatS = S.catch + ( S.finish - S.catch ) * seatU;
-	const hs = H.catch[ 0 ] + ( H.finish[ 0 ] - H.catch[ 0 ] ) * handleU;
+	const seatS = S.catch + ( S.finish - reach - S.catch ) * seatU;
+	const hs = H.catch[ 0 ] + ( H.finish[ 0 ] - reach - H.catch[ 0 ] ) * handleU;
 	const hy = H.catch[ 1 ] + ( H.finish[ 1 ] - H.catch[ 1 ] ) * handleU + bump;
 	return { phase: ph, D, drive: ph <= D, seatU, handleU, seatS, handle: [ hs, hy ], flyTurns: F.turns * fly / T };
 
@@ -944,7 +945,7 @@ export function build( options = {} ) {
 		let m = 0;
 		for ( const spm of [ 16, 36 ] ) for ( let i = 0; i <= 200; i ++ ) {
 
-			const ps = strokePose( i / 200, spm );
+			const ps = strokePose( i / 200, spm, 0.21 );
 			m = Math.max( m, Math.hypot( ps.handle[ 0 ] - RS, ps.handle[ 1 ] - E.y ) );
 
 		}
@@ -1163,7 +1164,7 @@ export function build( options = {} ) {
 
 	const applyStroke = () => {
 
-		const ps = strokePose( st.stroke, st.strokeRate );
+		const ps = strokePose( st.stroke, st.strokeRate, st.reach );
 		seatGroup.position.set( 0, 0, ps.seatS - SE.catch );
 		const eye = P( ps.handle[ 0 ], ps.handle[ 1 ] );
 		const d = E.clone().sub( eye ).normalize();
@@ -1186,6 +1187,10 @@ export function build( options = {} ) {
 		return applyStroke();
 
 	};
+
+	root.userData.reach = () => st.reach ?? 0;
+	/** Slide further back at the finish, for longer legs. Metres, 0 to 0.21. */
+	root.userData.setReach = ( m ) => { st.reach = Math.min( 0.21, Math.max( 0, Number( m ) || 0 ) ); return applyStroke(); };
 
 	root.userData.setStrokeRate = ( spm ) => {
 

@@ -86,7 +86,7 @@ const PAD_PROFILE = [ [ 0.0576, 0.922, 0.022 ], [ - 0.1727, 1.0521, 0.03 ], [ - 
 
 // top plate first: 5 x 10 lb, then 10 x 15 lb = 200 lb; kg labels 5 x 5 + 10 x 7 = 95 kg (published 200 lb / 95 kg)
 export const PLATES = Array.from( { length: 15 }, ( _, i ) => ( i < 5 ? { lb: 10, kg: 5, length: 0.255 } : { lb: 15, kg: 7, length: 0.375 } ) );
-export const DEFAULTS = { extension: 0, selectedPlate: 5, handleAngle: 0, seatPosition: 7, addOn: 0, units: 'lb', shroud: true, wear: 0.1 };
+export const DEFAULTS = { extension: 0, selectedPlate: 5, handleAngle: 0, seatPosition: 7, addOn: 0, units: 'lb', shroud: true, wear: 0.1, armPadTrim: 0 }; // armPadTrim: metres off the user's end of the arm pad, for shorter upper arms
 
 /** Seat outline: wide at the back, waisted sides, narrower rounded nose. Widths follow f( z ), normals too. */
 function contourSeat( geo, len, nose ) {
@@ -759,17 +759,17 @@ export function build( options = {} ) {
 
 	{
 
-		const P = D.pad;
-		host.add( vinylMesh( profilePad( resample( rounded( PAD_PROFILE, 7 ), 0.013 ), P.half, P.round, P.seam, P.crown ), 'arm pad', 12 ) );
+		const P = D.pad, cut = o.armPadTrim, off = Math.max( 0, cut - 0.005 );
+		host.add( vinylMesh( profilePad( resample( rounded( PAD_PROFILE.map( ( [ z, y, r ], i ) => ( i > 0 && i < 4 ? [ z + cut * 0.871, y - cut * 0.492, r ] : [ z, y, r ] ) ), 7 ), 0.013 ), P.half, P.round, P.seam, P.crown ), 'arm pad', 12 ) );
 		// flat bars under the pad on gussets that stand on the cross bar
 		const u0 = V( 0, 0.973, - 0.15 ), down = V( 0, 0.8885 - 0.973, 0.149 ).normalize(), un = V( 0, - down.z, down.y ); // forward along the underside, square out of it
 		const at = ( a, b, x ) => u0.clone().addScaledVector( down, a ).addScaledVector( un, b + P.crown ).setX( x );
 		for ( const x of [ - 0.22, 0, 0.22 ] ) {
 
-			frame.add( 'frame', bb( 0.05, 0.00635, 0.1, 0.0015 ), basis( at( 0.058, 0.0034, x ), neg( X ), un, down ) );
-			for ( const a of [ 0.019, 0.097 ] ) bolt( frame, at( a, 0.0066, x + 0.014 ), un, true );
+			frame.add( 'frame', bb( 0.05, 0.00635, 0.1 - off, 0.0015 ), basis( at( 0.058 + off / 2, 0.0034, x ), neg( X ), un, down ) );
+			for ( const a of [ 0.019 + off, 0.097 ] ) bolt( frame, at( a, 0.0066, x + 0.014 ), un, true );
 			const onBar = ( p ) => K.clone().addScaledVector( QD, I - 0.002 ).addScaledVector( PD, p );
-			flat( frame, 'frame', [ at( 0.022, 0.005, 0 ), at( 0.104, 0.005, 0 ), onBar( - 0.022 ), onBar( 0.02 ) ].map( ( p ) => [ p.z, p.y ] ), V( x - 0.006, 0, 0 ), Z, Y, 0.00635 );
+			flat( frame, 'frame', [ at( 0.022 + off, 0.005, 0 ), at( 0.104, 0.005, 0 ), onBar( - 0.022 ), onBar( 0.02 ) ].map( ( p ) => [ p.z, p.y ] ), V( x - 0.006, 0, 0 ), Z, Y, 0.00635 );
 
 		}
 

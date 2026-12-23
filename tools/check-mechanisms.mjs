@@ -2111,7 +2111,7 @@ const server = await createServer( { root, configFile: join( root, 'vite.config.
 await server.listen();
 const base = server.resolvedUrls.local[ 0 ].replace( /\/$/, '' );
 if ( /:5180$/.test( base ) ) throw new Error( 'refusing to use port 5180 (a dev server is reserved on that port)' );
-const browser = await chromium.launch( { executablePath: process.env.CHROMIUM, headless: true, args: [ '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist' ] } );
+const browser = await chromium.launch( { executablePath: process.env.CHROMIUM, headless: true, args: process.platform === 'win32' ? [ '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist' ] : [ '--use-angle=swiftshader', '--enable-unsafe-swiftshader' ] } );
 let fail = 0;
 const report = { created: new Date().toISOString(), assets: {} };
 const log = ( c, msg ) => {
@@ -2138,7 +2138,7 @@ try {
 
 			try {
 
-				await page.goto( `${base}/?asset=${id}&env=studio&turntable=0&view=three-quarter${extra}`, { waitUntil: 'load' } );
+				await page.goto( `${base}/?asset=${id}&env=studio&turntable=0&view=three-quarter${extra}`, { waitUntil: 'load', timeout: 120000 } );
 				await page.waitForFunction( () => document.documentElement.dataset.ready === '1', null, { timeout: 120000 } );
 				return;
 

@@ -30,20 +30,23 @@ export class LatPulldown extends Exercise {
 		const ray = new THREE.Raycaster(), pads = []; m.traverse( ( o ) => { if ( o.isMesh && /seat|pad/i.test( o.name ) && ! /thigh|roller/i.test( o.name ) ) pads.push( o ); } );
 		ray.set( V( 0, 0.75, - DIM.seat.z ), V( 0, - 1, 0 ) ); this.seatY = ray.intersectObjects( pads, false )[ 0 ]?.point.y ?? 0.5;
 		// sit so that the bar comes down to the upper chest: hips where the chest just meets the bar's path
-		this.hipZ = - DIM.seat.z - 0.03; this.u0 = 0; this.u1 = 1; this.gap = 0.030; this.face = this.profile();
+		this.hipZ = - DIM.seat.z - 0.03; this.u0 = 0; this.u1 = 1; this.gap = 0.080; this.face = this.profile();
 		for ( let k = 0; k < 5; k ++ ) {
 
-			// lowest: bar level with the top of the breastbone; highest: arms long, shoulders carried up by the bar
-			let lo = 0, hi = 1; for ( let n = 0; n < 14; n ++ ) { const u = ( lo + hi ) / 2; this.u1 = u; this.solve( { p: 1 } ); const c = this.chest(); if ( this.barAt( u ).y > c.y && this.fold < 138 ) lo = u; else hi = u; }
+			// lowest: bar 2.5 cm above the line under the collarbones; highest: arms long, shoulders carried up by the bar
+			let lo = 0, hi = 1; for ( let n = 0; n < 14; n ++ ) { const u = ( lo + hi ) / 2; this.u1 = u; this.solve( { p: 1 } ); const c = this.chest(); if ( this.barAt( u ).y > c.y + 0.025 && this.fold < 146 ) lo = u; else hi = u; }
 			this.u1 = lo; this.solve( { p: 1 } ); const low = this.barAt( lo ), c = this.chest(); this.hipZ += low.z - this.gap - c.z - Math.max( 0, low.y - c.y ) * 0.25; this.hipZ = Math.min( Math.max( this.hipZ, - DIM.seat.z - 0.09 ), - DIM.seat.z + 0.10 );
 			lo = 0; hi = 0.6; for ( let n = 0; n < 12; n ++ ) { const u = ( lo + hi ) / 2; this.u0 = u; if ( this.reach() > 0.0002 ) lo = u; else hi = u; } this.u0 = hi;
 			// sit a little further back if the bar or its hook would come within 12 mm of the face
-			if ( k < 4 ) this.gap = Math.min( Math.max( this.gap + 0.013 - this.clearance(), 0.030 ), 0.058 );
+			if ( k < 4 ) this.gap = Math.min( Math.max( this.gap + 0.013 - this.clearance(), 0.080 ), 0.095 );
 
 		}
 		this.clear = this.clearance();
 
 	}
+
+	/** How far the bar ends above the line just under the collarbones, metres. */
+	get end() { this.solve( { p: 1 } ); return this.barAt( this.u1 ).y - this.chest().y; }
 
 	/** The face from the side, as edited: the foremost point of every centimetre, from the head joint. */
 	profile() {
@@ -89,9 +92,9 @@ export class LatPulldown extends Exercise {
 
 			const sg = i ? - 1 : 1, b = this.bar( p, i );
 			P.world( `clavicle.${ s }`, eul( 0, sg * back * 0.75, sg * up * 0.62 ).multiply( top ) ); P.world( `shoulder01.${ s }`, eul( 0, sg * back, sg * up ).multiply( top ) ); P.fk( `clavicle.${ s }` );
-			const S = P.at( `upperarm01.${ s }` ).clone(), pole = S.clone().add( V( sg * lerp( 0.75, 0.42, p ), - 1, lerp( 0.55, 0.10, p ) ) ), D = this.D ??= { upper: P.r( 'upperarm01.L' ).distanceTo( P.r( 'lowerarm01.L' ) ), fore: P.r( 'lowerarm01.L' ).distanceTo( P.r( 'wrist.L' ) ), arm: 0 }; D.arm = D.upper + D.fore;
+			const S = P.at( `upperarm01.${ s }` ).clone(), pole = S.clone().add( V( sg * lerp( 0.75, 0.70, p ), - 1, lerp( 0.45, 0.18, p ) ) ), D = this.D ??= { upper: P.r( 'upperarm01.L' ).distanceTo( P.r( 'lowerarm01.L' ) ), fore: P.r( 'lowerarm01.L' ).distanceTo( P.r( 'wrist.L' ) ), arm: 0 }; D.arm = D.upper + D.fore;
 			// wrist in line with the forearm: two passes, since the forearm depends on the wrist
-			let d = b.p.clone().sub( S ).normalize(), r, k; for ( let n = 0; n < 3; n ++ ) { k = this.hold( b, i, d ); const el = swivel( S, k.wrist, pole, b.a, D, 1.4 ); r = P.limb( `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }`, k.wrist, el, k.q, { twist: 0.35, roll: 0.6, reach: 0.994 } ); d = b.p.clone().sub( r.elbow ).normalize().multiplyScalar( 0.8 ).add( V( 0, 0.2, - 0.03 ) ); this.fold = r.elbow.clone().sub( S ).angleTo( k.wrist.clone().sub( r.elbow ) ) * 180 / Math.PI; }
+			let d = b.p.clone().sub( S ).normalize(), r, k; for ( let n = 0; n < 3; n ++ ) { k = this.hold( b, i, d ); const el = swivel( S, k.wrist, pole, b.a, D, 0.5 ); r = P.limb( `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }`, k.wrist, el, k.q, { twist: 0.35, roll: 0.6, reach: 0.994 } ); d = b.p.clone().sub( r.elbow ).normalize().multiplyScalar( 0.8 ).add( V( 0, 0.2, - 0.03 ) ); this.fold = r.elbow.clone().sub( S ).angleTo( k.wrist.clone().sub( r.elbow ) ) * 180 / Math.PI; }
 			slack = Math.max( slack, r.over ); hands.push( { ...r, grip: b.p, wrist: k.wrist } ); this.fingers( s, i, effort );
 
 		} );

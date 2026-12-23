@@ -32,6 +32,10 @@ Hands close joint by joint until each finger rests on the bar and its neighbour.
 
 `npm run check:moves` solves every exercise on both athletes, at both ends of every slider, the lightest and heaviest load and every thumb position. It fails on a joint past its limit, a limb through a machine or the body, a hand off the bar, fingers apart, a jump between frames, or a missed standard.
 
+It also looks inside the trunk: rays run from the spine out to the shirt at 40 points, and equipment that reaches more than 25 mm under the skin fails. Up to 25 mm is what skin and padding give together (a working limit, not a published one).
+
+Machines are set to the athlete, as they are in a gym: seat height, back pad, roller, how far the rower slides. The arm pads of the curl and triceps machines are modelled at full size and are deeper than Nova's upper arm is long, so hers are 6 cm shorter and Kai's 3 cm.
+
 Muscle bars are a coaching judgement of relative emphasis, not recordings.
 
 ## Add an exercise

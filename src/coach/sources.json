@@ -1150,5 +1150,21 @@
   "t": "Exercise in pregnancy",
   "a": "NHS (UK)",
   "url": "https://www.nhs.uk/pregnancy/keeping-well/exercise/"
+ },
+ "38689585": {
+  "t": "High-Density Electromyography Excitation in Front vs. Back Lat Pull-Down Prime Movers",
+  "a": "Padovan et al.",
+  "j": "J Hum Kinet",
+  "y": 2024,
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11057623/",
+  "pmid": "38689585"
+ },
+ "19855327": {
+  "t": "Electromyographic analysis of three different types of lat pull-down",
+  "a": "Sperandei et al.",
+  "j": "J Strength Cond Res",
+  "y": 2009,
+  "url": "https://doi.org/10.1519/JSC.0b013e3181b8d30a",
+  "pmid": "19855327"
  }
 }

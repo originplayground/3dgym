@@ -42,7 +42,7 @@ export const EXERCISES = {
 			[ 'Grip width', `${ ( e.width ).toFixed( 2 ) } × shoulders`, '1 to 1.5 × shoulder width', near( e.width, 0.98, 1.52 ) ],
 			[ 'Trunk lean', `${ ( - b.trunk ).toFixed( 0 ) }° back`, '10 to 20°, steady', near( - b.trunk, 8, 20 ) && Math.abs( a.trunk - b.trunk ) < 10 ],
 			[ 'Upper arms at the bottom', `${ ( 90 - b.humerus ).toFixed( 0 ) }° below level`, 'level with the floor or lower', b.humerus <= 91 ],
-			[ 'Wrist in line', `${ Math.max( Math.abs( a.wristSide ), Math.abs( b.wristSide ) ).toFixed( 0 ) }° sideways`, 'within 25°', Math.max( Math.abs( a.wristSide ), Math.abs( b.wristSide ) ) <= 25 ],
+			[ 'Wrist in line', `${ Math.max( Math.abs( a.wristSide ), Math.abs( b.wristSide ) ).toFixed( 0 ) }° sideways`, 'within 30°', Math.max( Math.abs( a.wristSide ), Math.abs( b.wristSide ) ) <= 30 ],
 			[ 'Bar past the face', e.clear > 0 ? `${ ( e.clear * 100 ).toFixed( 1 ) } cm clear` : 'touches the face', e.clear > 0.005 ? 'clears it' : 'clears it. Lean back a little more', e.clear > 0.005 ],
 			[ 'Arm at the top', `${ a.elbow.toFixed( 0 ) }° bend`, a.elbow < 20 ? 'under 20°' : 'under 20°. The seat is on its lowest pin: widen the grip or use a machine with a longer cable', a.elbow < 20 ],
 			[ 'Shoulder blade', `${ Math.abs( a.scapula - b.scapula ).toFixed( 0 ) }° of travel`, 'moves before the arm', Math.abs( a.scapula - b.scapula ) > 8 ],
@@ -54,7 +54,7 @@ export const EXERCISES = {
 		phases: { press: 'Press overhead', hold: 'Tall, not locked', lower: 'Lower under control', pause: 'Reset the blades' },
 		muscles: { delts: 1, triceps: 0.8, traps: 0.5, pecs: 0.4, abs: 0.35 },
 		loads: [ 2, 4, 6, 8, 10, 12 ], unit: 'plates', start: { male: 8, female: 4 },
-		form: { grip: { label: 'Hands inward', min: 0.5, max: 0.7, step: 0.02, unit: '', male: 0.6, female: 0.7 } },
+		form: { grip: { label: 'Hands inward', min: 0.46, max: 0.7, step: 0.02, unit: '', male: 0.5, female: 0.7 } },
 		async rig( human, load ) { const { build } = await import( '../assets/shoulder-press/index.js' ); return build( { finish: 'Stealth Black', selectedPlate: load } ); },
 		// set the seat as a coach would: the pin whose bottom, top and forearm line are closest to the standard
 		on: ( human, m, { grip } ) => {

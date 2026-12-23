@@ -33,7 +33,11 @@ SOFTWARE.
 | What | From | Licence |
 |---|---|---|
 | Bodies, body and face targets, eyes, teeth, lashes, brows, skins | [MakeHuman community](https://static.makehumancommunity.org/) | CC0 |
-| Gym background in the films (`crossfit_gym`) | [Poly Haven](https://polyhaven.com/a/crossfit_gym) | CC0 |
 | Archivo typeface | [Omnibus-Type](https://github.com/Omnibus-Type/Archivo) | SIL OFL 1.1 |
+| Joint angles behind the walk and the run | Fukuchi et al., [walking](https://doi.org/10.7717/peerj.4640) and [running](https://doi.org/10.7717/peerj.3298) data sets | CC BY 4.0, averaged and resampled |
 
 Details for the bodies and skins: [docs/HUMANS.md](docs/HUMANS.md#credits-and-licences).
+
+## Quoted sources
+
+The atlas shows short quotations from the works in `src/coach/sources.json`, each with its author and a link. They stay the property of their owners.

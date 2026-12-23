@@ -31,10 +31,10 @@ const jobs = {
 			const p = await open(), out = await p.evaluate( async ( who ) => {
 
 				const s = window.__studio, r = []; const S = [ {}, { height: 1, legLength: 0.7 }, { height: - 1, armLength: - 0.7 }, { weight: 1, waist: 0.6, chest: 0.5, glutes: 0.6 }, { muscle: 1, shoulders: 0.8, arms: 0.8, thighs: 0.8 }, { armLength: 1, legLength: - 0.7, shoulders: - 0.6 } ];
-				for ( const exercise of [ 'squat', 'pulldown', 'press' ] ) for ( const shape of S ) { await s.viewer.apply( { who, exercise, shape } ); const a = s.viewer.audit(); r.push( [ exercise, JSON.stringify( shape ), a.form.filter( ( c ) => ! c.ok && ! ( a.end && /Arm at the top|Elbow at the top|Wrist over elbow/.test( c.name ) ) ).map( ( c ) => `${ c.name } ${ c.value }` ), Math.max( ...a.grip ), a.slack ] ); } return r;
+				for ( const exercise of [ 'squat', 'pulldown', 'press' ] ) for ( const shape of S ) { await s.viewer.apply( { who, exercise, shape } ); const a = s.viewer.audit(); r.push( [ exercise, JSON.stringify( shape ), a.form.filter( ( c ) => ! c.ok && ! ( a.end && /Arm at the top|Elbow at the top|Wrist over elbow/.test( c.name ) ) ).map( ( c ) => `${ c.name } ${ c.value }` ), Math.max( ...a.grip ), a.slack, a.thumb ] ); } return r;
 
 			}, who );
-			for ( const [ e, s, f, grip, slack ] of out ) { t( ! f.length, `${ who } ${ e } ${ s }: ${ f.join( '; ' ) || 'form' }` ); t( grip < 16, `${ who } ${ e } ${ s }: finger ${ grip.toFixed( 1 ) } mm from the bar` ); t( slack < 0.012, `${ who } ${ e } ${ s }: hands ${ ( slack * 1000 ).toFixed( 0 ) } mm short` ); } await p.close();
+			for ( const [ e, s, f, grip, slack, thumb ] of out ) { t( ! f.length, `${ who } ${ e } ${ s }: ${ f.join( '; ' ) || 'form' }` ); t( grip < 16, `${ who } ${ e } ${ s }: finger ${ grip.toFixed( 1 ) } mm from the bar` ); t( slack < 0.012, `${ who } ${ e } ${ s }: hands ${ ( slack * 1000 ).toFixed( 0 ) } mm short` ); t( thumb < 2, `${ who } ${ e } ${ s }: thumb ${ thumb } mm off the fingers` ); } await p.close();
 
 		} ) );
 

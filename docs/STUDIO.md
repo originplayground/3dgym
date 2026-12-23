@@ -1,6 +1,6 @@
 # Athlete studio
 
-Build a person step by step, check their lift against exercise science, and film it. `npm run dev`, then open `/studio.html`.
+Build a person step by step, check their lift against exercise science, and film it. It opens from the [movement atlas](ATLAS.md), or on its own: `npm run dev`, then `/studio.html`. The finished athlete can train every exercise in the atlas.
 
 | Stage | What you do |
 |---|---|
@@ -21,17 +21,17 @@ Every number in the checklist is measured on the posed skeleton, not assumed.
 | Lift | Standard held | Sources |
 |---|---|---|
 | Back squat | Thighs at least level, trunk parallel to shin, bar over mid-foot, knees in line with toes, heels down | [Optimizing Squat Technique, Revisited](https://journals.lww.com/nsca-scj/fulltext/2018/12000/optimizing_squat_technique_revisited.10.aspx), [Back squat assessment](https://journals.lww.com/nsca-scj/Fulltext/2014/12000/The_Back_Squat__A_Proposed_Assessment_of.2.aspx) |
-| Lat pulldown | Grip 1 to 1.5 shoulder widths, slight steady lean, bar to upper chest, shoulder blades set first | [Lusk 2010](https://pubmed.ncbi.nlm.nih.gov/20543740/), [ACE](https://www.acefitness.org/resources/everyone/exercise-library/158/seated-lat-pulldown/) |
+| Lat pulldown | Grip 1 to 1.5 shoulder widths, slight steady lean, bar to upper chest, shoulder blades set first | [Lusk 2010](https://pubmed.ncbi.nlm.nih.gov/20543740/) |
 | Shoulder press | Forearms vertical, wrists stacked, back on the pad, soft elbows at the top | [Grip and range](https://pubmed.ncbi.nlm.nih.gov/20508462/), [Scapulohumeral rhythm](https://www.physio-pedia.com/Scapulohumeral_Rhythm) |
 
 Tempo defaults to a controlled lowering, within the range [reviewed here](https://pubmed.ncbi.nlm.nih.gov/25601394/). The muscle bars show coaching emphasis. They are not measurements.
 
 ## Films
 
-The films are path traced from the same solved poses the page shows. The bundled ones show the two starting athletes. To film an edited one, download its recipe and run:
+The films are path traced on the atlas's coloured sets, from the same solved poses the page shows. The bundled ones show the two starting athletes. To film an edited one, download its recipe and run:
 
 ```bash
-node tools/film/film.mjs athlete.recipe.json athlete.mp4 --blender-python .venv/bin/python --hdri crossfit_gym_4k.hdr --url http://localhost:5173/
+node tools/film/film.mjs athlete.recipe.json athlete.mp4 --blender-python .venv/bin/python --url http://localhost:5173/
 ```
 
 Keep `npm run dev` running. A 4.4 second loop at 640 × 800 takes about half an hour on 4 CPU cores and about 11 GB of memory. An interrupted film resumes. `--only 0,44` renders single frames first.

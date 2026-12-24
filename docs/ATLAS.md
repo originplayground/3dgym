@@ -1,6 +1,6 @@
 # Movement atlas
 
-201 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
+217 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
 
 | Tab | What it holds |
 |---|---|
@@ -29,6 +29,8 @@ The **Stretching** section holds 47 stretches. Their button reads **Stretch** an
 One common rehab exercise is left out: gaze stabilisation needs eyes that stay on a target while the head turns, which these athletes cannot show correctly yet.
 
 `src/atlas/strength.js` adds 21 exercises for gaps in the list: the dumbbell and close-grip bench press, incline and pike push-ups, thruster, cable lateral raise, triceps kickback and overhead extension, reverse and incline curls, seated cable row, straight-arm pulldown, renegade row, dumbbell Romanian deadlift, forward lunge, cable kickback, bent-knee hip extension, single-leg calf raise, curl-up, reverse crunch and Russian twist. Eighteen follow a published technique page (American Council on Exercise, National Academy of Sports Medicine, Human Kinetics, University of Nebraska Medical Center, UMass Memorial Health, MyHealth Alberta). The reverse curl, the incline curl and the seated cable row had no open technique page, so they rest on study abstracts and, for the row, on the advice for the machine version.
+
+`src/atlas/essentials.js` adds 16 everyday and rehab exercises: crunch, side plank from the knees, upright row, bent-arm lateral raise, prone arm raise, external rotation at 90°, lying shoulder-blade punch, wall press-up, push-up from the knees, prone row, overhead squat, single-leg press, reverse clam, seated hip march, side-step with a band and two-leg hops. They follow the American Academy of Orthopaedic Surgeons' conditioning programs, the NHS exercise pages, the US Army manual and studies on PubMed. Three things to know. In the side plank the Academy's version keeps the top leg straight; here both knees are bent. In the wall press-up the hands sit about level with the shoulders, a little higher than the NHS's "chest level", because lower hands would fold the wrists past their limit. For the two-leg hops no open step-by-step technique page was found, so the pose is a working choice and only the training effects are cited.
 
 Stretches and the newer gym exercises follow the open exercise pages of the American Council on Exercise and the National Academy of Sports Medicine, two teaching sheets of the University of Nebraska Medical Center, an NHS stretching leaflet, and published studies. ACSM, NSCA and ExRx pages refused automated reading, so nothing here is quoted from them. Human Kinetics' excerpt pages open on some days and refuse on others, so a fresh check may not reach all of them. Each excerpt quoted here was read and checked.
 
@@ -71,7 +73,16 @@ Two limits. The lights show where the sole touches in this pose, not how hard it
 
 ## Add an exercise
 
-Add an entry to the file that fits (`machines.js`, `cables.js`, `standing.js`, `floor.js`, `cardio.js`, `bodyweight.js`, `functional.js`, `rehab.js`, `stretches.js`, `gym.js`, `strength.js`), its claims to `evidence.js`, and a row to `standards.js`. Then run the checks.
+Add an entry to the file that fits (`machines.js`, `cables.js`, `standing.js`, `floor.js`, `cardio.js`, `bodyweight.js`, `functional.js`, `rehab.js`, `stretches.js`, `gym.js`, `strength.js`, `essentials.js`), its claims to `evidence.js`, and a row to `standards.js`. Then run the checks.
+
+## Loading and speed
+
+- **Bodies in parts.** The site fetches a light body first, then the rest of the hair (`male-hair.pk`, `female-hair.pk`). Surface directions are folded to half the size and hair is stored strand by strand (`src/humans/pack.js`, `tools/humans/pack.mjs`).
+- **Shaping data on demand.** The atlas does not load the studio's body and face targets until something needs them.
+- **Shadows in steps.** The soft shadow under the athlete is drawn over several frames instead of all at once, so a new exercise opens without a long freeze.
+- **Picture steps.** `src/atlas/pace.js` watches the time between frames. When frames come late it lowers resolution, edge smoothing and shadow size, one step at a time, and only climbs back after a long calm stretch. The step is kept in the browser (`gym3d-pace`).
+
+On a software renderer with a 20 Mbit connection, the time until the page is ready fell from 11.5 to 8.2 seconds and the freeze on opening an exercise from 5.1 to 1.4 seconds. A real graphics chip is faster; the gain there has not been measured.
 
 ## Host it on Vercel
 
@@ -85,6 +96,8 @@ Add an entry to the file that fits (`machines.js`, `cables.js`, `standing.js`, `
 npm run check:moves         # movement and standards. Add exercise keys to narrow it: -- squat,row
 npm run check:evidence      # quotes against their sources. Needs the internet
 npm run check:coach         # answers, emergencies first, honest gaps
+npm run readme              # recount the exercises, claims and sources in README.md and the page text
+npm run check:readme        # fails when those numbers are out of date
 npm run fits               # record how each body settles on each machine (src/atlas/fits); run after changing a pose, a machine or a body
 npm run check:fits         # the recordings still give the same stance as measuring afresh
 npm run pack:humans        # squeeze the athletes (.glb, .bin) into the .pk files the site loads; run after tools/humans/build.py

@@ -1,4 +1,145 @@
-<h1 align="center">GYM3D</h1>
+<h1 align="center">GYM3D Movement Atlas</h1>
+
+<p align="center"><img src="docs/images/atlas.jpg" width="100%" alt="The movement atlas with an athlete mid-exercise, the exercise list on the left and the measured form on the right"></p>
+
+<p align="center">Lifelike athletes show each exercise in 3D, posed to published technique standards. Every claim links to its source.</p>
+
+<p align="center"><a href="#what-it-covers">What it covers</a>&nbsp;· <a href="#every-exercise">Every exercise</a>&nbsp;· <a href="#run-it">Run it</a>&nbsp;· <a href="#how-accuracy-is-checked">How accuracy is checked</a>&nbsp;· <a href="#limits">Limits</a>&nbsp;· <a href="#the-equipment-catalogue">Equipment catalogue</a></p>
+
+GYM3D is a website for looking up how an exercise is done, seeing it from any side, and reading why. It is made mainly for trainers and clinicians who explain movement to people, and also for content creators and app designers who need a correct picture of it.
+
+It has three parts:
+
+- **The atlas.** Two athletes, Kai and Nova, perform every exercise on real-size equipment. Change the load, grip, stance or depth and the body is solved again.
+- **The studio.** Shape your own athlete (build, face, hair, clothes, shoes, background), pick any exercise from the atlas, and film it.
+- **The coach.** Ask a question and get an answer from checked sources only, or build a training week that adapts to health conditions.
+
+It is an education tool. It does not diagnose, treat or clear anyone to exercise, and no clinician has reviewed it.
+
+## What it covers
+
+<!-- made:numbers -->
+| What | How many |
+|---|---|
+| Exercises | **217**, 47 of them stretches |
+| Sections | 20 |
+| Cited claims | **612**, from 363 sources |
+| Technique lines measured on the athlete | 215 |
+| Health conditions the coach adapts to | 26 |
+| Training goals for the week builder | 13 |
+| Ready-made builds, faces, outfits | 17, 7, 19 |
+| Hairstyles | 14 for Kai, 14 for Nova |
+| Tops, bottoms, kinds of footwear | 14, 14, 9 |
+| Studio backgrounds | 18 |
+| Pieces of gym equipment | 66 |
+<!-- /made -->
+
+These numbers are counted from the code by `npm run readme`, and `npm run check:readme` fails when they are out of date.
+
+| In the atlas | What you see |
+|---|---|
+| **Form** | Load, thumb position, sliders for grip, stance or depth, live joint angles, and what was measured on the athlete against the cited standard |
+| **Why** | The muscles at work, step-by-step technique, and the evidence behind it |
+| **Coach** | Questions and answers, conditions to watch for, a week builder |
+| **Muscles / Stretch button** | Working muscles glow orange through each phase of the rep. In a stretch, the muscle being lengthened lights ice blue |
+| **Feet** | Which part of the sole touches the ground and when, with see-through and barefoot options |
+
+## Every exercise
+
+Some exercises appear in more than one section.
+
+<details>
+<summary><b>Show the full list by section</b></summary>
+
+<!-- made:exercises -->
+| Section | Count | Exercises |
+|---|---|---|
+| **Bodyweight** | 42 | Bodyweight squat, Wall press-up, Push-up from the knees, Prone row, Abdominal crunch, Side plank from the knees, Reverse lunge, Side lunge, Single-leg squat to box, Step-up, Sit to stand, Wall sit, Heel raise, Single-leg stance, Push-up, Close-grip push-up, Feet-elevated push-up, Bench dip, Parallel-bar dip, Pull-up, Chin-up, Inverted row, Hanging leg raise, Incline push-up, hands raised, Pike push-up, Single-leg calf raise, Bent-knee hip extension on all fours, Curl-up, Reverse crunch, High plank, Forearm plank, Side plank, Copenhagen side plank, Mountain climber, Bicycle crunch, Bird dog, Dead bug, Superman, Glute bridge, Single-leg bridge, Nordic hamstring curl, Side-lying clam |
+| **Functional** | 22 | Overhead squat, Kettlebell swing, Goblet squat, Front squat, Trap-bar deadlift, Rear-foot-elevated split squat, Split squat, Single-leg deadlift, Step-up, Farmer’s hold and march, Suitcase hold and march, Forward lunge, Thruster, Dumbbell Romanian deadlift, Renegade row, Half-kneeling landmine press, One-arm kettlebell press, One-arm dumbbell row, Standing one-arm cable row, Cable chop, Pallof press, Sit to stand |
+| **Stretching** | 47 | Lying hamstring stretch, Seated hamstring stretch, Seated straddle stretch, Seated straddle side bend, Seated butterfly stretch, Standing hamstring stretch, Single-leg seated hamstring stretch, Standing forward bend, Side-lunge groin stretch, Standing outer-hip stretch, Standing quad stretch, Side-lying quad stretch, Half-kneeling hip-flexor stretch, Figure-four glute stretch, Seated twist glute stretch, Pigeon stretch, Lying crossover stretch, Knee to chest, Double knee to chest, Standing calf stretch, Bent-knee calf stretch, Towel calf stretch, Step calf stretch, Doorway chest stretch, Hands-behind-back chest stretch, Upper-back reach, Overhead triceps stretch, Seated biceps stretch, Kneeling lat stretch, Table lat stretch, Cross-body shoulder stretch, Sleeper stretch, Wrist flexor stretch, Wrist extensor stretch, Side neck stretch, Levator scapulae stretch, Neck turn, Standing side bend, Seated trunk rotation, Open book, Thread the needle, Cat-cow, Kneeling rock-back, Prone press-up, Upward-facing dog, Knee rolls, Downward-facing dog |
+| **Mobility** | 9 | Cat-cow, Open book, Knee rolls, Kneeling rock-back, Prone press-up, Upward-facing dog, Downward-facing dog, Forearm wall slide, Ankle pump |
+| **Power** | 7 | Countermovement jump, Box jump, Lateral bound, Medicine-ball slam, Push press, Dumbbell hang power clean, Two-leg hops |
+| **Balance** | 5 | Heel-to-toe stand, Toe raise, Standing side leg raise, Standing leg curl, Single-leg reach |
+| **Mind-body** | 6 | Pilates hundred, Pilates one-leg stretch, Downward-facing dog, Warrior II, Tree pose, Chair pose |
+| **Squat** | 4 | Goblet squat, Bodyweight squat, Split squat, Overhead squat |
+| **Hinge** | 6 | Deadlift, Sumo deadlift, Romanian deadlift, Barbell hip thrust, Barbell good morning, Dumbbell Romanian deadlift |
+| **Legs** | 12 | Back squat, Leg extension, Seated leg curl, Lying leg curl, 45° leg press, Hack squat, Pendulum squat, Hip abduction machine, Hip adduction machine, Seated calf raise, Cable glute kickback, Single-leg press |
+| **Push** | 11 | Overhead press, Dumbbell shoulder press, Bench press, Incline dumbbell press, Dumbbell fly, Push-up, Machine chest press, Machine incline press, Iso-lateral shoulder press, Standing cable fly, Dumbbell bench press |
+| **Pull** | 13 | Lat pulldown, Bent-over row, One-arm dumbbell row, Pull-up, Chest-supported machine row, High row, Lever pulldown, Standing one-arm cable row, Incline reverse fly, Cable face pull, Dumbbell pullover, Seated cable row, Straight-arm pulldown |
+| **Shoulders** | 7 | Shoulder press, Lateral raise, Dumbbell shrug, Dumbbell front raise, Cable lateral raise, Upright row, Bent-arm lateral raise |
+| **Arms** | 12 | Dumbbell curl, Barbell curl, Lying triceps extension, Machine biceps curl, Machine triceps extension, Cable triceps pushdown, Hammer curl, Close-grip bench press, Triceps kickback, Overhead cable triceps extension, Reverse curl, Incline dumbbell curl |
+| **Core** | 13 | Forearm plank, Side plank, Bird dog, Dead bug, Machine crunch, Pallof press, Hanging leg raise, Copenhagen side plank, Curl-up, Reverse crunch, Russian twist, Abdominal crunch, Side plank from the knees |
+| **Shoulder rehab** | 13 | Lying shoulder-blade punch, Prone arm raise, Cable external rotation at 90°, Pendulum swing, Cross-body shoulder stretch, Sleeper stretch, Forearm wall slide, Bent-over trapezius raise, Slow wrist lowering, Scaption, thumbs up, Side-lying external rotation, Cable external rotation, Cable internal rotation |
+| **Back & neck rehab** | 8 | Chin tuck, Neck turn, Pelvic tilt, Knee rolls, Bird dog, Knee to chest, Prone press-up, Prone hip extension |
+| **Hip & knee rehab** | 18 | Seated hip march, Reverse clam, Side-step with a band, Quad set, heel on a towel, Short-arc knee extension, Heel slide, Seated knee extension, Straight-leg raise, Standing quad stretch, Lateral step-down, Step-up, Sit to stand, Prone hip extension, Side-lying hip adduction, Side-lying hip abduction, Side-lying clam, Standing hip extension, Glute bridge |
+| **Ankle rehab** | 8 | Ankle pump, Towel calf stretch, Standing calf stretch, Bent-knee calf stretch, Heel raise, Heel drop off a step, Toe raise, Single-leg stance |
+| **Cardio** | 5 | Treadmill walk, Treadmill run, Air bike, Rowing machine, Stair climber |
+<!-- /made -->
+
+</details>
+
+## Run it
+
+You need Node 20.19 or newer.
+
+```bash
+npm ci
+npm run dev
+```
+
+| Page | What it is |
+|---|---|
+| `/app.html` | The atlas, with the coach and the studio inside |
+| `/studio.html` | The studio on its own |
+| `/humans.html` | An earlier showcase of the two athletes on the shoulder press |
+| `/` | The equipment viewer |
+
+**Host it.** The repository is ready for Vercel: import it, choose the branch, deploy. No settings, keys or server are needed. `npm run build:app` writes the same site to `dist-app/`. [More on hosting](docs/ATLAS.md#host-it-on-vercel).
+
+## How accuracy is checked
+
+| Check | What fails it |
+|---|---|
+| `npm run check:evidence` | A quote that is not in its source word for word, a retracted paper, or an exercise with fewer than two cited claims |
+| `npm run check:moves` | On either athlete: a joint past its limit, skin through equipment or floor, a hand off the bar, a jump between frames, or a missed technique standard. Tested at both ends of every slider and load |
+| `npm run check:coach` | An answer without a source, or an emergency sign that is not answered first |
+| `npm run check:fits` | A stored body position that differs from a fresh measurement |
+| `npm run check:app`, `check:studio` | A broken control in a real browser, at desktop and phone sizes |
+| `npm run check:readme` | A number on this page that no longer matches the project |
+
+Sources include clinical guidelines and systematic reviews, studies on PubMed, the American Academy of Orthopaedic Surgeons, the NHS, the US Army training manual, the American Council on Exercise, the National Academy of Sports Medicine and open excerpts from Human Kinetics books. [How a movement is held to its standard](docs/ATLAS.md#how-a-movement-is-held-to-its-standard).
+
+## How it stays quick
+
+- The athlete arrives in pieces: a first picture needs the body and part of the hair, and the rest follows while you look.
+- Body shaping data loads only when you open the studio or change a shape.
+- Each exercise carries stored contact readings, so it opens without measuring the body again.
+- On a slow graphics chip the picture steps down in resolution until the movement is smooth, and remembers that for the next visit.
+
+## Limits
+
+- No clinician has reviewed the content.
+- Muscle colours show timing and relative emphasis. They are not measurements of a person.
+- Foot contact shows where the sole touches, not how hard it presses.
+- Only open pages, abstracts and free full texts were read, not whole books.
+- Technique tolerances, such as how many degrees still count as level, are working values.
+- Speed has been measured on a software renderer, not on a range of phones and graphics cards.
+
+## Where things are
+
+```
+app.html, src/atlas/       the atlas: exercises, movement solver, joint limits, standards, muscles, feet
+src/coach/                 claims, sources and the coach
+studio.html, src/studio/   the athlete studio
+src/humans/                the athletes: bodies, hair, clothes, shoes, skin
+src/assets/                the equipment, one folder per piece
+tools/                     the checks, and the scripts that build the athletes
+docs/                      longer notes: ATLAS.md, STUDIO.md, HUMANS.md
+```
+
+Read more: [the atlas](docs/ATLAS.md) · [the studio](docs/STUDIO.md) · [the athletes and the iOS wrapper](docs/HUMANS.md) · [equipment list](EQUIPMENT.md)
+
+## The equipment catalogue
 
 <p align="center"><img src="docs/images/banner.jpg" width="100%" alt="Racks, benches, machines and plates from the catalogue, loaded and ready to use"></p>
 
@@ -6,11 +147,11 @@
 
 <p align="center"><b>66 pieces so far</b>&nbsp;· real-world sizes in metres&nbsp;· moving parts&nbsp;· recolour live&nbsp;· no model files to download&nbsp;· <a href="LICENSE">MIT licence</a></p>
 
-<p align="center"><a href="#in-motion">In motion</a>&nbsp;· <a href="#colour-presets">Colour presets</a>&nbsp;· <a href="#gallery">All the pieces</a>&nbsp;· <a href="#quick-start">Quick start</a>&nbsp;· <a href="#use-one-piece-in-your-own-threejs-scene">Use a piece in your scene</a></p>
+<p align="center"><a href="#in-motion">In motion</a>&nbsp;· <a href="#colour-presets">Colour presets</a>&nbsp;· <a href="#gallery">All the pieces</a>&nbsp;· <a href="#equipment-viewer">Viewer</a>&nbsp;· <a href="#use-one-piece-in-your-own-threejs-scene">Use a piece in your scene</a></p>
 
 Every piece is a function that returns a `THREE.Group`. Its geometry is generated when you call it, in metres with Y up, so it drops into your own three.js scene at the right size. A viewer, a stills renderer and check scripts are included.
 
-## In motion
+### In motion
 
 Lever arms swing, carriages slide and weight stacks follow their cables. You can set each movement from your own code, frame by frame, without rebuilding the model.
 
@@ -33,29 +174,19 @@ Lever arms swing, carriages slide and weight stacks follow their cables. You can
 </tr>
 </table>
 
-## Athletes
-
-[![Kai and Nova on the shoulder press](docs/humans/both.jpg)](docs/HUMANS.md)
-
-**[Movement atlas](docs/ATLAS.md):** 201 exercises, with bodyweight, functional, stretching, power, mobility, balance, mind-body and rehabilitation sections, posed to published technique standards, with every claim linked to its source. `npm run dev`, then open `/app.html`. It is ready to host on [Vercel](docs/ATLAS.md#host-it-on-vercel).
-
-Two real-time people, Kai and Nova, train on the shoulder press: `npm run dev`, then open `/humans.html`. [How they are made, the research behind them, and the iOS wrapper](docs/HUMANS.md).
-
-The athlete studio lets you shape a person step by step, pick any of the 201 exercises, start from ready-made builds, faces, hairstyles, outfits and nine kinds of footwear, choose from 18 backgrounds, and check the movement against exercise science: open `/studio.html`. [How it works](docs/STUDIO.md).
-
-## Colour presets
+### Colour presets
 
 Seven presets come with the catalogue. You can also set the material type and colour of the frame, pads, metal and other parts one by one. The change shows at once, with no rebuild. See [Finishes](#finishes).
 
 <p align="center"><img src="docs/motion/finishes.webp" width="100%" alt="The same hack squat in seven colour presets, one after the other"></p>
 
-## Gallery
+### Gallery
 
 66 pieces so far, with more on the way. Click a picture for the full-size still. All stills are rendered with the code in this repository, in a mix of the colour presets above; any piece can wear any of them. [EQUIPMENT.md](EQUIPMENT.md) lists every piece with its size and what moves.
 
 **Jump to:** [Chest](#chest) · [Back](#back) · [Legs](#legs) · [Shoulders](#shoulders) · [Arms](#arms) · [Core](#core) · [Racks and cables](#racks-and-cables) · [Benches](#benches) · [Bars](#bars) · [Weights and storage](#weights-and-storage) · [Cardio](#cardio) · [Gym fit-out](#gym-fit-out)
 
-### Chest
+#### Chest
 
 Plate-loaded chest presses.
 
@@ -67,7 +198,7 @@ Plate-loaded chest presses.
 </tr>
 </table>
 
-### Back
+#### Back
 
 Pulldowns and rows.
 
@@ -82,7 +213,7 @@ Pulldowns and rows.
 </tr>
 </table>
 
-### Legs
+#### Legs
 
 Presses, squats and leg isolation machines.
 
@@ -99,7 +230,7 @@ Presses, squats and leg isolation machines.
 </tr>
 </table>
 
-### Shoulders
+#### Shoulders
 
 Overhead and standing presses.
 
@@ -111,7 +242,7 @@ Overhead and standing presses.
 </tr>
 </table>
 
-### Arms
+#### Arms
 
 Curl and extension stations.
 
@@ -123,7 +254,7 @@ Curl and extension stations.
 </tr>
 </table>
 
-### Core
+#### Core
 
 Abdominal stations.
 
@@ -134,7 +265,7 @@ Abdominal stations.
 </tr>
 </table>
 
-### Racks and cables
+#### Racks and cables
 
 Racks, the Smith machine, platform and cable stations.
 
@@ -151,7 +282,7 @@ Racks, the Smith machine, platform and cable stations.
 </tr>
 </table>
 
-### Benches
+#### Benches
 
 Flat, incline, decline, adjustable and military benches.
 
@@ -167,7 +298,7 @@ Flat, incline, decline, adjustable and military benches.
 </tr>
 </table>
 
-### Bars
+#### Bars
 
 Barbells, specialty bars and the landmine.
 
@@ -188,7 +319,7 @@ Barbells, specialty bars and the landmine.
 </tr>
 </table>
 
-### Weights and storage
+#### Weights and storage
 
 Dumbbells, kettlebells, plates, collars and the racks that hold them.
 
@@ -215,7 +346,7 @@ Dumbbells, kettlebells, plates, collars and the racks that hold them.
 </tr>
 </table>
 
-### Cardio
+#### Cardio
 
 Treadmill, rower, air bike and stair climber.
 
@@ -230,7 +361,7 @@ Treadmill, rower, air bike and stair climber.
 </tr>
 </table>
 
-### Gym fit-out
+#### Gym fit-out
 
 Lockers, reception, water, cleaning, air and sound, and the racks for small kit.
 
@@ -257,7 +388,7 @@ Lockers, reception, water, cleaning, air and sound, and the racks for small kit.
 
 > This is an independent project. It is not affiliated with or endorsed by any equipment maker. No logos or brand names are used.
 
-## Quick start
+### Equipment viewer
 
 You need Node 20.19 or newer (22.12+ also works).
 
@@ -274,7 +405,7 @@ npm run build      # dist/index.html: one self-contained file that opens straigh
 
 URL parameters: `?asset=<id>&env=studio|gym&view=front|side|three-quarter|top|closeup&turntable=0|1&ui=0&finish=<preset name>`, plus `&<control key>=<value>` for any control the piece declares, for example `?asset=lat-pulldown&pull=0.6&selectedPlate=12`.
 
-## Use one piece in your own three.js scene
+### Use one piece in your own three.js scene
 
 Save this as `my-scene.html` in the project root and open it through `npm run dev` (for example `http://localhost:5173/my-scene.html`):
 
@@ -318,7 +449,7 @@ renderer.setAnimationLoop( () => { controls.update(); renderer.render( scene, ca
 
 `build( options )` takes the piece's options (see its `meta.json`) and returns the group. `createEnvironment` builds the studio (or gym) lighting and the reflection environment the metals need. Drop it if you light the scene yourself, but chrome and powder coat look flat without an environment map.
 
-## Finishes
+### Finishes
 
 Every piece is tagged by slot (`frame`, `upholstery`, `metal`, `hardware`, `rubber`, `plastic`, `grip`, `accent`, plus extras such as the barbell's `shaft`). A slot is `{ type, color }`, with the general types `powderCoat paint ceramicCoat chrome zinc blackZinc bareSteel brass vinyl rubber uhmw gripTape` (a few pieces add their own, see [CONVENTIONS.md](CONVENTIONS.md)).
 
@@ -334,7 +465,7 @@ getFinish( bench );                                                // { frame: {
 
 Presets: Stealth Black, Platinum / Navy, Platinum / Black, Red / Black, White / Grey, Raw Steel, Competition (`src/core/finish-presets.js`).
 
-## Moving parts
+### Moving parts
 
 Moving parts are declared in each piece's `meta.json` under `controls`. A control marked `live` has a setter on `group.userData` that moves the part without rebuilding anything, so it is cheap enough to call every frame:
 
@@ -345,7 +476,7 @@ lat.userData.setPull( 0.6 );      // 0 = at rest, 1 = full pull; the weight stac
 
 Other controls are build options (units, detail level, style) and rebuild the piece. [CONVENTIONS.md](CONVENTIONS.md) documents controls, finishes, anchors for loading plates and the shared kits.
 
-## Stills and motion
+### Stills and motion
 
 ```bash
 npx playwright install chromium     # once
@@ -355,7 +486,7 @@ npm run stills -- --asset lat-pulldown --label pulled --opt pull=1 --views side
 
 `tools/render-stills.mjs` starts its own Vite server, opens headless Chromium and writes `renders/<asset>/<label>/<env>-<view>.png`. It fails on a blank or black frame. `--opt key=value` sets build options and control values. `tools/render-motion.mjs` renders short clips of the moving parts and `tools/render-demo.mjs` renders the showreel frame by frame (both need `ffmpeg`). Their pages, `motion.html` and `demo.html`, and `scene.html` (a warehouse gym with the pieces placed in it) are development pages: open them through `npm run dev`, they are not part of the single-file build.
 
-## Checks
+### Equipment checks
 
 ```bash
 npm run check:geometry      # watertight, winding, volume of the geometry kit
@@ -368,7 +499,7 @@ npm run check:humans        # athletes: hands on the bar, feet still, no pops, o
 
 The checks start their own server and headless Chromium where they need one.
 
-## Project layout
+### Equipment files
 
 ```
 index.html, motion.html,

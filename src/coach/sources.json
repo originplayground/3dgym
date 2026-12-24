@@ -375,6 +375,14 @@
   "url": "https://doi.org/10.1519/JSC.0b013e3181b8d30a",
   "pmid": "19855327"
  },
+ "20004758": {
+  "t": "Optimum frequency of exercise for bone health: randomised controlled trial of a high-impact unilateral intervention",
+  "a": "Bailey and Brooke-Wavell",
+  "j": "Bone",
+  "y": 2010,
+  "url": "https://doi.org/10.1016/j.bone.2009.12.001",
+  "pmid": "20004758"
+ },
  "20111000": {
   "t": "Foot strike patterns and collision forces in habitually barefoot versus shod runners",
   "a": "Lieberman et al.",
@@ -382,6 +390,14 @@
   "y": 2010,
   "url": "https://doi.org/10.1038/nature08723",
   "pmid": "20111000"
+ },
+ "20179649": {
+  "t": "The effect of position on the percentage of body mass supported during traditional and modified push-up variants",
+  "a": "Suprak et al.",
+  "j": "J Strength Cond Res",
+  "y": 2011,
+  "url": "https://doi.org/10.1519/JSC.0b013e3181bde2cf",
+  "pmid": "20179649"
  },
  "20200451": {
   "t": "Activation of the shoulder musculature during pendulum exercises and light activities",
@@ -510,6 +526,22 @@
   "y": 2012,
   "url": "https://doi.org/10.1519/JSC.0b013e318218dd64",
   "pmid": "22201687"
+ },
+ "22362088": {
+  "t": "Effect of grip width on electromyographic activity during the upright row",
+  "a": "McAllister et al.",
+  "j": "J Strength Cond Res",
+  "y": 2013,
+  "url": "https://doi.org/10.1519/JSC.0b013e31824f23ad",
+  "pmid": "22362088"
+ },
+ "22845002": {
+  "t": "Electromyographic analysis of trunk and hip muscles during resisted lateral band walking",
+  "a": "Youdas et al.",
+  "j": "Physiother Theory Pract",
+  "y": 2013,
+  "url": "https://doi.org/10.3109/09593985.2012.704492",
+  "pmid": "22845002"
  },
  "22889652": {
   "t": "Biomechanical analysis of the anterior lunge during 4 external-load conditions",
@@ -655,6 +687,14 @@
   "url": "https://doi.org/10.1519/JSC.0000000000000438",
   "pmid": "24584046"
  },
+ "24618724": {
+  "t": "Comparison of pectoralis major and serratus anterior muscle activities during different push-up plus exercises in subjects with and without scapular winging",
+  "a": "Park et al.",
+  "j": "J Strength Cond Res",
+  "y": 2014,
+  "url": "https://doi.org/10.1519/JSC.0000000000000443",
+  "pmid": "24618724"
+ },
  "24662157": {
   "t": "Effects of grip width on muscle strength and activation in the lat pull-down",
   "a": "Andersen et al.",
@@ -662,6 +702,14 @@
   "y": 2014,
   "url": "https://doi.org/10.1097/JSC.0000000000000232",
   "pmid": "24662157"
+ },
+ "24662228": {
+  "t": "Electromyographic and kinetic comparison of the back squat and overhead squat",
+  "a": "Aspe and Swinton",
+  "j": "J Strength Cond Res",
+  "y": 2014,
+  "url": "https://doi.org/10.1519/JSC.0000000000000462",
+  "pmid": "24662228"
  },
  "24669544": {
   "t": "Efficacy of the revised NIOSH lifting equation to predict risk of low-back pain associated with manual lifting: a one-year prospective study",
@@ -694,6 +742,14 @@
   "y": 2015,
   "url": "https://doi.org/10.1111/sms.12313",
   "pmid": "25145882"
+ },
+ "25479729": {
+  "t": "Neuromuscular mechanics and hopping training in elderly",
+  "a": "Hoffrén-Mikkola et al.",
+  "j": "Eur J Appl Physiol",
+  "y": 2015,
+  "url": "https://doi.org/10.1007/s00421-014-3065-9",
+  "pmid": "25479729"
  },
  "25540492": {
   "t": "Influence of Hip Joint Position on Muscle Activity during Prone Hip Extension with Knee Flexion",
@@ -838,6 +894,14 @@
   "y": 2016,
   "url": "https://doi.org/10.1093/ageing/afv175",
   "pmid": "26707903"
+ },
+ "26749459": {
+  "t": "Serratus anterior or pectoralis minor: Which muscle has the upper hand during protraction exercises?",
+  "a": "Castelein et al.",
+  "j": "Man Ther",
+  "y": 2016,
+  "url": "https://doi.org/10.1016/j.math.2015.12.002",
+  "pmid": "26749459"
  },
  "26840440": {
   "t": "An Examination of Muscle Activation and Power Characteristics While Performing the Deadlift Exercise With Straight and Hexagonal Barbells",
@@ -1679,6 +1743,14 @@
   "url": "https://doi.org/10.1002/ca.23834",
   "pmid": "35038194"
  },
+ "35124534": {
+  "t": "Supine scapular punch: An exercise for early phases of shoulder rehabilitation?",
+  "a": "Intelangelo et al.",
+  "j": "Clin Biomech (Bristol)",
+  "y": 2022,
+  "url": "https://doi.org/10.1016/j.clinbiomech.2022.105583",
+  "pmid": "35124534"
+ },
  "35202059": {
   "t": "Chest Exercises: Movement and Loading of Shoulder, Elbow and Wrist Joints",
   "a": "Schütz et al.",
@@ -1735,6 +1807,14 @@
   "url": "https://doi.org/10.1136/bjsports-2022-106158",
   "pmid": "36731908"
  },
+ "36767396": {
+  "t": "Grip Strength and Sports Performance in Competitive Master Weightlifters",
+  "a": "Huebner et al.",
+  "j": "Int J Environ Res Public Health",
+  "y": 2023,
+  "url": "https://doi.org/10.3390/ijerph20032033",
+  "pmid": "36767396"
+ },
  "36893804": {
   "t": "Environmental interventions for preventing falls in older people living in the community",
   "a": "Clemson et al.",
@@ -1758,6 +1838,14 @@
   "y": 2023,
   "url": "https://doi.org/10.3390/sports11030064",
   "pmid": "36976950"
+ },
+ "37181263": {
+  "t": "The Effect of Unilateral and Bilateral Leg Press Training on Lower Body Strength and Power and Athletic Performance in Adolescent Rugby Players",
+  "a": "Zhao et al.",
+  "j": "J Hum Kinet",
+  "y": 2023,
+  "url": "https://doi.org/10.5114/jhk/159626",
+  "pmid": "37181263"
  },
  "37385091": {
   "t": "Effects of shoulder position during static stretching on shear elastic modulus of biceps brachii muscle",
@@ -1815,6 +1903,14 @@
   "url": "https://doi.org/10.3389/fphys.2023.1272106",
   "pmid": "38156065"
  },
+ "38261765": {
+  "t": "Comparative Electromyographic Study of Scapular Stabilizing Muscles During Five Main Rehabilitation Exercises",
+  "a": "Mendez-Rebolledo et al.",
+  "j": "Am J Phys Med Rehabil",
+  "y": 2024,
+  "url": "https://doi.org/10.1097/PHM.0000000000002394",
+  "pmid": "38261765"
+ },
  "38376593": {
   "t": "The effectiveness of the Copenhagen adduction exercise on improving eccentric hip adduction strength among soccer players with groin injury: a randomized controlled trial",
   "a": "Alsirhani et al.",
@@ -1822,6 +1918,14 @@
   "y": 2024,
   "url": "https://doi.org/10.1080/00913847.2024.2321958",
   "pmid": "38376593"
+ },
+ "38435876": {
+  "t": "Inter-Rater and Test-Retest Reliability of an Innovative Evaluation Tool: CrossFit Functional Assessment Battery of Tests for the Shoulder Joint",
+  "a": "Bakaraki et al.",
+  "j": "Cureus",
+  "y": 2024,
+  "url": "https://doi.org/10.7759/cureus.53267",
+  "pmid": "38435876"
  },
  "38576836": {
   "t": "A Biomechanical Review of the Squat Exercise: Implications for Clinical Practice",
@@ -1959,6 +2063,14 @@
   "url": "https://doi.org/10.1016/j.jshs.2025.101067",
   "pmid": "40513717"
  },
+ "40843825": {
+  "t": "Optimizing Hip Abductor Strengthening for Lower Extremity Rehabilitation: A Narrative Review on the Role of Monster Walk and Lateral Band Walk",
+  "a": "González-de-la-Flor",
+  "j": "J Funct Morphol Kinesiol",
+  "y": 2025,
+  "url": "https://doi.org/10.3390/jfmk10030294",
+  "pmid": "40843825"
+ },
  "41347023": {
   "t": "Comparative analysis of foam-only versus carbon-plated advanced footwear technology spikes in distance runners",
   "a": "Wu et al.",
@@ -1966,6 +2078,14 @@
   "y": 2025,
   "url": "https://doi.org/10.3389/fphys.2025.1703854",
   "pmid": "41347023"
+ },
+ "41559205": {
+  "t": "The effects of shoulder abduction angle and elastic band resistance on shoulder muscle activity during external rotation exercises",
+  "a": "Sung et al.",
+  "j": "Sci Rep",
+  "y": 2026,
+  "url": "https://doi.org/10.1038/s41598-025-34767-w",
+  "pmid": "41559205"
  },
  "41562724": {
   "t": "High-Density Surface Electromyography Excitation of Prime Movers Across Scapular Positions in the Seated Row",
@@ -2611,6 +2731,16 @@
   "t": "Knee conditioning program",
   "a": "American Academy of Orthopaedic Surgeons",
   "url": "https://orthoinfo.aaos.org/en/recovery/knee-conditioning-program/"
+ },
+ "nhssit": {
+  "t": "Sitting exercises",
+  "a": "NHS",
+  "url": "https://www.nhs.uk/live-well/exercise/sitting-exercises/"
+ },
+ "nhsstr": {
+  "t": "Strength exercises",
+  "a": "NHS",
+  "url": "https://www.nhs.uk/live-well/exercise/strength-exercises/"
  },
  "aaos-tkr": {
   "t": "Total knee replacement exercise guide",

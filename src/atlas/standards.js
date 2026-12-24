@@ -2,7 +2,7 @@
 // [ exercises, what is measured, claim, target in words, ( m ) => [ value, pass ] ]. m: s = samples through the rep { L, R, trunk, lumbar }, a = bottom, b = top, e = the exercise.
 import { toeLine } from './rehab.js'; import { through, strikeOf } from './footing.js';
 const d = ( v ) => `${ Math.round( v ) }°`, within = ( v, lo, hi ) => v >= lo && v <= hi, worst = ( m, f ) => Math.max( ...m.s.flatMap( ( x ) => [ f( x.L ), f( x.R ) ] ) ), least = ( m, f ) => Math.min( ...m.s.flatMap( ( x ) => [ f( x.L ), f( x.R ) ] ) );
-const HANDS = 'pushpress hangclean chinup invertedrow kbswing onelegrdl rfess landminepress kbpress farmer chop trapbar pulldown press squat bench ohp row deadlift sumo rdl barcurl pullup frontpulldown pushdown skullcrusher hipthrust curl lateral scaption dbpress incline fly onearmrow splitsquat goblet chestpress inclinepress machinepress machinerow highrow machinecurl machinetriceps cableer cableir cablerow pallof bike rowing dbbench closebench thruster cablelateral kickback overheadext reversecurl inclinecurl cablerowseated straightarm renegaderow dbrdl forwardlunge';
+const HANDS = 'uprightrow bentlateral pronehabd er90 punch ohsquat pushpress hangclean chinup invertedrow kbswing onelegrdl rfess landminepress kbpress farmer chop trapbar pulldown press squat bench ohp row deadlift sumo rdl barcurl pullup frontpulldown pushdown skullcrusher hipthrust curl lateral scaption dbpress incline fly onearmrow splitsquat goblet chestpress inclinepress machinepress machinerow highrow machinecurl machinetriceps cableer cableir cablerow pallof bike rowing dbbench closebench thruster cablelateral kickback overheadext reversecurl inclinecurl cablerowseated straightarm renegaderow dbrdl forwardlunge';
 // how far the upper arm points out to the side, and behind the body, in degrees
 const out = ( o ) => Math.asin( Math.sin( o.elev * Math.PI / 180 ) * Math.cos( o.plane * Math.PI / 180 ) ) * 180 / Math.PI, back = ( o ) => Math.asin( - Math.sin( o.elev * Math.PI / 180 ) * Math.sin( o.plane * Math.PI / 180 ) ) * 180 / Math.PI;
 export const STANDARDS = [
@@ -201,6 +201,29 @@ export const STANDARDS = [
 	[ 'reversecrunch', 'Hips', 'rcroll', 'roll towards the ribs', ( { a, b } ) => [ `spine curls ${ d( b.lumbar - a.lumbar ) }`, b.lumbar - a.lumbar > 12 ] ],
 	[ 'russiantwist', 'Trunk', 'rtlead', 'turns to each side', ( m ) => { const v = m.s.map( ( x ) => x.twist ); return [ `${ d( - Math.min( ...v ) ) } and ${ d( Math.max( ...v ) ) }`, Math.min( ...v ) < - 12 && Math.max( ...v ) > 12 ]; } ],
 	[ 'russiantwist', 'Lean', 'rtlean', 'back a little', ( m ) => { const t = Math.max( ...m.s.map( ( x ) => - x.trunk ) ); return [ `${ d( t ) } back`, within( t, 15, 50 ) ]; } ],
+	// ---- essentials
+	[ 'crunch', 'Shoulder blades', 'crunchup', 'clear of the floor', ( { e } ) => { const y = [ 0, 1 ].map( ( p ) => { e.solve( { p } ); return e.h.pose.at( 'upperarm01.L' ).y; } ), k = ( y[ 1 ] - y[ 0 ] ) * 100; return [ `shoulders rise ${ k.toFixed( 0 ) } cm`, within( k, 6, 25 ) ]; } ],
+	[ 'crunch', 'Hold', 'crunchup', '2 seconds', ( { e } ) => [ `${ e.X.time.hold } s`, e.X.time.hold === 2 ] ],
+	[ 'kneesideplank', 'Elbow', 'kspelbow', 'right under the shoulder', ( { e } ) => { e.solve( { p: 1 } ); const s = e.h.pose.at( 'upperarm01.L' ), k = e.h.pose.at( 'lowerarm01.L' ), g = Math.hypot( s.x - k.x, s.z - k.z ) * 100; return [ `${ g.toFixed( 0 ) } cm off the plumb line`, g < 8 ]; } ],
+	[ 'uprightrow', 'Upper arms at the top', 'uprow', 'level with the floor', ( { b } ) => [ d( b.L.humerus ), within( b.L.humerus, 74, 94 ) ] ],
+	[ 'bentlateral', 'Upper arms at the top', 'bentlat', 'shoulder height', ( { b } ) => [ d( b.L.humerus ), within( b.L.humerus, 78, 96 ) ] ],
+	[ 'bentlateral', 'Elbows at the top', 'bentlat', '90°', ( { b } ) => [ d( b.L.elbow ), within( b.L.elbow, 80, 100 ) ] ],
+	[ 'pronehabd', 'Elbow', 'phabd', 'straight (the arm carries about 12° naturally)', ( m ) => { const k = Math.max( ...m.s.map( ( x ) => x.L.elbow ) ); return [ `${ d( k ) } bend`, k < 14 ]; } ],
+	[ 'pronehabd', 'Arm at the top', 'phabd', 'up level with the eyes', ( { b } ) => [ d( b.L.humerus ), within( b.L.humerus, 78, 98 ) ] ],
+	[ 'er90', 'Upper arm', 'er90level', 'stays level with the shoulder', ( m ) => { const v = m.s.map( ( x ) => x.L.humerus ); return [ `${ d( Math.min( ...v ) ) } to ${ d( Math.max( ...v ) ) }`, Math.min( ...v ) > 80 && Math.max( ...v ) < 98 ]; } ],
+	[ 'er90', 'Elbow', 'er90start', '90°', ( m ) => { const v = m.s.map( ( x ) => x.L.elbow ); return [ `${ d( Math.min( ...v ) ) } to ${ d( Math.max( ...v ) ) }`, Math.min( ...v ) > 80 && Math.max( ...v ) < 100 ]; } ],
+	[ 'wallpushup', 'Body', 'wallpress', 'straight', ( m ) => { const t = worst( m, ( x ) => Math.abs( x.hipFlex ) ); return [ `${ d( t ) } at the hip`, t < 12 ]; } ],
+	[ 'wallpushup', 'Elbows at the bottom', 'wallpress', 'by the sides', ( { a } ) => [ `${ d( out( a.L ) ) } out to the side`, out( a.L ) < 45 ] ],
+	[ 'kneepushup', 'Body', 'kneeline', 'one line, head to knees', ( m ) => { const t = worst( m, ( x ) => Math.abs( x.hipFlex ) ); return [ `${ d( t ) } at the hip`, t < 12 ]; } ],
+	[ 'pronerow', 'Hands', 'prowoff', 'never touch the floor', ( { e } ) => { const g = Math.min( ...[ 0, 0.25, 0.5, 0.75, 1 ].map( ( p ) => { e.solve( { p } ); return e.low( 'palm f2 f3 f4 f5 thumb' ); } ) ) * 100; return [ `${ g.toFixed( 0 ) } cm clear`, g > 2 ]; } ],
+	[ 'ohsquat', 'Trunk', 'ohstrunk', 'straight', ( m ) => { const t = Math.max( ...m.s.map( ( x ) => Math.abs( x.lumbar ) ) ); return [ `${ d( t ) } of bend`, t < 12 ]; } ],
+	[ 'ohsquat', 'Hands', 'ohswide', 'wide', ( { e } ) => { const g = Math.abs( e.held[ 0 ].p.x - e.held[ 1 ].p.x ), s = Math.abs( e.h.pose.at( 'upperarm01.L' ).x - e.h.pose.at( 'upperarm01.R' ).x ); return [ `${ ( g / s ).toFixed( 1 ) } × shoulder width`, g / s > 1.6 ]; } ],
+	[ 'onelegpress', 'Knee at the end', 'slplock', 'long, not locked', ( { b } ) => [ `${ d( b.L.knee ) } bend`, within( b.L.knee, 4, 25 ) ] ],
+	[ 'revclam', 'Knees', 'rclamknees', 'about 45°', ( { a } ) => [ d( a.R.knee ), within( a.R.knee, 38, 52 ) ] ],
+	[ 'revclam', 'Way down', 'rclamslow', 'a count of 5', ( { e } ) => [ `${ e.X.time.down } s`, e.X.time.down === 5 ] ],
+	[ 'hipmarch', 'Trunk', 'marchtall', 'upright', ( m ) => { const t = Math.max( ...m.s.map( ( x ) => Math.abs( x.trunk ) ) ); return [ `${ d( t ) } of lean`, t < 8 ]; } ],
+	[ 'bandwalk', 'Knees', 'bwbend', 'bent about 30°', ( m ) => { const k = m.s.map( ( x ) => ( x.L.knee + x.R.knee ) / 2 ), t = k.reduce( ( a, b ) => a + b ) / k.length; return [ `${ d( t ) } on average`, within( t, 22, 42 ) ]; } ],
+	[ 'bandwalk', 'Feet', 'bwtension', 'never together', ( { e } ) => { const g = Math.min( ...Array.from( { length: 12 }, ( _, i ) => { e.solve( { p: i / 12 } ); return Math.abs( e.h.pose.at( 'foot.L' ).x - e.h.pose.at( 'foot.R' ).x ); } ) ) * 100; return [ `${ g.toFixed( 0 ) } cm apart at the closest`, g > 18 ]; } ],
 ];
 /** The way a bone faces. */
 function V3( e, bone ) { return e.h.pose.at( bone ).clone().set( 0, 0, 1 ).applyQuaternion( e.h.pose.rot( bone ) ); }

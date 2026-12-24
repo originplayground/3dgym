@@ -67,7 +67,7 @@ export class Human {
 			else if ( name === 'tongue' ) { const c = m.material = src.clone(); c.map = null; c.color.set( 0x6e302e ); c.roughness = 0.4; c.envMapIntensity = 0.4; }
 			else if ( LOOKS.cloth.includes( name ) ) m.material = clothMaterial( name, WORLDS[ world ], { detail: tier.detail, at: { ...at, tag: at.tag[ name ] ?? new THREE.Vector3( 0, - 9, 0 ) } } );
 			else if ( LOOKS.metal.includes( name ) ) m.material = metalMaterial( name, WORLDS[ world ] );
-			if ( L.hide.includes( name ) ) m.visible = false;
+			if ( L.hide.includes( name ) ) m.visible = false; if ( name === 'body' ) m.renderOrder = 1; // after the clothes that cover most of it
 			for ( const k of Object.keys( m.morphTargetDictionary ?? {} ) ) ( this.morphs[ k ] ??= [] ).push( [ m, m.morphTargetDictionary[ k ] ] );
 
 		}

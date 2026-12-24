@@ -61,9 +61,9 @@ export function createStage( renderer, scene, { shadow = true, map = 2048, rays 
 		` );
 
 	};
-	const cove = new THREE.Mesh( new THREE.LatheGeometry( pts, 128 ), cm ); cove.position.z = 0.6; cove.receiveShadow = true; group.add( cove );
+	const cove = new THREE.Mesh( new THREE.LatheGeometry( pts, 128 ), cm ); cove.position.z = 0.6; cove.receiveShadow = true; cove.renderOrder = 3; group.add( cove ); // last of the solid things, so that only what is seen of it is worked out
 	// ---- word
-	const wm = new THREE.MeshPhysicalMaterial( { roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.18, envMapIntensity: 0.9 } ), word = new THREE.Mesh( new THREE.BufferGeometry(), wm ); word.castShadow = word.receiveShadow = true; word.visible = false; group.add( word );
+	const wm = new THREE.MeshPhysicalMaterial( { roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.18, envMapIntensity: 0.9 } ), word = new THREE.Mesh( new THREE.BufferGeometry(), wm ); word.castShadow = word.receiveShadow = true; word.visible = false; word.renderOrder = 2; group.add( word );
 	const cache = {}; let now = null, next = null, k = 1;
 	const put = ( o ) => { now = o; if ( ! o ) { word.visible = false; return; } const g = cache[ o.text ] ??= wordGeometry( o.text ), sx = Math.min( o.tall, o.fit / g.width ), h = Math.min( o.tall, sx * ( o.stretch ?? 9 ) ), B = o.back ?? BACK; word.geometry = g.geo; word.scale.set( sx, h, DEPTH ); word.rotation.y = o.az; word.position.set( ( o.x ?? 0 ) - Math.sin( o.az ) * B, 0, ( o.z ?? 0 ) - Math.cos( o.az ) * B ); word.visible = true; now.h = h; };
 
@@ -73,9 +73,28 @@ export function createStage( renderer, scene, { shadow = true, map = 2048, rays 
 	const rim = new THREE.DirectionalLight( 0xffffff, 1 ), rim2 = new THREE.DirectionalLight( 0xffffff, 1 ), bounce = new THREE.HemisphereLight( 0xffffff, 0xffffff, 1 ); rim.position.set( 4.2, 3.0, - 4 ); rim2.position.set( - 4.6, 2.4, - 3.4 );
 	scene.add( key, key.target, sky, sky.target, rim, rim2, bounce );
 
+	const floors = [], black = new THREE.MeshBasicMaterial( { color: 0xffffff, side: THREE.DoubleSide, depthTest: false } ), mix = new THREE.MeshBasicMaterial( { depthTest: false, transparent: true, toneMapped: false } ), sheet = new THREE.Scene(), square = new THREE.Mesh( new THREE.PlaneGeometry( 2, 2 ), mix ), flat = new THREE.OrthographicCamera( - 1, 1, 1, - 1, - 1, 1 ); square.frustumCulled = false; sheet.add( square );
+	/** Directions n to n + more of the sky over the floor, taken in a scattered order so that the average is fair at any point. */
+	function shade( B, more ) {
+
+		const { rt, acc, station } = B, S = 2.2, s = new THREE.Scene(), cam = new THREE.Camera(), parent = station.parent, hid = [], held = [], pos = station.position.clone(), yaw = station.rotation.y, was = renderer.shadowMap.enabled, col = renderer.getClearColor( new THREE.Color() ), alpha = renderer.getClearAlpha();
+		s.overrideMaterial = black; cam.matrixAutoUpdate = false; station.position.set( 0, 0, 0 ); station.rotation.y = 0; s.add( station );
+		station.traverse( ( o ) => { if ( ! o.isMesh ) return; if ( ( ! o.castShadow || /hair|ponytail|cornea/.test( o.name ) ) && o.visible ) { o.visible = false; hid.push( o ); } if ( o.frustumCulled ) { o.frustumCulled = false; held.push( o ); } } ); renderer.shadowMap.enabled = false; mix.map = rt.texture; renderer.setClearColor( 0x000000, 1 );
+		for ( const end = Math.min( rays, B.n + more ); B.n < end; B.n ++ ) {
+
+			const n = ( B.n * 29 + 5 ) % rays, r = Math.sqrt( ( n + 0.5 ) / rays ) * 0.985, a = n * 2.39996, y = Math.sqrt( 1 - r * r ), kx = r * Math.cos( a ) / y, kz = r * Math.sin( a ) / y;
+			cam.projectionMatrix.set( 1 / S, - kx / S, 0, 0, 0, - kz / S, 1 / S, 0, 0, - 0.1, 0, 0, 0, 0, 0, 1 ); cam.projectionMatrixInverse.copy( cam.projectionMatrix ).invert(); const keep = renderer.autoClear;
+			renderer.autoClear = true; renderer.setRenderTarget( rt ); renderer.render( s, cam ); mix.opacity = 1 / ( B.n + 1 ); renderer.autoClear = B.n === 0; renderer.setRenderTarget( acc ); renderer.render( sheet, flat ); renderer.autoClear = keep;
+
+		}
+		renderer.setRenderTarget( null ); renderer.setClearColor( col, alpha ); renderer.shadowMap.enabled = was; for ( const o of hid ) o.visible = true; for ( const o of held ) o.frustumCulled = true; parent.add( station ); station.position.copy( pos ); station.rotation.y = yaw;
+
+	}
 	let env = null;
 	const api = {
 		group, key, sky,
+		/** Shadow maps at a part of their full size. */
+		sharpness( k ) { const s = Math.round( map * k ); for ( const l of [ key, sky ] ) if ( l.shadow.mapSize.x !== s ) { l.shadow.mapSize.set( s, s ); l.shadow.map?.dispose(); l.shadow.map = null; } },
 		/** Push the walls back so a camera this far away still stands inside. */
 		room( d ) { const k = Math.max( 1, ( d + 0.6 ) / 8.0 ); cove.scale.set( k, 1, k ); },
 		/** w: a WORLDS entry or a blend of two. */
@@ -95,27 +114,15 @@ export function createStage( renderer, scene, { shadow = true, map = 2048, rays 
 			const y = k < 0.4 ? ease( k / 0.4 ) : 1 - ease( ( k - 0.4 ) / 0.6 ); if ( now ) word.position.y = - y * ( now.h + 0.08 ); return true;
 
 		},
-		/** Sky visibility of the floor round a station: its silhouette from many directions, averaged. */
-		ground( i, station ) {
+		/** Sky visibility of the floor round a station: its silhouette from many directions, averaged. now: all at once. Otherwise a rough one at once, made finer a little with every settle(). */
+		ground( i, station, now = true ) {
 
-			const N = 512, S = 2.2, rt = new THREE.WebGLRenderTarget( N, N, { depthBuffer: false } ), acc = new THREE.WebGLRenderTarget( N, N, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter } );
-			const s = new THREE.Scene(), cam = new THREE.Camera(), parent = station.parent, hid = [], pos = station.position.clone(), yaw = station.rotation.y, was = renderer.shadowMap.enabled, col = renderer.getClearColor( new THREE.Color() ), alpha = renderer.getClearAlpha();
-			s.overrideMaterial = new THREE.MeshBasicMaterial( { color: 0xffffff, side: THREE.DoubleSide, depthTest: false } ); cam.matrixAutoUpdate = false; station.position.set( 0, 0, 0 ); station.rotation.y = 0; s.add( station );
-			station.traverse( ( o ) => { if ( /hair|ponytail|cornea/.test( o.name ) && o.visible ) { o.visible = false; hid.push( o ); } o.userData.fc = o.frustumCulled; o.frustumCulled = false; } ); renderer.shadowMap.enabled = false;
-			const quad = new THREE.Mesh( new THREE.PlaneGeometry( 2, 2 ), new THREE.MeshBasicMaterial( { map: rt.texture, color: new THREE.Color().setScalar( 1 / rays ), blending: THREE.AdditiveBlending, depthTest: false, transparent: true, toneMapped: false } ) ); quad.frustumCulled = false; const qs = new THREE.Scene(); qs.add( quad ); const flat = new THREE.OrthographicCamera( - 1, 1, 1, - 1, - 1, 1 );
-			renderer.setClearColor( 0x000000, 1 ); renderer.setRenderTarget( acc ); renderer.clear();
-			for ( let n = 0; n < rays; n ++ ) {
-
-				const r = Math.sqrt( ( n + 0.5 ) / rays ) * 0.985, a = n * 2.39996, y = Math.sqrt( 1 - r * r ), kx = r * Math.cos( a ) / y, kz = r * Math.sin( a ) / y;
-				cam.projectionMatrix.set( 1 / S, - kx / S, 0, 0, 0, - kz / S, 1 / S, 0, 0, - 0.1, 0, 0, 0, 0, 0, 1 ); cam.projectionMatrixInverse.copy( cam.projectionMatrix ).invert();
-				renderer.setRenderTarget( rt ); renderer.clear(); renderer.render( s, cam ); renderer.autoClear = false; renderer.setRenderTarget( acc ); renderer.render( qs, flat ); renderer.autoClear = true;
-
-			}
-
-			renderer.setRenderTarget( null ); renderer.setClearColor( col, alpha ); renderer.shadowMap.enabled = was; for ( const o of hid ) o.visible = true; station.traverse( ( o ) => { o.frustumCulled = o.userData.fc; delete o.userData.fc; } );
-			parent.add( station ); station.position.copy( pos ); station.rotation.y = yaw; rt.dispose(); quad.geometry.dispose(); u.tAO.value[ i ] = acc.texture;
+			const o = { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }, B = floors[ i ] ??= { rt: new THREE.WebGLRenderTarget( 512, 512, { depthBuffer: false } ), acc: new THREE.WebGLRenderTarget( 512, 512, o ) }; Object.assign( B, { station, n: 0 } );
+			shade( B, now ? rays : Math.min( rays, 6 ) ); u.tAO.value[ i ] = B.acc.texture;
 
 		},
+		/** A few more directions. True while there is more to do. */
+		settle( n = 3 ) { let more = false; for ( const B of floors ) if ( B && B.n < rays && B.station.parent ) { shade( B, n ); more ||= B.n < rays; } return more; },
 		place( i, station ) { u.uPlace.value[ i ].set( station.position.x, station.position.z, station.rotation.y, station.visible ? 1 : 0 ); },
 		/** One sample of the real, large lights. n < 0 puts them back. */
 		sample( n ) {

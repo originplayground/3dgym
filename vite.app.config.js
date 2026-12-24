@@ -12,6 +12,8 @@ const finish = {
 	generateBundle( _, bundle ) {
 
 		bundle[ 'app.html' ].fileName = 'index.html';
+		// the page's code is asked for with the page itself, not once the small starter has run
+		const m = Object.values( bundle ).find( ( c ) => c.type === 'chunk' && c.facadeModuleId?.endsWith( 'src/atlas/main.js' ) ), h = bundle[ 'app.html' ]; if ( m ) h.source = String( h.source ).replace( '</head>', `<link rel="modulepreload" crossorigin href="./${ m.fileName }">\n</head>` );
 		// the campaign bodies are named by shared code but never loaded here
 		for ( const [ k, a ] of Object.entries( bundle ) ) if ( a.type === 'asset' && a.originalFileNames?.some( ( n ) => /assets\/(fe)?male\.glb$/.test( n ) ) ) delete bundle[ k ];
 

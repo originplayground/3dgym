@@ -31,7 +31,7 @@ export class Athlete {
 	static async load( who, { tier = 'high', over, data, progress } = {} ) {
 
 		const a = new Athlete(); a.human = await loadHuman( who, { kit: 'studio', tier, data, progress } ); a.human.shades( false ); if ( a.human.meshes.hoops ) a.human.meshes.hoops.visible = who === 'female';
-		a.editor = await Editor.load( a.human, over ); await a.human.hair?.ready; a.group = new THREE.Group(); a.group.add( a.human.root ); a.rigs = {}; return a;
+		[ a.editor ] = await Promise.all( [ Editor.load( a.human, over ), a.human.hair?.whole() ] ); a.group = new THREE.Group(); a.group.add( a.human.root ); a.rigs = {}; return a;
 
 	}
 

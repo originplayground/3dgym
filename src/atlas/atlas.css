@@ -56,6 +56,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px;
 .link { min-height: 40px; font-weight: 700; text-decoration: underline 1.5px; text-underline-offset: 4px; } .day { margin-top: 18px; } .day b { font-weight: 900; font-stretch: 62%; font-size: 24px; } .day button { display: block; width: 100%; padding: 9px 0; border-top: 1px solid var(--rule); font-weight: 600; } .day button[aria-current=true] { font-weight: 900; }
 
 #busy { position: fixed; } #loading { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; background: var(--set); text-align: center; transition: opacity .5s ease, visibility .5s; } #loading[hidden] { display: grid !important; opacity: 0; visibility: hidden; pointer-events: none; } #loading b { font-size: clamp(96px, 26vw, 300px); font-weight: 900; font-stretch: 62%; line-height: .8; letter-spacing: -.01em; } #loading p { margin-top: 22px; padding: 0 20px; font-variant-numeric: tabular-nums; }
+#loading.under { z-index: auto; inset: 66px var(--side) 118px 330px; } #loading.under b { font-size: clamp(56px, 12vw, 190px); } @media (max-width: 1280px) { #loading.under { left: 0; } } @media (max-width: 860px) { #loading.under { inset: 74px 0 52vh; } }
 @media (hover: hover) { .words button:hover, #tabs [role=tab]:hover { opacity: 1; } #list button:hover, .day button:hover { text-decoration: underline 2px; text-underline-offset: 4px; } }
 
 @media (max-width: 1280px) {

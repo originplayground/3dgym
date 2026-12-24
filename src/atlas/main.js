@@ -19,7 +19,7 @@ const studio = box( 'gym3d-studio' ), bodyOf = ( who ) => ! S.plain && studio.wh
 let live = null, said = 0, lit = 0, due = 0;
 const free = () => { const w = innerWidth, h = innerHeight; if ( mobile.matches ) { const f = document.body.classList.contains( 'fold' ), top = $( '#panel' ).offsetHeight; return { l: 0, r: document.body.classList.contains( 'feet' ) ? w - ( f ? 150 : 140 ) : w, t: 74, b: h - ( f ? 52 : top ) - 88 }; } const side = $( '#panel' ).offsetWidth; return { l: narrow.matches ? 0 : 330, r: w - side - ( document.body.classList.contains( 'feet' ) ? 268 : 0 ), t: 66, b: h - 118 }; };
 const V = new Scene( $( '#view' ), { tier, still, calm, free, on: { rep: count, phase: cue, view: () => mark(), tick, lost() { note( 'The graphics context was lost. Reload to continue.' ); } } } );
-const note = ( t ) => { $( '#load-note' ).textContent = t; $( '#loading' ).hidden = false; };
+const note = ( t ) => { $( '#loading' ).classList.toggle( 'under', false ); document.body.append( $( '#loading' ) ); $( '#load-note' ).textContent = t; $( '#loading' ).hidden = false; };
 
 /** Muscles light up when asked; a stretch shows what it stretches unless that was switched off. */
 const glows = ( key = S.key ) => MOVES[ key ].stretch ? S.pull : S.glow;
@@ -93,8 +93,8 @@ window.gym3d = { V, S, Ray: Raycaster, go, apply, world, question, panel, live: 
 	if ( location.hash === '#studio' ) { await openStudio(); return; }
 	try {
 
-		V.resize(); V.muscles( glows(), null ); list(); title(); world( S.world, true ); panel( true ); await document.fonts?.ready; title();
-		await apply( ( e ) => { if ( e.loaded ) $( '#load-note' ).textContent = `Loading athlete, ${ ( e.loaded / 1e6 ).toFixed( 0 ) } MB`; } ); V.draw(); $( '#loading' ).hidden = true; if ( ! still ) { V.start(); V.settling.finally( () => V.stock() ); } else await V.settling; window.__ready = true;
+		V.resize(); V.muscles( glows(), null ); list(); title(); world( S.world, true ); panel( true ); document.fonts?.ready.then( title ); { const l = $( '#loading' ); $( '#view' ).after( l ); l.classList.add( 'under' ); } // the list and the panels work while the athlete is on the way
+		await apply( ( e ) => { if ( e.loaded ) $( '#load-note' ).textContent = `Loading athlete, ${ ( e.loaded / 1e6 ).toFixed( 0 ) } MB`; } ); while ( ! V.e ) await new Promise( ( r ) => setTimeout( r, 30 ) ); /* another exercise was chosen meanwhile */ V.draw(); $( '#loading' ).hidden = true; if ( ! still ) { V.start(); V.settling.finally( () => V.stock() ); } else await V.settling; window.__ready = true;
 
 	} catch ( e ) { console.error( e ); note( 'The athlete could not be loaded. Check the connection and reload.' ); }
 

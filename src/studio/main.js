@@ -334,7 +334,7 @@ const viewOf = ( id ) => id === 'fitting' || id === 'result' || id === 'backdrop
 function loop( t ) {
 
 	requestAnimationFrame( loop ); const dt = Math.min( 0.05, ( t - last ) / 1000 ); if ( ! ready || busy || document.hidden || ! $( '#welcome' ).hidden ) { last = t; return; }
-	if ( small && t - last < 24 ) return; last = t; const { seen } = graph.near(), move = ( id ) => [ 'form', 'fitting', 'result' ].includes( id );
+	if ( small && t - last < 24 ) return; if ( ! paused && ( large || focus === 'form' || focus === 'fitting' || focus === 'result' ) ) viewer.pace.frame( Math.min( 400, t - last ) ); last = t; const { seen } = graph.near(), move = ( id ) => [ 'form', 'fitting', 'result' ].includes( id );
 	if ( shown !== S.recipe.exercise ) { shown = S.recipe.exercise; ui.muscles = undefined; } viewer.muscles = lit();
 	if ( large ) { viewer.draw( large.c, viewOf( large.id ), { dt: move( large.id ) || large.id === 'backdrop' ? paused ? 0 : dt : - 1, orbit: ui.orbit[ large.id ] ?? undefined, neutral: large.id === 'body' } ); return; }
 	const c = seen.includes( focus ) && cards[ focus ]?.querySelector( 'canvas[data-live]' ); if ( c && graph.z > 0.34 && ( move( focus ) && ! paused || dirty.has( focus ) ) ) { viewer.draw( c, viewOf( focus ), { dt: move( focus ) ? paused ? 0 : dt : - 1, orbit: ui.orbit[ focus ] ?? undefined, neutral: focus === 'body' } ); if ( focus === 'form' && ui.angle.form === 2 ) { if ( footcard && footcard.e === viewer.a.lift ) footcard.draw( viewer.a.perf.p ); else { render( 'form' ); } } dirty.delete( focus ); return; }

@@ -16,6 +16,7 @@ import { Glow } from './glow.js';
 import { workOf, namesOf } from './work.js';
 import { FootCard } from './footing.js';
 import { coat } from './coat.js';
+import { Pace } from './pace.js';
 
 const FITS = { male: () => import( './fits/male.js' ), female: () => import( './fits/female.js' ) }, read = {}, fits = ( who ) => read[ who ] ??= FITS[ who ]().then( ( m ) => m.default, () => ( {} ) );
 const V = ( ...a ) => new THREE.Vector3( ...a ), colour = ( v ) => new THREE.Color( v ), FOV = 20, TAN = Math.tan( FOV * Math.PI / 360 ) * 2, { clamp } = THREE.MathUtils;
@@ -33,7 +34,7 @@ export class Scene {
 		this.pic = new Picture( r, { direct: tier !== 'high', exposures: phone ? 32 : 64 } ); this.g = new THREE.Group(); this.scene.add( this.g );
 		const o = this.orbit = new OrbitControls( this.cam, r.domElement ); Object.assign( o, { enableDamping: true, dampingFactor: 0.07, enablePan: false, minDistance: 0.6, maxDistance: 14, minPolarAngle: 0.25, maxPolarAngle: 1.62, rotateSpeed: 0.7 } );
 		o.addEventListener( 'start', () => { this.fly = null; if ( this.view ) { this.view = null; on.view?.( null ); } } ); o.addEventListener( 'end', () => { const c = this.cam.position, t = o.target; this.letter( Math.atan2( c.x - t.x, c.z - t.z ) ); } );
-		this.dpr = Math.min( devicePixelRatio, phone ? 2 : 1.75 ); this.ms = 16; this.count = 0; this.seen = new THREE.Matrix4(); this.last = performance.now(); r.domElement.addEventListener( 'webglcontextlost', ( e ) => { e.preventDefault(); r.setAnimationLoop( null ); on.lost?.(); } );
+		this.pace = new Pace( () => this.resize() ); this.seen = new THREE.Matrix4(); this.last = performance.now(); r.domElement.addEventListener( 'webglcontextlost', ( e ) => { e.preventDefault(); r.setAnimationLoop( null ); on.lost?.(); } );
 
 	}
 
@@ -43,7 +44,7 @@ export class Scene {
 		return this.people[ who ] ??= ( async () => { fits( who ); // seen as soon as the body is here; the surface data for muscle, cloth and shape follows
 
 			const h = await loadHuman( who, { tier: this.tier, kit: 'studio', progress } ); await h.hair?.ready; h.shades( false ); if ( h.meshes.hoops ) h.meshes.hoops.visible = who === 'female'; h.paint( LOOK[ who ] ); h.root.traverse( ( o ) => { if ( o.isMesh ) o.frustumCulled = false; } );
-			const P = { who, h, sig: '0', shape: new Shaper( h ), glow: new Glow( h ), ease: 0 }; P.edited = Editor.load( h ).then( ( ed ) => { P.ed = ed; P.shape.edit( ed ); } ); P.edited.catch( () => {} ); return P;
+			const P = { who, h, sig: '0', shape: new Shaper( h ), glow: new Glow( h ), ease: 0 }; P.edit = () => { if ( ! P.edited ) { P.edited = Editor.load( h ).then( ( ed ) => { P.ed = ed; P.shape.edit( ed ); } ); P.edited.catch( () => {} ); } return P.edited; }; return P;
 
 		} )().catch( ( e ) => { delete this.people[ who ]; throw e; } );
 
@@ -53,12 +54,12 @@ export class Scene {
 	async use( { who, key, form, load, thumb, body, feet = 'shoe' }, progress ) {
 
 		const n = ++ this.turn, stale = () => this.turn !== n, P = await this.person( who, progress ); if ( stale() ) return null; const rigId = `${ key }-${ load }-${ who }`, same = this.rigId === rigId, fresh = this.key !== key || this.P !== P;
-		const sig = JSON.stringify( body ?? 0 ) + ( feet === 'shoe' ? '' : feet ), dressed = P.sig !== sig; if ( dressed ) { await P.edited; if ( stale() ) return null; P.sig = null; P.h.see( feet === 'glass' ); const shod = await P.ed.wear( feet === 'bare' ? 'bare' : body?.look?.shoeCut ); if ( stale() ) return null; P.sig = sig; if ( P.ed.dress( body?.look ) || shod ) { P.shape = P.shape.refit(); P.glow.refit(); P.built = false; } P.ed.set( body?.shape ?? {} ); P.h.adorn( lookOf( who, body?.look ), JSON.stringify( P.ed.values ) ); }
+		const sig = JSON.stringify( body ?? 0 ) + ( feet === 'shoe' ? '' : feet ), dressed = P.sig !== sig; if ( dressed ) { await Promise.all( [ P.edit(), P.h.hair?.whole() ] ); if ( stale() ) return null; P.sig = null; P.h.see( feet === 'glass' ); const shod = await P.ed.wear( feet === 'bare' ? 'bare' : body?.look?.shoeCut ); if ( stale() ) return null; P.sig = sig; if ( P.ed.dress( body?.look ) || shod ) { P.shape = P.shape.refit(); P.glow.refit(); P.built = false; } P.ed.set( body?.shape ?? {} ); P.h.adorn( lookOf( who, body?.look ), JSON.stringify( P.ed.values ) ); }
 		if ( dressed ) for ( const [ k, v ] of this.kept ) if ( v.e.h === P.h ) this.drop( k ); // set up for another body
 		const X = MOVES[ key ], plain = ! body && feet !== 'bare' && load === undefined && ( thumb ?? 'around' ) === 'around' && JSON.stringify( { ...formOf( X, who ), ...form } ) === JSON.stringify( formOf( X, who ) ), had = this.kept.get( rigId ), id = JSON.stringify( [ form, thumb ] ), rig = had?.rig ?? await X.rig( P.h, load ?? X.start?.[ who ] ); if ( stale() ) return null;
 		if ( ! had ) { coat( rig, this.mix ); rig.traverse( ( o ) => { if ( o.isMesh ) { o.receiveShadow = true; o.castShadow = ! FINE.test( o.name ); } } ); await this.ready( rig, P ); if ( stale() ) { rig.traverse( ( o ) => o.geometry?.dispose() ); return null; } }
 		if ( P.h.hair ) P.h.hair.backZ = undefined; const e = had?.id === id ? had.e : await makeMove( key, P.h, { form, load, thumb, rig, tape: plain && ( await fits( who ) )[ key ] && { play: ( await fits( who ) )[ key ], at: 0 } } ); if ( stale() ) return null; if ( P.h.hair ) P.h.hair.backZ = e.backZ ??= P.h.hair.backZ; this.kept.delete( rigId ); this.kept.set( rigId, { e, rig, id } ); while ( this.kept.size > ( this.phone ? 2 : 5 ) ) this.drop( this.kept.keys().next().value );
-		if ( rig !== this.e?.m ) { if ( this.e ) this.g.remove( this.e.m ); this.g.add( rig ); coat( rig, this.mix ); }
+		if ( rig !== this.e?.m ) { this.pace.reset( 28 ); if ( this.e ) this.g.remove( this.e.m ); this.g.add( rig ); coat( rig, this.mix ); }
 		if ( this.P !== P ) { if ( this.P ) this.g.remove( this.P.h.root ); this.g.add( P.h.root ); } if ( fresh || dressed ) { P.h.ease = P.ease = 0; P.glow.clear(); }
 		Object.assign( this, { P, e, X, key, rigId } ); this.work = workOf( key, e ); e.startsTop ??= X.startsTop; e.stick ??= X.stick; e.period ??= X.period; this.fr = this.measure();
 		const old = fresh ? null : this.act, a = this.act = new Performance( P.h, e, { reps: 10, rest: 4, time: tempoOf( X ), on: { rep: ( r ) => this.on.rep?.( r ), phase: ( p ) => this.on.phase?.( p ) } } ); if ( old ) { a.clock = old.clock; a.rep = old.rep; a.set = old.set; a.s = old.s; a.t = old.t; }
@@ -70,7 +71,7 @@ export class Scene {
 	/** Let go of equipment that has been put away. */
 	drop( id ) { const k = this.kept.get( id ); this.kept.delete( id ); if ( k && k.rig !== this.e?.m ) k.rig.traverse( ( o ) => o.geometry?.dispose() ); }
 	/** Shaders are built while the last exercise is still on screen, so that the new one arrives without a hitch. */
-	async ready( rig, P ) { const r = this.r, jobs = [], n0 = r.info.programs.length; r.setRenderTarget( this.pic.direct ? null : this.pic.frame ); try { jobs.push( r.compileAsync( rig, this.cam, this.scene ) ); if ( ! P.built ) { P.built = true; jobs.push( r.compileAsync( P.h.root, this.cam, this.scene ) ); } } finally { r.setRenderTarget( null ); } if ( r.info.programs.length === n0 ) return; /* nothing new to compile */ await Promise.race( [ Promise.all( jobs ).catch( () => {} ), new Promise( ( f ) => setTimeout( f, 700 ) ) ] ); }
+	async ready( rig, P ) { const r = this.r, jobs = [], n0 = r.info.programs.length; r.setRenderTarget( this.pic.direct ? null : this.pic.frame ); try { jobs.push( r.compileAsync( rig, this.cam, this.scene ) ); if ( ! P.built ) { P.built = true; jobs.push( r.compileAsync( P.h.root, this.cam, this.scene ) ); } } finally { r.setRenderTarget( null ); } if ( r.info.programs.length === n0 ) return; /* nothing new to compile */ await Promise.race( [ Promise.all( jobs ).catch( () => {} ), new Promise( ( f ) => setTimeout( f, 4000 ) ) ] ); }
 	/** Fetch what an exercise needs before it is asked for. */
 	warm( key ) { const id = MOVES[ key ]?.rig?.id; if ( id ) K.fetchMachine( id )?.catch( () => {} ); }
 	/** The rest of the gym comes in one piece at a time while nothing else is going on. */
@@ -79,19 +80,19 @@ export class Scene {
 	/** Muscle, creases and cloth for this movement, worked out beside the picture and eased in when they are ready. */
 	async settle( P, e, id, stop ) {
 
-		await P.edited; if ( stop() ) return; const names = namesOf( this.X ), job = P.shape.run( id, e, { muscles: this.X.muscles, names, stop, lit: ( ch ) => { if ( ! stop() ) { P.glow.lay( names, ch, Object.keys( this.X.stretch ?? {} ) ); this.rested = 0; } } } ); if ( ! this.playing ) this.pose( this.p );
+		if ( ! P.edited ) await new Promise( ( r ) => setTimeout( r, 120 ) ); await P.edit(); if ( stop() ) return; const names = namesOf( this.X ), job = P.shape.run( id, e, { muscles: this.X.muscles, names, stop, lit: ( ch ) => { if ( ! stop() ) { P.glow.lay( names, ch, Object.keys( this.X.stretch ?? {} ) ); this.rested = 0; } } } ); if ( ! this.playing ) this.pose( this.p );
 		if ( await job && ! stop() ) { P.ease = 1; if ( this.calm || this.still ) P.h.ease = 1; if ( ! this.playing ) this.pose( this.p ); this.rested = 0; return true; }
 
 	}
 
-	floor() { this.g.updateMatrixWorld( true ); this.stage.ground( 0, this.g ); this.stage.place( 0, this.g ); this.stage.place( 1, { position: V(), rotation: V(), visible: false } ); }
+	floor() { this.g.updateMatrixWorld( true ); this.stage.ground( 0, this.g, this.still ); this.stage.place( 0, this.g ); this.stage.place( 1, { position: V(), rotation: V(), visible: false } ); }
 
 	/** The body through the whole movement, and as much of the equipment as belongs in the picture. */
 	measure() { const f = this.e.frame(), b = new THREE.Box3( V( f.at.x - f.w / 2, f.at.y - f.h / 2, f.at.z - f.w / 2 ), V( f.at.x + f.w / 2, f.at.y + f.h / 2, f.at.z + f.w / 2 ) ), m = new THREE.Box3().setFromObject( this.e.m ), lim = b.clone().expandByScalar( 0.12 ); if ( ! m.isEmpty() ) b.union( m.intersect( lim ) ); b.min.y = Math.max( 0, b.min.y ); const c = b.getCenter( V() ), s = b.getSize( V() ); return { at: c, h: s.y, w: Math.max( s.x, s.z ), body: f }; }
 
 	pose( p, effort = 0.4 ) { this.p = p; if ( ! this.e ) return; const h = this.P.h; this.e.solve( { p, effort } ); this.act.eyes( 0, 2 ); this.act.blinkT = 9; this.act.face( 0, { effort, exhale: 0, breath: 0, f: 0, calm: 0 } ); h.commit( this.act.t, 0 ); this.rested = 0; }
 	/** Put the movement at p and hold it there. */
-	seek( p ) { this.play( false ); this.pose( p ); if ( this.act.cyc ) this.act.clock = p * ( this.e.period ?? 1 ); }
+	seek( p ) { this.play( false ); this.pose( p ); if ( this.act?.cyc ) this.act.clock = p * ( this.e.period ?? 1 ); }
 	play( on ) { this.playing = on; this.rested = 0; }
 
 	/** The footprint card in el, or none. */
@@ -163,9 +164,11 @@ export class Scene {
 		this.orbit.target.lerpVectors( m.t0, m.t1, e ); a.set( a.radius + ( b.radius - a.radius ) * e, a.phi + ( b.phi - a.phi ) * e, a.theta + da * e ); this.cam.position.setFromSpherical( a ).add( this.orbit.target ); if ( m.k === 1 ) this.fly = null;
 
 	}
+	/** Pixels to a CSS pixel: as fine as the screen up to a limit on the whole picture, then the rung of the ladder. Held still, as fine as may be. */
+	fine() { const { w, h } = this.size, top = Math.min( devicePixelRatio, this.phone ? 2 : 1.75, Math.max( 0.9, Math.sqrt( 3.8e6 / ( w * h ) ) ) ); return Math.max( Math.min( 0.8, top ), this.sharp ? Math.min( top, top * this.pace.rung.size * 1.5 ) : top * this.pace.rung.size ); }
 	resize() {
 
-		const w = this.el.clientWidth, h = this.el.clientHeight, f = this.free(); this.size = { w, h }; this.cam.aspect = w / h; this.cam.setViewOffset( w, h, Math.round( w / 2 - ( f.l + f.r ) / 2 ), Math.round( h / 2 - ( f.t + f.b ) / 2 ), w, h ); this.r.setPixelRatio( this.dpr ); this.r.setSize( w, h ); this.pic.resize(); this.rested = 0; if ( this.e ) this.draw(); // a new size wipes the canvas: fill it again before it is shown
+		const w = this.el.clientWidth, h = this.el.clientHeight, f = this.free(); this.size = { w, h }; this.cam.aspect = w / h; this.cam.setViewOffset( w, h, Math.round( w / 2 - ( f.l + f.r ) / 2 ), Math.round( h / 2 - ( f.t + f.b ) / 2 ), w, h ); this.dpr = this.fine(); this.pic.smooth( this.sharp ? 4 : this.pace.rung.samples ); this.stage.sharpness( this.sharp ? 1 : this.pace.rung.shadow ); this.r.setPixelRatio( this.dpr ); this.r.setSize( w, h ); this.pic.resize(); this.rested = 0; if ( this.e ) this.draw(); // a new size wipes the canvas: fill it again before it is shown
 
 	}
 
@@ -176,11 +179,11 @@ export class Scene {
 	lens() { const dir = this.cam.getWorldDirection( V() ), focus = this.orbit.target.clone().sub( this.cam.position ).dot( dir ); return { focus, lens: Math.min( 0.02, 0.0036 * focus ) }; }
 	tick( now ) {
 
-		const raw = Math.min( 100, Math.max( 0, now - this.last ) ), dt = raw / 1000; this.last = now; let busy = this.blend( dt ) | this.stage.update( dt ); this.glide( dt ); this.follow( dt ); this.orbit.update();
+		const raw = Math.min( 100, Math.max( 0, now - this.last ) ), dt = raw / 1000; this.last = now; let busy = this.blend( dt ) | this.stage.update( dt ) | ( this.e && this.tier !== 'low' && this.stage.settle() ); this.glide( dt ); this.follow( dt ); this.orbit.update();
 		if ( this.playing && this.act ) { this.act.update( dt * this.speed, this.cam ); this.p = this.act.p; } busy |= this.light( dt ); this.footcard?.draw( this.p ); this.on.tick?.( now );
 		this.cam.updateMatrixWorld(); const same = this.cam.matrixWorld.equals( this.seen ); this.seen.copy( this.cam.matrixWorld );
-		if ( this.playing || busy || ! same || this.rested < 6 ) { this.rested = this.playing || busy || ! same ? 0 : this.rested + 1; this.draw(); } else { this.pic.expose( this.scene, this.cam, this.stage, this.lens() ); return; } // at rest the photograph develops
-		this.ms += ( raw - this.ms ) * 0.05; if ( ++ this.count > 90 ) { this.count = 0; const top = Math.min( devicePixelRatio, this.phone ? 2 : 1.75 ), c = clamp( this.ms > 21 ? this.dpr * 0.86 : this.ms < 12.5 ? this.dpr * 1.08 : this.dpr, 0.8, Math.max( 0.8, top ) ); if ( Math.abs( c - this.dpr ) > 0.04 ) { this.dpr = c; this.resize(); } }
+		if ( this.playing || busy || ! same || this.rested < 6 ) { this.rested = this.playing || busy || ! same ? 0 : this.rested + 1; if ( this.sharp && ! this.rested ) { this.sharp = false; this.resize(); } else this.draw(); } else { if ( ! this.sharp ) { this.sharp = true; if ( Math.abs( this.fine() - this.dpr ) > 0.02 || this.pace.rung.shadow < 1 ) { const n = this.rested; this.resize(); this.rested = n; } } this.pic.expose( this.scene, this.cam, this.stage, this.lens() ); return; } // at rest the photograph develops
+		if ( this.playing || ! same ) this.pace.frame( raw );
 
 	}
 

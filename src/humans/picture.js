@@ -30,6 +30,9 @@ export class Picture {
 
 	resize() { this.r.getDrawingBufferSize( this.size ); this.frame.setSize( this.size.x, this.size.y ); this.sum.setSize( this.size.x, this.size.y ); this.out.uniforms.px.value.copy( this.size ); this.n = 0; }
 
+	/** Samples to a pixel's edge. */
+	smooth( n ) { if ( this.frame.samples === n ) return; this.frame.samples = n; this.frame.dispose(); this.n = 0; }
+
 	develop( tex, seed ) { this.out.uniforms.t.value = tex; this.out.uniforms.seed.value = seed; this.r.setRenderTarget( null ); this.r.render( this.outScene, this.flat ); }
 
 	live( scene, camera ) {

@@ -42,7 +42,7 @@ export function formTab( S, live ) {
 
 }
 export const jointRows = ( live ) => ( live?.joints ?? [] ).map( ( j ) => `<div class="joint" data-j="${ j.k }"><span>${ j.label }</span><i><u style="left:${ pct( j.k, j.lo ) }%;right:${ 100 - pct( j.k, j.hi ) }%"></u><s></s></i><span class="num"></span></div>` ).join( '' );
-export const checks = ( live ) => live?.list?.length ? `<ul class="rows">${ live.list.map( ( c ) => `<li><div class="check"><b>${ esc( c.label ) }</b><span class="num ${ c.ok ? '' : 'off' }">${ esc( c.value ) }</span><span class="soft">Standard: ${ esc( c.target ) }${ c.ok ? '' : '. Outside it now.' }</span></div>${ cite( byId[ c.claim ] ) }</li>` ).join( '' ) }</ul>` : '<p class="soft">No numeric standard was found for this exercise. The joints still stay inside normal limits.</p>';
+export const checks = ( live ) => live?.list?.length ? `<ul class="rows">${ live.list.map( ( c ) => `<li><div class="check"><b>${ esc( c.label ) }</b><span class="num ${ c.ok ? '' : 'off' }">${ esc( c.value ) }</span><span class="soft">Standard: ${ esc( c.target ) }${ c.ok ? '' : '. Outside it now.' }</span></div>${ cite( byId[ c.claim ] ) }</li>` ).join( '' ) }</ul>` : ! live ? '<p class="soft">Measuring.</p>' : '<p class="soft">No numeric standard was found for this exercise. The joints still stay inside normal limits.</p>';
 
 export function whyTab( S ) {
 

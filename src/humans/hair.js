@@ -2,6 +2,8 @@
 // two-lobe hair model (white primary, tinted secondary) inside three's own light loop.
 import * as THREE from 'three';
 import { growBeard } from './face.js';
+import { fetchPack } from './pack.js';
+import { HAIR } from './files.js';
 import { Scalp, STYLES, comb, lay, styleOf } from './hairstyles.js';
 
 const C = THREE.ShaderChunk;
@@ -142,17 +144,17 @@ class Hair {
 
 			const m = hairMaterial( { ...look, width: ( look.width ?? 0.00016 ) / Math.sqrt( thin ) }, tail, { tStrand: { value: t }, uMin: { value: V3( info.min ) }, uMax: { value: V3( info.max ) }, uK: { value: k }, uCols: { value: 2048 }, ...extra } );
 			const mesh = new THREE.Mesh( strip( segs, Math.floor( count * thin ) ), m ); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = tail ? 'ponytail' : 'hair';
-			const size = new THREE.Vector2(), full = mesh.geometry.instanceCount, width = m.userData.uniforms.uWidth.value;
+			const size = new THREE.Vector2(), full = mesh.geometry.instanceCount, some = t === this.partial?.tex, width = m.userData.uniforms.uWidth.value;
 			mesh.onBeforeRender = ( r, s, cam ) => { r.getDrawingBufferSize( size ); const u = m.userData.uniforms, px = u.uPx.value = 2 / ( cam.projectionMatrix.elements[ 5 ] * size.y );
-				if ( cam.isPerspectiveCamera ) { const e = mesh.matrixWorld.elements, c = cam.matrixWorld.elements, tall = 0.24 / ( px * Math.hypot( e[ 12 ] - c[ 12 ], e[ 13 ] - c[ 13 ], e[ 14 ] - c[ 14 ] ) ), part = Math.min( 1, Math.max( 0.35, Math.ceil( tall / 420 * 20 ) / 20 ) ); mesh.geometry.instanceCount = Math.floor( full * part ); u.uWidth.value = width * ( mesh.userData.wide ?? 1 ) / Math.sqrt( part ); } }; // a small head on screen needs fewer, slightly wider strands
+				if ( cam.isPerspectiveCamera ) { const e = mesh.matrixWorld.elements, c = cam.matrixWorld.elements, tall = 0.24 / ( px * Math.hypot( e[ 12 ] - c[ 12 ], e[ 13 ] - c[ 13 ], e[ 14 ] - c[ 14 ] ) ), tight = Math.min( 1, Math.max( 0.35, Math.ceil( tall / 420 * 20 ) / 20 ) ); let part = tight; if ( some && this.partial && full * part > this.partial.n ) { this.whole().catch( () => {} ); part = this.partial.n / full; } mesh.geometry.instanceCount = Math.floor( full * part ); u.uWidth.value = width * ( mesh.userData.wide ?? 1 ) / Math.sqrt( part ); } }; // a small head on screen needs fewer, slightly wider strands
 			this.mats.push( m ); return mesh;
 
 		};
 
-		const main = await tex( info.view, info.count * info.points ); this.main = { tex: main, src: main.src.slice(), k: info.points, n: Math.floor( info.count * tier.hair ), lo: info.min, hi: info.max }; this.length = 1;
+		const main = await tex( info.view, info.count * info.points ); this.main = { tex: main, src: main.src.slice(), k: info.points, n: Math.floor( info.count * tier.hair ), lo: info.min, hi: info.max }; this.length = 1; { const s = main.src; if ( ! s[ s.length - 1 ] && ! s[ s.length - 2 ] && ! s[ s.length - 3 ] ) { let i = info.count - 1; while ( i > 0 && ! s[ i * info.points * 4 ] && ! s[ i * info.points * 4 + 1 ] ) i --; this.partial = { tex: main, n: i + 1 }; if ( this.main.n <= i + 1 ) this.partial = null; } } // packed: the rest of the strands is a file of its own
 		head.add( this.sheet = make( main, info.points, info.points, info.count, false ) ); this.baked = { src: this.main.src, lo: info.min, hi: info.max };
-		const J = this.h.pose.r( 'head' ), skin = this.h.meshes.head.geometry.attributes.position, sk = new Float32Array( skin.count * 3 ), rt = new Float32Array( this.main.n * 3 ), K = info.points; for ( let i = 0; i < skin.count; i ++ ) { sk[ i * 3 ] = skin.getX( i ) - J.x; sk[ i * 3 + 1 ] = skin.getY( i ) - J.y; sk[ i * 3 + 2 ] = skin.getZ( i ) - J.z; }
-		for ( let i = 0; i < this.main.n; i ++ ) for ( let c = 0; c < 3; c ++ ) rt[ i * 3 + c ] = info.min[ c ] + this.main.src[ i * K * 4 + c ] / 65535 * ( info.max[ c ] - info.min[ c ] ); const eye = this.h.pose.r( 'eye.L' ); this.scalp = [ rt, sk, [ eye.y - J.y, eye.z - J.z ], this.h.who === 'male' ]; this.style = styleOf( this.h.who );
+		const J = this.h.pose.r( 'head' ), skin = this.h.meshes.head.geometry.attributes.position, sk = new Float32Array( skin.count * 3 ), K = info.points; for ( let i = 0; i < skin.count; i ++ ) { sk[ i * 3 ] = skin.getX( i ) - J.x; sk[ i * 3 + 1 ] = skin.getY( i ) - J.y; sk[ i * 3 + 2 ] = skin.getZ( i ) - J.z; }
+		const roots = this.roots = () => { const rt = new Float32Array( this.main.n * 3 ); for ( let i = 0; i < this.main.n; i ++ ) for ( let c = 0; c < 3; c ++ ) rt[ i * 3 + c ] = info.min[ c ] + this.baked.src[ i * K * 4 + c ] / 65535 * ( info.max[ c ] - info.min[ c ] ); return rt; }; const eye = this.h.pose.r( 'eye.L' ); this.scalp = [ roots(), sk, [ eye.y - J.y, eye.z - J.z ], this.h.who === 'male' ]; this.style = styleOf( this.h.who );
 		if ( info.tail ) {
 
 			this.nodes = Array.from( { length: NODES }, () => V3( [ 0, 0, 0 ] ) ); this.prev = this.nodes.map( ( n ) => n.clone() ); this.sides = this.nodes.map( () => V3( [ 1, 0, 0 ] ) );
@@ -163,6 +165,13 @@ class Hair {
 			band.position.copy( this.tie ).addScaledVector( this.out, 0.002 ); band.quaternion.setFromUnitVectors( new THREE.Vector3( 0, 0, 1 ), this.out ); band.castShadow = true; head.add( band ); this.band = band;
 
 		}
+
+	}
+
+	/** All the strands. Needed for a close-up, another cut or another head; asked for once. */
+	whole() {
+
+		return this.rest ??= ( async () => { await this.ready; const p = this.partial; if ( ! p ) return; const b = new Uint16Array( await fetchPack( HAIR[ this.h.who ] ) ), at = p.n * this.main.k * 4; this.baked.src.set( b, at ); p.tex.image.data.set( b, at ); p.tex.needsUpdate = true; if ( Array.isArray( this.scalp ) ) this.scalp[ 0 ] = this.roots(); this.partial = null; if ( this.last ) this.reshape(); } )().catch( ( e ) => { this.rest = null; throw e; } );
 
 	}
 

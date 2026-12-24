@@ -85,12 +85,12 @@ export function workOf( key, e ) {
 		if ( key === 'rowing' ) finish = Math.max( 0.15, z[ 0 ].indexOf( Math.min( ...z[ 0 ] ) ) / 24 ); else { top = wrap( e.S.bt + 0.5 + ( e.S.flip ? 0.5 : 0 ) ); arms = z.map( ( a ) => { const v = a.map( ( _, k ) => a[ ( k + 1 ) % 24 ] - a[ ( k + 23 ) % 24 ] ), m = Math.max( ...v.map( Math.abs ) ) || 1; return v.map( ( x ) => x / m ); } ); }
 
 	}
-	const pull = X.stretch && pullOf( X, e ), ever = X.stretch ? names.filter( ( k ) => ! X.stretch[ k ] ) : names;
+	const own = X.work?.( e ), pull = X.stretch && pullOf( X, e ), ever = X.stretch ? names.filter( ( k ) => ! X.stretch[ k ] ) : names;
 	return ( p, phase = 'press' ) => {
 
 		const out = pull ? pull.level( phase === 'rest' ? 0 : p ) : {}; for ( const k of ever ) {
 
-			let v; if ( phase === 'rest' ) v = [ 0.03, 0.03 ]; else if ( key === 'rowing' ) { const x = p < finish ? p / finish : 1 + ( p - finish ) / ( 1 - finish ), a = wave( ROW[ k ] ?? [], x, 2 ); v = [ a, a ]; } else if ( e.cycle ) v = [ 0, 1 ].map( ( i ) => { if ( arms && /^(pecs|triceps|lats|biceps)$/.test( k ) ) { const s = arms[ i ][ Math.floor( wrap( p ) * 24 ) % 24 ]; return Math.max( 0, /pecs|triceps/.test( k ) ? s : - s ); } return wave( CYCLE[ key ]?.[ k ] ?? [], wrap( p - top + ( i && ! BOTH.has( key ) ? 0.5 : 0 ) ), 1 ); } );
+			let v; if ( phase === 'rest' ) v = [ 0.03, 0.03 ]; else if ( key === 'rowing' ) { const x = p < finish ? p / finish : 1 + ( p - finish ) / ( 1 - finish ), a = wave( ROW[ k ] ?? [], x, 2 ); v = [ a, a ]; } else if ( e.cycle ) v = [ 0, 1 ].map( ( i ) => { if ( own ) return wave( own[ k ]?.[ i ] ?? [], wrap( p ), 1 ); if ( arms && /^(pecs|triceps|lats|biceps)$/.test( k ) ) { const s = arms[ i ][ Math.floor( wrap( p ) * 24 ) % 24 ]; return Math.max( 0, /pecs|triceps/.test( k ) ? s : - s ); } return wave( CYCLE[ key ]?.[ k ] ?? [], wrap( p - top + ( i && ! BOTH.has( key ) ? 0.5 : 0 ) ), 1 ); } );
 			else { const a = along( SHAPE[ key ]?.[ k ] ?? HOLD, p ) * ( phase === 'lower' ? LOWER : phase === 'pause' ? 0.7 : 1 ), s = SIDE[ key ]?.[ k ] ?? SIDE[ key ]?.all ?? FLAT; v = [ a * s[ 0 ], a * s[ 1 ] ]; }
 			out[ k ] = [ v[ 0 ] * size( k ), v[ 1 ] * size( k ) ];
 

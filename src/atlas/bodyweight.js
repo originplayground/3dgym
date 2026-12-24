@@ -32,7 +32,7 @@ function pushup( e, p, { pole = [ 0.62, 0.35 ] } = {} ) {
 	return { hips: r.hips, q: eul( r.a, 0, 0 ), neck: [ - 6 ], foot: SIDES.map( ( s, i ) => ( { ...r.foot, p: V( sg( i ) * 0.09, base.y, base.z ), pole: V( 0, - 1, 0.6 ) } ) ), hand: () => SIDES.map( ( s, i ) => ( { p: V( sg( i ) * S.gx, MAT, S.hz ), flat: UP, d: V( sg( i ) * 0.08, 0, 1 ), pole: V( sg( i ) * pole[ 0 ], pole[ 1 ], - 0.8 ), scap: S.scap ?? [ 0, lerp( - 6, 10, p ) ], reach: 0.999 } ) ) };
 
 }
-function pushSet( e, w, low = 0.055 ) { const D = e.D, u = e.S.up = e.probe( 84, 80 ); e.S.gx = D.shX * w; e.S.hi = MAT + D.palm + Math.sqrt( ( D.arm * 0.994 ) ** 2 - ( e.S.gx - u.S.x ) ** 2 ); e.S.lo = MAT + D.chest + low; }
+export function pushSet( e, w, low = 0.055 ) { const D = e.D, u = e.S.up = e.probe( 84, 80 ); e.S.gx = D.shX * w; e.S.hi = MAT + D.palm + Math.sqrt( ( D.arm * 0.994 ) ** 2 - ( e.S.gx - u.S.x ) ** 2 ); e.S.lo = MAT + D.chest + low; }
 
 export const BODYWEIGHT = {
 	reverselunge: {

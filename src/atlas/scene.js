@@ -92,7 +92,7 @@ export class Scene {
 
 	pose( p, effort = 0.4 ) { this.p = p; if ( ! this.e ) return; const h = this.P.h; this.e.solve( { p, effort } ); this.act.eyes( 0, 2 ); this.act.blinkT = 9; this.act.face( 0, { effort, exhale: 0, breath: 0, f: 0, calm: 0 } ); h.commit( this.act.t, 0 ); this.rested = 0; }
 	/** Put the movement at p and hold it there. */
-	seek( p ) { this.play( false ); this.pose( p ); if ( this.act?.cyc ) this.act.clock = p * ( this.e.period ?? 1 ); }
+	seek( p ) { this.play( false ); this.pose( p ); if ( this.act?.cyc ) this.act.clock = p * ( this.e.period ?? 1 ); const b = this.e?.beats?.find( ( x ) => p < x[ 0 ] )?.[ 1 ]; if ( b && this.act ) this.on.phase?.( this.act.phase = b ); } // the words follow the picture
 	play( on ) { this.playing = on; this.rested = 0; }
 
 	/** The footprint card in el, or none. */

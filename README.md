@@ -21,10 +21,10 @@ It is an education tool. It does not diagnose, treat or clear anyone to exercise
 <!-- made:numbers -->
 | What | How many |
 |---|---|
-| Exercises | **217**, 47 of them stretches |
-| Sections | 20 |
-| Cited claims | **612**, from 363 sources |
-| Technique lines measured on the athlete | 215 |
+| Exercises | **229**, 47 of them stretches |
+| Sections | 21 |
+| Cited claims | **655**, from 373 sources |
+| Technique lines measured on the athlete | 234 |
 | Health conditions the coach adapts to | 26 |
 | Training goals for the week builder | 13 |
 | Ready-made builds, faces, outfits | 17, 7, 19 |
@@ -58,6 +58,7 @@ Some exercises appear in more than one section.
 | **Functional** | 22 | Overhead squat, Kettlebell swing, Goblet squat, Front squat, Trap-bar deadlift, Rear-foot-elevated split squat, Split squat, Single-leg deadlift, Step-up, Farmer’s hold and march, Suitcase hold and march, Forward lunge, Thruster, Dumbbell Romanian deadlift, Renegade row, Half-kneeling landmine press, One-arm kettlebell press, One-arm dumbbell row, Standing one-arm cable row, Cable chop, Pallof press, Sit to stand |
 | **Stretching** | 47 | Lying hamstring stretch, Seated hamstring stretch, Seated straddle stretch, Seated straddle side bend, Seated butterfly stretch, Standing hamstring stretch, Single-leg seated hamstring stretch, Standing forward bend, Side-lunge groin stretch, Standing outer-hip stretch, Standing quad stretch, Side-lying quad stretch, Half-kneeling hip-flexor stretch, Figure-four glute stretch, Seated twist glute stretch, Pigeon stretch, Lying crossover stretch, Knee to chest, Double knee to chest, Standing calf stretch, Bent-knee calf stretch, Towel calf stretch, Step calf stretch, Doorway chest stretch, Hands-behind-back chest stretch, Upper-back reach, Overhead triceps stretch, Seated biceps stretch, Kneeling lat stretch, Table lat stretch, Cross-body shoulder stretch, Sleeper stretch, Wrist flexor stretch, Wrist extensor stretch, Side neck stretch, Levator scapulae stretch, Neck turn, Standing side bend, Seated trunk rotation, Open book, Thread the needle, Cat-cow, Kneeling rock-back, Prone press-up, Upward-facing dog, Knee rolls, Downward-facing dog |
 | **Mobility** | 9 | Cat-cow, Open book, Knee rolls, Kneeling rock-back, Prone press-up, Upward-facing dog, Downward-facing dog, Forearm wall slide, Ankle pump |
+| **Plyometrics** | 17 | Two-leg hops, Quarter-turn jump, Countermovement jump, Tuck jump, Star jump, Split squat jump, Box jump, Broad jump, Side-to-side jump, Lateral hurdle hops, Lateral bound, Single-leg hop in place, Single-leg box jump-off, Depth jump, Plyometric push-up, Medicine-ball chest pass, Medicine-ball slam |
 | **Power** | 7 | Countermovement jump, Box jump, Lateral bound, Medicine-ball slam, Push press, Dumbbell hang power clean, Two-leg hops |
 | **Balance** | 5 | Heel-to-toe stand, Toe raise, Standing side leg raise, Standing leg curl, Single-leg reach |
 | **Mind-body** | 6 | Pilates hundred, Pilates one-leg stretch, Downward-facing dog, Warrior II, Tree pose, Chair pose |
@@ -107,7 +108,7 @@ npm run dev
 | `npm run check:app`, `check:studio` | A broken control in a real browser, at desktop and phone sizes |
 | `npm run check:readme` | A number on this page that no longer matches the project |
 
-Sources include clinical guidelines and systematic reviews, studies on PubMed, the American Academy of Orthopaedic Surgeons, the NHS, the US Army training manual, the American Council on Exercise, the National Academy of Sports Medicine and open excerpts from Human Kinetics books. [How a movement is held to its standard](docs/ATLAS.md#how-a-movement-is-held-to-its-standard).
+Sources include clinical guidelines and systematic reviews, studies on PubMed, the American Academy of Orthopaedic Surgeons, the NHS, the US Army training manual, US Marine Corps demonstration films, the American Council on Exercise, the National Academy of Sports Medicine and open excerpts from Human Kinetics books. [How a movement is held to its standard](docs/ATLAS.md#how-a-movement-is-held-to-its-standard).
 
 ## How it stays quick
 
@@ -119,6 +120,7 @@ Sources include clinical guidelines and systematic reviews, studies on PubMed, t
 ## Limits
 
 - No clinician has reviewed the content.
+- The plyometric jumps were compared with demonstration films by eye, frame by frame. Nothing was motion-captured.
 - Muscle colours show timing and relative emphasis. They are not measurements of a person.
 - Foot contact shows where the sole touches, not how hard it presses.
 - Only open pages, abstracts and free full texts were read, not whole books.

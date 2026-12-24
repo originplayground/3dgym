@@ -887,6 +887,14 @@
   "url": "https://doi.org/10.1111/sms.12585",
   "pmid": "26589483"
  },
+ "26618058": {
+  "t": "CURRENT CONCEPTS OF PLYOMETRIC EXERCISE",
+  "a": "Davies et al.",
+  "j": "Int J Sports Phys Ther",
+  "y": 2015,
+  "url": "https://pubmed.ncbi.nlm.nih.gov/26618058/",
+  "pmid": "26618058"
+ },
  "26707903": {
   "t": "Yoga-based exercise improves balance and mobility in people aged 60 and over: a systematic review and meta-analysis",
   "a": "Youkhana et al.",
@@ -918,6 +926,14 @@
   "y": 2016,
   "url": "https://doi.org/10.7860/JCDR/2016/15898.7485",
   "pmid": "27134987"
+ },
+ "27182390": {
+  "t": "Kinematic Analysis of Four Plyometric Push-Up Variations",
+  "a": "Moore et al.",
+  "j": "Int J Exerc Sci",
+  "y": 2012,
+  "url": "https://doi.org/10.70252/ILNL1678",
+  "pmid": "27182390"
  },
  "27197706": {
   "t": "Effects of hamstring stretch with pelvic control on pain and work ability in standing workers",
@@ -1647,6 +1663,14 @@
   "url": "https://doi.org/10.70252/PVLQ9812",
   "pmid": "34055178"
  },
+ "34066090": {
+  "t": "Contribution of Lower Extremity Joints on Energy Absorption during Soft Landing",
+  "a": "Tamura et al.",
+  "j": "Int J Environ Res Public Health",
+  "y": 2021,
+  "url": "https://doi.org/10.3390/ijerph18105130",
+  "pmid": "34066090"
+ },
  "34085847": {
   "t": "Influence of Feet Position and Execution Velocity on Muscle Activation and Kinematic Parameters During the Inclined Leg Press Exercise",
   "a": "Martín-Fuentes et al.",
@@ -1870,6 +1894,14 @@
   "y": 2023,
   "url": "https://doi.org/10.1164/rccm.202306-1066ST",
   "pmid": "37581410"
+ },
+ "37681667": {
+  "t": "Effects of Fatigue on Lower Limb Biomechanics and Kinetic Stabilization During the Tuck-Jump Assessment",
+  "a": "Kember et al.",
+  "j": "J Athl Train",
+  "y": 2024,
+  "url": "https://doi.org/10.4085/1062-6050-0252.23",
+  "pmid": "37681667"
  },
  "37815235": {
   "t": "Shoulder and Scapular Muscle Activity During Low and High Plank Variations With Different Body-Weight-Bearing Statuses",
@@ -2174,6 +2206,42 @@
   "y": 2026,
   "url": "https://doi.org/10.3389/fresc.2026.1933740",
   "pmid": "42835374"
+ },
+ "dvdepth": {
+  "t": "Box depth jump (demonstration film)",
+  "a": "US Marine Corps Training and Education Command",
+  "y": 2017,
+  "url": "https://www.dvidshub.net/video/550428/box-depth-jump"
+ },
+ "dvsplit": {
+  "t": "Split squat jump (demonstration film)",
+  "a": "US Marine Corps Training and Education Command",
+  "y": 2017,
+  "url": "https://www.dvidshub.net/video/549955/split-squat-jump-combo"
+ },
+ "dvstar": {
+  "t": "Star jump (demonstration film)",
+  "a": "US Marine Corps Training and Education Command",
+  "y": 2017,
+  "url": "https://www.dvidshub.net/video/549962/star-jump"
+ },
+ "dvfrog": {
+  "t": "Frog jump (demonstration film)",
+  "a": "US Marine Corps Training and Education Command",
+  "y": 2017,
+  "url": "https://www.dvidshub.net/video/551047/frog-jump"
+ },
+ "dvlateral": {
+  "t": "Lateral squat jump (demonstration film)",
+  "a": "US Marine Corps Training and Education Command",
+  "y": 2017,
+  "url": "https://www.dvidshub.net/video/549347/lateral-squat-jump"
+ },
+ "dvboxdrive": {
+  "t": "Single-leg box tuck jump (demonstration film)",
+  "a": "US Marine Corps Training and Education Command",
+  "y": 2017,
+  "url": "https://www.dvidshub.net/video/549288/box-tuck-jump-single-leg"
  },
  "atable": {
   "t": "90 lat stretch",

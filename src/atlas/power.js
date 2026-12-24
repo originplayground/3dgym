@@ -15,16 +15,16 @@ export function curve( k, T ) {
 
 }
 /** Hip height over the ankle, straight above, for this knee bend; dx, dz: how far the hip joint is beside the ankle. */
-const legY = ( D, k, dx = 0, dz = 0 ) => Math.sqrt( Math.max( 0.01, D.thigh ** 2 + D.shank ** 2 + 2 * D.thigh * D.shank * Math.cos( k * rad ) - dx * dx - dz * dz ) );
+export const legY = ( D, k, dx = 0, dz = 0 ) => Math.sqrt( Math.max( 0.01, D.thigh ** 2 + D.shank ** 2 + 2 * D.thigh * D.shank * Math.cos( k * rad ) - dx * dx - dz * dz ) );
 /** What going up on the toes adds to the ankle. */
-const raise = ( e, f, a ) => e.ankleAt( { ...f, pitch: Math.max( 0, a ) }, 0 )[ 0 ].sub( e.ankleAt( { ...f, pitch: 0 }, 0 )[ 0 ] );
+export const raise = ( e, f, a ) => e.ankleAt( { ...f, pitch: Math.max( 0, a ) }, 0 )[ 0 ].sub( e.ankleAt( { ...f, pitch: 0 }, 0 )[ 0 ] );
 /** An arm swinging beside the body: th from hanging, forward positive. */
 const swing = ( i, th, el = 18, out = 0.14 ) => ( { u: V( sg( i ) * out, - Math.cos( th * rad ), Math.sin( th * rad ) ), w: V( - sg( i ) * 0.12, Math.sin( th * rad ), Math.cos( th * rad ) ), elbow: el, palm: V( - sg( i ), 0, 0 ), rest: true } );
 /** Hips over planted feet at height y with the heels raised by `pitch`: balance decides where they are and how far the trunk leans. */
-const stand = ( e, o, y, pitch = 0 ) => { const l = raise( e, o.foot, pitch ), f = { ...o.foot, p: o.foot.p.clone().add( l ) }; return e.squat( { ...o, foot: f, y, z: o.z + o.foot.p.z + l.z * 0.6 } ); };
-const feet = ( S, y, z, pitch, free ) => S.f.map( ( f, i ) => ( { ...f, p: V( f.p.x, y, z ), pitch, free, pole: S.pole[ i ] } ) );
+export const stand = ( e, o, y, pitch = 0 ) => { const l = raise( e, o.foot, pitch ), f = { ...o.foot, p: o.foot.p.clone().add( l ) }; return e.squat( { ...o, foot: f, y, z: o.z + o.foot.p.z + l.z * 0.6 } ); };
+export const feet = ( S, y, z, pitch, free ) => S.f.map( ( f, i ) => ( { ...f, p: V( f.p.x, y, z ), pitch, free, pole: S.pole[ i ] } ) );
 /** Knees over the feet at this moment of the movement. */
-const aim = ( e, p ) => { const S = e.S; S.pole = S.f.map( ( f, i ) => e.kneeOut( f, i ) ); S.in = e.root( ( x ) => { S.f.forEach( ( f, i ) => { S.pole[ i ] = e.kneeOut( f, i ); S.pole[ i ].x += sg( i ) * x; } ); e.solve( { p } ); return e.angles().L.kneeLine; }, - 0.6, 0.9 ); };
+export const aim = ( e, p ) => { const S = e.S; S.pole = S.f.map( ( f, i ) => e.kneeOut( f, i ) ); S.in = e.root( ( x ) => { S.f.forEach( ( f, i ) => { S.pole[ i ] = e.kneeOut( f, i ); S.pole[ i ].x += sg( i ) * x; } ); e.solve( { p } ); return e.angles().L.kneeLine; }, - 0.6, 0.9 ); };
 
 export const POWER = {
 	squatjump: {

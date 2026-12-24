@@ -3,6 +3,7 @@
 const M = 'seat back', H = 'seat back head';
 export const RESTS = {
 	pullover: H, hipabd: 'seat back', hipadd: 'seat back', seatedcalf: 'seat', copenhagen: 'foreL handL seat@0',
+	dbbench: H, closebench: H, inclinepushup: 'handL handR', pikepushup: 'handL handR', kickback: 'shinR handR', inclinecurl: M, cablerowseated: 'seat', donkeykick: 'handL handR shinL footL shinR@0', calfraise1: 'handL handR', curlup: 'seat', reversecrunch: 'back@0 head handL handR', russiantwist: 'seat', cablekick: 'handL handR', renegaderow: 'handL handR',
 	bench: H, incline: H, fly: H, skullcrusher: H, onearmrow: 'shinR handR', pushup: 'handL handR', plank: 'foreL foreR', sideplank: 'foreL handL seat@0 footL', birddog: 'handR shinL footL shinR@0 handL@0', deadbug: H, bridge: 'back head handL handR seat@0', slr: 'seat back head handL handR footL@0', sidelift: 'seat upperL foreL handR footL', sideer: 'seat upperL foreL footL', hipthrust: 'back',
 	legpress: M, hacksquat: M, pendulum: M, press: M, chestpress: M, inclinepress: M, machinepress: M, dbpress: M, legext: M, seatedcurl: M, lyingcurl: 'thighL thighR', machinerow: 'seat back', highrow: 'seat', frontpulldown: 'seat', pulldown: 'seat', machinecurl: 'seat upperL upperR', machinetriceps: 'seat upperL upperR', machinecrunch: 'seat back@0', bike: 'seat', rowing: 'seat', sitstand: 'seat@0',
 	onelegsquat: 'seat@0', wallsit: 'seat@1 back@1', highplank: 'handL handR', closepushup: 'handL handR', declinepushup: 'handL handR', mountainclimber: 'handL handR', benchdip: 'palmL palmR', superman: 'seat', nordic: 'shinL shinR footL@0 footR@0', onelegbridge: 'back head handL handR seat@0', clam: 'seat upperL foreL handR footL', bicycle: 'seat', invertedrow: 'footL footR', rfess: 'footR', landminepress: 'shinR footR',
@@ -16,7 +17,7 @@ export const SINK = { foot: 10, shin: 22, thigh: 26, seat: 26, back: 24, head: 1
 /** Knee machines and saddles: the knee joint is fixed by the axis or the pedal, so the thick muscle above it takes up more of the cushion; the inside of the thighs and the buttock on the raised side close round a saddle. */
 const DEEP = { legext: 40, seatedcurl: 40, lyingcurl: 36, machinetriceps: 28, bike: 36 };
 /** Out of sight between the thighs, with no room in the real machine either: the bolt that carries the arm pad. */
-const HIDDEN = { machinecurl: /frame \(zinc\)/ };
+const HIDDEN = { cablekick: /^cuff/, machinecurl: /frame \(zinc\)/ };
 /** A foot that is off the ground on purpose; a hand laid over the other hand, not on the handle. */
 const LIFTS = { singleleg: ( p ) => p > 0 ? 'R' : '' }, OVER = { pallof: 'R', chop: 'R' };
 const GAP = 3, both = ( o, r ) => [ r, `${ r }L`, `${ r }R` ].map( ( k ) => o[ k ] ).filter( Boolean ).reduce( ( a, b ) => ( b.d < a.d ? b : a ), { d: 99, on: '' } );

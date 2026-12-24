@@ -823,6 +823,14 @@
   "url": "https://doi.org/10.1123/jsr.2015-0172",
   "pmid": "27632891"
  },
+ "27669189": {
+  "t": "Maximal Strength Performance and Muscle Activation for the Bench Press and Triceps Extension Exercises Adopting Dumbbell, Barbell, and Machine Modalities Over Multiple Sets",
+  "a": "Farias et al.",
+  "j": "J Strength Cond Res",
+  "y": 2017,
+  "url": "https://doi.org/10.1519/JSC.0000000000001651",
+  "pmid": "27669189"
+ },
  "27776926": {
   "t": "Ultrasound evaluation of the subacromial space in healthy subjects performing three different positions of shoulder abduction in both loaded and unloaded conditions",
   "a": "Longo et al.",
@@ -1831,6 +1839,14 @@
   "url": "https://doi.org/10.1016/j.jshs.2025.101067",
   "pmid": "40513717"
  },
+ "41562724": {
+  "t": "High-Density Surface Electromyography Excitation of Prime Movers Across Scapular Positions in the Seated Row",
+  "a": "Padovan et al.",
+  "j": "J Funct Morphol Kinesiol",
+  "y": 2025,
+  "url": "https://doi.org/10.3390/jfmk11010006",
+  "pmid": "41562724"
+ },
  "41843416": {
   "t": "American College of Sports Medicine Position Stand. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews",
   "a": "Currier et al.",
@@ -1871,6 +1887,14 @@
   "url": "https://doi.org/10.1093/ptj/pzag058",
   "pmid": "42506877"
  },
+ "42647355": {
+  "t": "Electromyographic Analysis of Latissimus Dorsi Activation During Common Resistance Training Exercises: A Narrative Review",
+  "a": "Di Fonza et al.",
+  "j": "J Funct Morphol Kinesiol",
+  "y": 2026,
+  "url": "https://doi.org/10.3390/jfmk11030315",
+  "pmid": "42647355"
+ },
  "42657476": {
   "t": "2026 Guideline for Adult Stroke Rehabilitation and Recovery: A Guideline From the American Heart Association and American Stroke Association",
   "a": "Richards et al.",
@@ -1878,6 +1902,14 @@
   "y": 2026,
   "url": "https://doi.org/10.1161/STR.0000000000000536",
   "pmid": "42657476"
+ },
+ "42829982": {
+  "t": "Exercise-specific preferential hypertrophy of individual elbow flexor muscles after incline versus preacher dumbbell curl training",
+  "a": "Kobayashi et al.",
+  "j": "J Sports Sci",
+  "y": 2026,
+  "url": "https://doi.org/10.1080/02640414.2026.2741751",
+  "pmid": "42829982"
  },
  "42835374": {
   "t": "Quantifiable ankle pump exercise monitoring for early postoperative rehabilitation after hip and knee arthroplasty: an exploratory randomized controlled trial",
@@ -1921,6 +1953,111 @@
   "t": "Static standing adductor stretch",
   "a": "National Academy of Sports Medicine",
   "url": "https://www.nasm.org/resource-center/exercise-library/static-standing-adductor-stretch"
+ },
+ "aclosebench": {
+  "t": "Close-grip bench press",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/311/close-grip-bench-press/"
+ },
+ "astraight": {
+  "t": "Straight-arm pressdown",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/334/straight-arm-pressdown/"
+ },
+ "athruster": {
+  "t": "Front squat to overhead press",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/315/front-squat-to-overhead-press/"
+ },
+ "aonelat": {
+  "t": "Single-arm lateral raise",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/354/single-arm-lateral-raise/"
+ },
+ "afwdlunge": {
+  "t": "Lunge",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/363/lunge/"
+ },
+ "alungelow": {
+  "t": "Forward lunge",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/8/forward-lunge/"
+ },
+ "akickback": {
+  "t": "Triceps kickback",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/55/triceps-kickback/"
+ },
+ "aovertri": {
+  "t": "Triceps extension",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/74/triceps-extension/"
+ },
+ "arevcrunch": {
+  "t": "Reverse crunch",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/76/reverse-crunch/"
+ },
+ "ahighrow": {
+  "t": "Seated high back rows",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/169/seated-high-back-rows/"
+ },
+ "arenegade": {
+  "t": "Renegade row",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/355/renegade-row/"
+ },
+ "aquadhip": {
+  "t": "Quadruped bent-knee hip extensions",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/270/quadruped-bent-knee-hip-extensions/"
+ },
+ "nasmincline": {
+  "t": "Incline push-up",
+  "a": "National Academy of Sports Medicine",
+  "url": "https://www.nasm.org/resource-center/exercise-library/incline-push-up"
+ },
+ "nasmpike": {
+  "t": "Pike push-up",
+  "a": "National Academy of Sports Medicine",
+  "url": "https://www.nasm.org/resource-center/exercise-library/pike-push-up"
+ },
+ "nasmdbrdl": {
+  "t": "Dumbbell Romanian deadlift",
+  "a": "National Academy of Sports Medicine",
+  "url": "https://www.nasm.org/resource-center/exercise-library/dumbbell-romanian-deadlift"
+ },
+ "nasmtwist": {
+  "t": "Russian twist",
+  "a": "National Academy of Sports Medicine",
+  "url": "https://www.nasm.org/resource-center/exercise-library/russian-twist"
+ },
+ "hkdbbench": {
+  "t": "Exercises for Resistance Training (Human Kinetics, publisher’s excerpt)",
+  "a": "L. Tapp and J. Wludyga",
+  "url": "https://us.humankinetics.com/blogs/excerpt/how-to-perform-a-dumbbell-bench-press"
+ },
+ "unmckick": {
+  "t": "Cable kickback",
+  "a": "University of Nebraska Medical Center",
+  "url": "https://www.unmc.edu/cfhl/_documents/cable_kickback_transcript.txt"
+ },
+ "unmcbench": {
+  "t": "Dumbbell bench press",
+  "a": "University of Nebraska Medical Center",
+  "url": "https://www.unmc.edu/cfhl/_documents/dumbbell_bench_press_transcript.txt"
+ },
+ "ummcalf": {
+  "t": "Foot and ankle exercises: single-leg heel raise",
+  "a": "UMass Memorial Health",
+  "url": "https://www.ummhealth.org/health-library/foot-and-ankle-exercises-single-leg-heel-raise"
+ },
+ "abcurlup": {
+  "t": "Curl-ups",
+  "a": "MyHealth Alberta",
+  "url": "https://myhealth.alberta.ca/Health/aftercareinformation/pages/conditions.aspx?hwid=hw207878"
  },
  "cuhhip": {
   "t": "Stretches for the hip",

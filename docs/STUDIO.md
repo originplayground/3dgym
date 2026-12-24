@@ -91,7 +91,7 @@ Tempo defaults to a controlled lowering, within the range [reviewed here](https:
 
 ## Films
 
-The films are path traced on the atlas's coloured sets, from the same solved poses the page shows. The six made earlier show the athletes in their old shoes, so the Studio does not offer them and every lift plays live; name a film in `CURRENT` (`src/studio/main.js`) once it is rendered again. To film an edited one, download its recipe and run:
+The films are path traced on the atlas's coloured sets, from the same solved poses the page shows. The six made earlier show the athletes in their old shoes, so the Studio does not offer them and every lift plays live; put a film and its poster in `src/studio/films/now/` once it is rendered again. To film an edited one, download its recipe and run:
 
 ```bash
 node tools/film/film.mjs athlete.recipe.json athlete.mp4 --blender-python .venv/bin/python --url http://localhost:5173/

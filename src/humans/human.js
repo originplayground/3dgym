@@ -71,6 +71,7 @@ export class Human {
 
 		}
 
+		for ( const k of [ 'head', 'body' ] ) { const g = this.meshes[ k ].geometry, f = g.attributes._field; g.userData.bare = Float32Array.from( { length: f.count }, ( _, i ) => f.getX( i ) ); } // how deep the skin lies inside the kit it was built with
 		{ const g = this.meshes.head.geometry; g.setAttribute( '_face', new THREE.BufferAttribute( faceMask( who, g.attributes.position.array, this.pose.r( 'eye.L' ) ), 4 ) ); }
 		if ( L.skin.lip ) this.meshes.head.material.userData.uniforms.uLipTint.value.set( ...L.skin.lip );
 		this.hair = createHair( this, gltf, L.hair, tier );

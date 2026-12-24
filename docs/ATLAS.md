@@ -1,6 +1,6 @@
 # Movement atlas
 
-132 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
+162 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
 
 | Tab | What it holds |
 |---|---|
@@ -24,9 +24,13 @@ The **Bodyweight** and **Functional** sections draw on excerpts that Human Kinet
 
 The four **rehab** sections (shoulder, back and neck, hip and knee, ankle) follow the American Academy of Orthopaedic Surgeons' conditioning programs and joint-replacement guides, and leaflets from NHS physiotherapy services. Trials that disagree are listed beside them. They are starting positions to learn from, not a treatment plan: after an injury or surgery the timing belongs to the clinician. When the coach is told about a condition it lists what to avoid first.
 
+The **Stretching** section holds 29 stretches. Their button reads **Stretch** and lights the muscle being lengthened in ice blue, dull at the start and bright, with fine bands, at the full stretch. The working muscles of an exercise stay orange. The blue follows the joints: `src/atlas/stretch.js` reads how far the joints a muscle crosses have moved in the direction that lengthens it. It is a picture of where the stretch goes, not a measurement of the muscle.
+
 Two common rehab exercises are left out. Gaze stabilisation needs eyes that stay on a target while the head turns, which these athletes cannot show correctly yet. For the curl-up no open technique source was found.
 
-ACSM, NSCA, ACE and ExRx pages refused automated reading, so nothing here is quoted from them.
+Stretches and the newer gym exercises follow the open exercise pages of the American Council on Exercise and the National Academy of Sports Medicine, two teaching sheets of the University of Nebraska Medical Center, an NHS stretching leaflet, and published studies. ACSM, NSCA and ExRx pages refused automated reading, so nothing here is quoted from them. Human Kinetics' excerpt pages now refuse it too: the excerpts quoted here were read and checked before that, and a fresh check cannot open them.
+
+`check:evidence` also fails on a paper that has been retracted. It caught one while these exercises were being added.
 
 ## How a movement is held to its standard
 
@@ -48,7 +52,7 @@ Muscle bars are a coaching judgement of relative emphasis, not recordings.
 
 ## Add an exercise
 
-Add an entry to the file that fits (`machines.js`, `cables.js`, `standing.js`, `floor.js`, `cardio.js`, `bodyweight.js`, `functional.js`, `rehab.js`), its claims to `evidence.js`, and a row to `standards.js`. Then run the checks.
+Add an entry to the file that fits (`machines.js`, `cables.js`, `standing.js`, `floor.js`, `cardio.js`, `bodyweight.js`, `functional.js`, `rehab.js`, `stretches.js`, `gym.js`), its claims to `evidence.js`, and a row to `standards.js`. Then run the checks.
 
 ## Host it on Vercel
 

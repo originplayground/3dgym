@@ -1,6 +1,7 @@
 // Exercises done on the feet with a bar, dumbbells, a kettlebell or nothing at all.
 import { V, eul, sag, lerp, clamp, smooth, rad, SIDES } from './move.js';
 import * as K from './kit.js';
+import { bare } from '../humans/skin.js';
 
 const sg = ( i ) => i ? - 1 : 1, out = ( i ) => V( sg( i ), 0, 0 ), UP = V( 0, 1, 0 ), DOWN = V( 0, - 1, 0 ), FWD = V( 0, 0, 1 );
 const midfoot = ( e ) => e.D.foot * 0.42; // ankle to the middle of the shoe
@@ -10,7 +11,7 @@ const setBar = ( e, y, z ) => { e.m.userData.bar.position.set( 0, y, z ); e.m.us
 const both = ( e ) => SIDES.forEach( ( s, i ) => e.carry( e.m.userData.d[ i ], i ) );
 const width = ( label, min, max, male, female = male ) => ( { label, min, max, step: 0.05, unit: '× shoulders', male, female } );
 const deg = ( label, min, max, male, female = male ) => ( { label, min, max, step: 1, unit: '°', male, female } );
-const thighFront = ( e ) => { const p = e.h.meshes.body.geometry.attributes.position, y = e.D.hipY - 0.12; let o = 0; for ( let i = 0; i < p.count; i ++ ) if ( Math.abs( p.getY( i ) - y ) < 0.05 && Math.abs( p.getX( i ) ) < 0.2 ) o = Math.max( o, p.getZ( i ) ); return o - e.h.pose.r( 'upperleg01.L' ).z + 0.006; };
+const thighFront = ( e ) => { const p = e.h.meshes.body.geometry.attributes.position, y = e.D.hipY - 0.12, on = bare( e.h, 'body' ); let o = 0; for ( let i = 0; i < p.count; i ++ ) if ( on( i ) && Math.abs( p.getY( i ) - y ) < 0.05 && Math.abs( p.getX( i ) ) < 0.2 ) o = Math.max( o, p.getZ( i ) ); return o - e.h.pose.r( 'upperleg01.L' ).z + 0.006; };
 const hung = ( e ) => { e.S.lo ??= e.probe( 45, 80 ); e.S.hi ??= e.probe( 8, 60 ); }; // shoulder joint with the arms hanging, leaning and upright
 const reachDown = ( e, x, o = e.S.lo ) => Math.sqrt( ( o.L * ( ( o === e.S.lo ? e.S.k0 : e.S.k1 ) ?? 0.998 ) ) ** 2 - ( x - o.S.x ) ** 2 );
 const mixed = ( e, k ) => e.S.lo.S.clone().lerp( e.S.hi.S, k );

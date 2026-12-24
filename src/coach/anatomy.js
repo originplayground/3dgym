@@ -27,6 +27,11 @@ export const MUSCLES = {
 	calves: [ 'Gastrocnemius', 'Points the foot and helps bend the knee. Crosses both joints.', '30422541', 'The gastrocnemius produces plantarflexion of the ankle and assists with knee flexion' ],
 	soleus: [ 'Soleus', 'Lies under the gastrocnemius and points the foot whatever the knee does.', '30726025', 'The posterior compartment primarily produces plantarflexion.' ],
 	shins: [ 'Tibialis anterior', 'Lifts the front of the foot.', '30020676', 'The muscle is primarily responsible for dorsiflexion and inversion of the foot.' ],
+	upperTraps: [ 'Upper trapezius', 'Lifts the shoulder and draws the head back. Often tight in the side of the neck.', '30085536', 'The upper fibers can elevate and upwardly rotate the scapula and extend the neck.' ],
+	levator: [ 'Levator scapulae', 'Runs from the neck to the shoulder blade and lifts it.', '31971759', 'primarily function to elevate the scapulae' ],
+	piriformis: [ 'Piriformis', 'A small deep hip muscle under the gluteus maximus, beside the sciatic nerve.', '30137781', 'The muscle lies deep to the gluteus maximus and contributes to external rotation and abduction of the hip when it is flexed.' ],
+	wristFlexors: [ 'Wrist flexors', 'On the palm side of the forearm. They bend the wrist forward.', '30252307', 'This muscle is the most powerful wrist flexor' ],
+	wristExtensors: [ 'Wrist extensors', 'On the back of the forearm. They bend the wrist back.', '30969541', 'It is the prime dorsiflexor of the wrist.' ],
 	neckTurn: [ 'Sternocleidomastoid', 'Turns the head to the other side and tips it to its own.', '30422476', 'The SCM facilitates lateral neck flexion, contralateral head rotation' ],
 	neckFlexors: [ 'Deep neck flexors', 'Lie in front of the neck bones and nod the head.', '35038194', 'longus capitis (occipital flexor) and the superior oblique part of the longus colli (cervical flexor)' ],
 };

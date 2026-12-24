@@ -5,10 +5,23 @@ const V = () => new THREE.Vector3(), SKIN = [ 'body', 'head', 'crew', 'tank', 's
 const REGION = [ [ /^(foot|toe)/, 'foot' ], [ /^lowerleg/, 'shin' ], [ /^upperleg02/, 'thigh' ], [ /^(root|pelvis|upperleg01|spine05)/, 'seat' ], [ /^(spine|clavicle|shoulder|breast)/, 'back' ], [ /^(head|jaw|eye|special|oris|levator|temporal|risorius|orbicularis|tongue|oculi)/, 'head' ], [ /^neck/, 'neck' ], [ /^upperarm/, 'upper' ], [ /^lowerarm/, 'fore' ], [ /^(wrist|metacarpal)/, 'palm' ], [ /^finger1/, 'thumb' ], [ /^finger2/, 'f2' ], [ /^finger3/, 'f3' ], [ /^finger4/, 'f4' ], [ /^finger5/, 'f5' ] ];
 export const regionOf = ( n ) => { const r = REGION.find( ( [ re ] ) => re.test( n ) )?.[ 1 ]; return r && r + ( /\.L$/.test( n ) ? 'L' : /\.R$/.test( n ) ? 'R' : '' ); };
 
+/** The vertices that can be seen: of the skin, only faces that are not wholly tucked inside a garment. stock: under the kit the body was built with, whatever is worn now. */
+function shown( g, stock ) {
+
+	const t = g.index?.array, f = g.attributes._field, F = g.userData.bare; if ( ! t ) return null; if ( ! F || ! f ) return new Set( t );
+	const at = stock ? ( i ) => F[ i ] : ( i ) => f.getX( i ), o = new Set(), half = t.length / 2, twin = t[ 0 ] === t[ half ] && t[ 2 ] === t[ half + 1 ]; // every face is four-sided: its second triangle is half the list further on, or next in line
+	for ( let i = 0; i < ( twin ? half : t.length ); i += twin ? 3 : 6 ) { const j = twin ? i + half : i + 3, q = [ t[ i ], t[ i + 1 ], t[ i + 2 ], t[ j ], t[ j + 1 ], t[ j + 2 ] ]; if ( q.some( ( v ) => at( v ) >= - 0.014 ) ) for ( const v of q ) o.add( v ); }
+	return o;
+
+}
+
+/** Is this vertex of the skin one that shows in the body's own kit? For anything that measures the body straight off its mesh: the skin under the shirt is not what a bar or a hand meets. */
+export function bare( h, k ) { const g = h.meshes[ k ].geometry, s = g.userData.shows ??= shown( g, true ); return ( i ) => ! s || s.has( i ); }
+
 /** Which region each vertex of the visible skin belongs to, thinned to `most` points a region. fitted: count the close-fitting kit in place of what is worn. */
 export function points( h, most, fitted = false ) {
 
-	const by = {}; for ( const k of SKIN ) { const m = h.meshes[ k ]; if ( ! m?.isSkinnedMesh || ! m.visible ) continue; const g = fitted && h.fitted?.[ k ] || m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, used = g.index ? new Set( g.index.array ) : null;
+	const by = {}; for ( const k of SKIN ) { const m = h.meshes[ k ]; if ( ! m?.isSkinnedMesh || ! m.visible ) continue; const g = fitted && h.fitted?.[ k ] || m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, used = shown( g, fitted );
 		for ( let i = 0; i < si.count; i ++ ) { if ( used && ! used.has( i ) ) continue; let b = 0, w = 0; for ( let j = 0; j < 4; j ++ ) if ( sw.getComponent( i, j ) > w ) { w = sw.getComponent( i, j ); b = si.getComponent( i, j ); } const r = regionOf( m.skeleton.bones[ b ].name in h.pose.ix ? m.skeleton.bones[ b ].name : h.pose.names[ b ] ); if ( r ) ( by[ r ] ??= [] ).push( [ m, i, g ] ); } }
 	for ( const r in by ) if ( by[ r ].length > most ) { const l = by[ r ], s = l.length / most; by[ r ] = Array.from( { length: most }, ( _, i ) => l[ Math.floor( i * s ) ] ); } return by;
 

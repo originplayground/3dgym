@@ -1,6 +1,6 @@
 # Movement atlas
 
-162 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
+180 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
 
 | Tab | What it holds |
 |---|---|
@@ -24,7 +24,7 @@ The **Bodyweight** and **Functional** sections draw on excerpts that Human Kinet
 
 The four **rehab** sections (shoulder, back and neck, hip and knee, ankle) follow the American Academy of Orthopaedic Surgeons' conditioning programs and joint-replacement guides, and leaflets from NHS physiotherapy services. Trials that disagree are listed beside them. They are starting positions to learn from, not a treatment plan: after an injury or surgery the timing belongs to the clinician. When the coach is told about a condition it lists what to avoid first.
 
-The **Stretching** section holds 29 stretches. Their button reads **Stretch** and lights the muscle being lengthened in ice blue, dull at the start and bright, with fine bands, at the full stretch. The working muscles of an exercise stay orange. The blue follows the joints: `src/atlas/stretch.js` reads how far the joints a muscle crosses have moved in the direction that lengthens it. It is a picture of where the stretch goes, not a measurement of the muscle.
+The **Stretching** section holds 47 stretches. Their button reads **Stretch** and lights the muscle being lengthened in ice blue, dull at the start and bright, with fine bands, at the full stretch. The working muscles of an exercise stay orange. The blue follows the joints: `src/atlas/stretch.js` reads how far the joints a muscle crosses have moved in the direction that lengthens it. It is a picture of where the stretch goes, not a measurement of the muscle.
 
 Two common rehab exercises are left out. Gaze stabilisation needs eyes that stay on a target while the head turns, which these athletes cannot show correctly yet. For the curl-up no open technique source was found.
 
@@ -41,6 +41,8 @@ Stretches and the newer gym exercises follow the open exercise pages of the Amer
 Hands close joint by joint until each finger rests on the bar and its neighbour. The thumb wraps the bar by default. The open thumb is offered only on pin-loaded machines, and the hook grip only on pulls from the floor, as the Army manual sets out.
 
 `npm run check:moves` solves every exercise on both athletes, at both ends of every slider, the lightest and heaviest load and every thumb position. It fails on a joint past its limit, a limb through a machine or the body, a hand off the bar, fingers apart, a jump between frames, or a missed standard.
+
+No arm may pass through the body: from the middle of the upper arm to the wrist, the bone has to stay outside the shirt.
 
 It also looks inside the trunk: rays run from the spine out to the shirt at 40 points, and equipment that reaches more than 25 mm under the skin fails. Up to 25 mm is what skin and padding give together (a working limit, not a published one).
 

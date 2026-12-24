@@ -3,6 +3,7 @@
 import { EXERCISES } from '../humans/library.js';
 import { STYLES } from '../humans/hairstyles.js';
 import { FIELDS, optionsOf } from '../humans/wardrobe.js';
+import { SETS, SCENES, TONES } from '../humans/sets.js';
 import { BUILDS, FACES, KITS, changeOf, cutOf, named } from './presets.js';
 
 export const STAGE_KEYS = { body: 'shape:body', head: 'shape:face', hair: 'look', kit: 'look', form: 'form' };
@@ -47,6 +48,8 @@ export function read( text, stage, recipe, sliders = [] ) {
 		const dir = DOWN.test( c ) ? - 1 : UP.test( c ) ? 1 : 0, k = amount( c ), num = c.match( /(\d+(?:\.\d+)?)\s*(cm|kg|m\b)?/ ), rel = /\b(taller|shorter|wider|narrower|more|less|bigger|smaller|plus|minus|by)\b/.test( c );
 		const colour = c.match( /#[0-9a-f]{6}\b/ )?.[ 0 ] ?? Object.entries( COLOURS ).find( ( [ n ] ) => new RegExp( `\\b${ n }\\b` ).test( c ) )?.[ 1 ];
 		if ( /\breset\b|\bstart over\b|\bundo all\b/.test( c ) ) { out.reset = true; hit ++; continue; }
+		const place = named( SETS, c ), about = /\b(background|backdrop|set|scene|wall|stage|behind (him|her|them|me|it))\b/.test( c ); if ( place ) { out.set = { colour: undefined, scene: undefined, word: undefined, ...SETS[ place ].set }; hit ++; continue; }
+		if ( about ) { const scene = Object.keys( SCENES ).find( ( k ) => new RegExp( `\\b${ k === 'open' ? '(plain|empty|open)' : k.replace( /s$/, '' ) }s?\\b` ).test( c ) ), tone = Object.keys( TONES ).find( ( k ) => c.includes( TONES[ k ].label.toLowerCase() ) ) ?? ( colour && near( colour ) ); if ( scene || tone ) { out.set = { ...( scene ? { scene } : {} ), ...( tone ? { colour: tone } : {} ) }; hit ++; continue; } }
 		const build = sliders.length && named( BUILDS, c ), face = sliders.length && stage !== 'body' && named( FACES, c ), kit = named( KITS, c ), hairy = stage === 'hair' || /\bhair(cut|style)?\b|\bcut\b/.test( c ), cut = cutOf( c, recipe.who, hairy ), also = colour || /\b(long|short|length|trim|grow)/.test( c );
 		if ( build ) { Object.assign( out.shape, changeOf( 'build', build, ctx ).shape ); hit ++; continue; } if ( face ) { Object.assign( out.shape, changeOf( 'face', face, ctx ).shape ); hit ++; continue; } if ( kit ) { Object.assign( out.look, changeOf( 'kit', kit, ctx ).look ); hit ++; continue; }
 		if ( cut && ! ( also && STYLES[ recipe.who ][ recipe.look.style ]?.tail && cut === 'ponytail' ) ) { out.look.style = cut; hit ++; }
@@ -84,6 +87,9 @@ export function read( text, stage, recipe, sliders = [] ) {
 
 export function shade( hex, k ) { const n = parseInt( hex.slice( 1 ), 16 ); return '#' + [ 16, 8, 0 ].map( ( s ) => clamp( Math.round( ( n >> s & 255 ) * k + ( k > 1 ? 6 : 0 ) ), 0, 255 ).toString( 16 ).padStart( 2, '0' ) ).join( '' ); }
 
+/** The background colour closest to one that was named. */
+const near = ( hex ) => { const v = ( n ) => [ n >> 16 & 255, n >> 8 & 255, n & 255 ], a = v( parseInt( hex.slice( 1 ), 16 ) ); return Object.keys( TONES ).filter( ( k ) => TONES[ k ].top === undefined ).map( ( k ) => [ k, v( TONES[ k ].set ).reduce( ( s, x, i ) => s + ( x - a[ i ] ) ** 2, 0 ) ] ).sort( ( x, y ) => x[ 1 ] - y[ 1 ] )[ 0 ][ 0 ]; };
+
 export function schema( sliders, recipe ) {
 
 	const g = ( n ) => sliders.filter( ( s ) => s.group === n ).map( ( s ) => `${ s.key } (${ s.label })` ).join( ', ' );
@@ -92,7 +98,8 @@ export function schema( sliders, recipe ) {
   "shape": { slider: -1..1, 0 = the preset. Body: ${ g( 'body' ) }. Face: ${ g( 'face' ) } },
   "look": { "skin": -1 (deeper)..1 (lighter), colours as "#rrggbb": ${ Object.entries( FIELDS ).filter( ( [ , f ] ) => f.kind === 'hex' ).map( ( [ k, f ] ) => `"${ k }" (${ f.label })` ).join( ', ' ) }; numbers: ${ Object.entries( FIELDS ).filter( ( [ k, f ] ) => f.kind === 'num' && k !== 'skin' ).map( ( [ k, f ] ) => `"${ k }" ${ f.min }..${ f.max } (${ f.label })` ).join( ', ' ) }; one of: ${ Object.entries( FIELDS ).filter( ( [ , f ] ) => f.kind === 'pick' ).map( ( [ k, f ] ) => `"${ k }": ${ Object.keys( f.of( who ) ).join( ' | ' ) }` ).join( '; ' ) } },
   "form": for ${ recipe.exercise } { ${ Object.entries( X.form ).map( ( [ f, q ] ) => `"${ f }": ${ q.min }..${ q.max }${ q.unit ? ' ' + q.unit : '' } (${ q.label })` ).join( ', ' ) } }${ X.loads.length ? `, "load" one of ${ X.loads.join( '/' ) } ${ X.unit }` : '' },
-  "tempo": { "up": 0.6..4, "hold": 0..2, "down": 1..6, "pause": 0..3 seconds } }`;
+  "tempo": { "up": 0.6..4, "hold": 0..2, "down": 1..6, "pause": 0..3 seconds },
+  "set": the background, not the athlete: { "colour": ${ Object.keys( TONES ).join( ' | ' ) }, "scene": ${ Object.keys( SCENES ).join( ' | ' ) }, with scene word also "word": auto (the exercise) | name | own, and "text": up to 12 letters A-Z when own } }`;
 
 }
 
@@ -107,7 +114,7 @@ export class Agent {
 		if ( this.sample && ! this.off ) try {
 
 			const input = `You adjust a 3D athlete in a gym exercise studio. The person using it wrote a message on the "${ stage }" card. Answer with ONE JSON object and nothing else:
-{"note": one or two short plain sentences to the person, "changes": {"shape":{},"look":{},"form":{},"tempo":{},"load":n,"measures":{"waist":{"to":80}}}}
+{"note": one or two short plain sentences to the person, "changes": {"shape":{},"look":{},"form":{},"tempo":{},"load":n,"set":{},"measures":{"waist":{"to":80}}}}
 Put only what should change in "changes"; values are absolute, not deltas. Use "measures" (cm, or kg for mass) when they name a number: ${ Object.keys( MEASURES ).join( ', ' ) }. Small requests deserve small moves (0.1 to 0.3). Keep people athletic and plausible. If the message is a question, answer it in "note" and leave "changes" empty. Never claim a result you cannot see: the app measures and reports it.
 ${ images.length ? 'Photos are attached as loose references. Use them only for general build, hair colour and length, and clothing colours. Do not identify anyone and do not try to copy a specific person\'s face.\n' : '' }${ schema( sliders, recipe ) }
 Current recipe: ${ JSON.stringify( recipe ) }

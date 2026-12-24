@@ -119,6 +119,14 @@
   "url": "https://doi.org/10.1097/00005768-200109000-00020",
   "pmid": "11528346"
  },
+ "11994795": {
+  "t": "Quantitative analysis of the relative effectiveness of 3 iliotibial band stretches",
+  "a": "Fredericson et al.",
+  "j": "Arch Phys Med Rehabil",
+  "y": 2002,
+  "url": "https://doi.org/10.1053/apmr.2002.31606",
+  "pmid": "11994795"
+ },
  "12028179": {
   "t": "Preventing injuries in older people by preventing falls: a meta-analysis of individual-level data",
   "a": "Robertson et al.",
@@ -711,6 +719,14 @@
   "url": "https://doi.org/10.1016/j.jsams.2015.08.002",
   "pmid": "26383875"
  },
+ "26388173": {
+  "t": "Effect of hip and knee position on tensor fasciae latae elongation during stretching: An ultrasonic shear wave elastography study",
+  "a": "Umehara et al.",
+  "j": "Clin Biomech (Bristol)",
+  "y": 2015,
+  "url": "https://doi.org/10.1016/j.clinbiomech.2015.09.007",
+  "pmid": "26388173"
+ },
  "26418862": {
   "t": "Elastography Study of Hamstring Behaviors during Passive Stretching",
   "a": "Le Sant et al.",
@@ -766,6 +782,14 @@
   "y": 2016,
   "url": "https://doi.org/10.7860/JCDR/2016/15898.7485",
   "pmid": "27134987"
+ },
+ "27197706": {
+  "t": "Effects of hamstring stretch with pelvic control on pain and work ability in standing workers",
+  "a": "Han et al.",
+  "j": "J Back Musculoskelet Rehabil",
+  "y": 2016,
+  "url": "https://doi.org/10.3233/BMR-160703",
+  "pmid": "27197706"
  },
  "27328853": {
   "t": "The Epidemiology of Injuries Across the Weight-Training Sports",
@@ -839,6 +863,14 @@
   "url": "https://doi.org/10.7717/peerj.3298",
   "pmid": "28503379"
  },
+ "28578252": {
+  "t": "Stretching position can affect levator scapular muscle activity, length, and cervical range of motion in people with a shortened levator scapulae",
+  "a": "Jeong et al.",
+  "j": "Phys Ther Sport",
+  "y": 2017,
+  "url": "https://doi.org/10.1016/j.ptsp.2017.04.001",
+  "pmid": "28578252"
+ },
  "28684196": {
   "t": "Force transmission through the wrist during performance of push-ups on a hyperextended and a neutral wrist",
   "a": "Polovinets et al.",
@@ -878,6 +910,14 @@
   "y": 2023,
   "url": "https://pubmed.ncbi.nlm.nih.gov/28846224/",
   "pmid": "28846224"
+ },
+ "28888207": {
+  "t": "Acute changes of hip joint range of motion using selected clinical stretching procedures: A randomized crossover study",
+  "a": "Hammer et al.",
+  "j": "Musculoskelet Sci Pract",
+  "y": 2017,
+  "url": "https://doi.org/10.1016/j.msksp.2017.08.011",
+  "pmid": "28888207"
  },
  "28900560": {
   "t": "BUILDING A BETTER GLUTEAL BRIDGE: ELECTROMYOGRAPHIC ANALYSIS OF HIP MUSCLE ACTIVITY DURING MODIFIED SINGLE-LEG BRIDGES",
@@ -1767,6 +1807,14 @@
   "url": "https://doi.org/10.1002/msc.70059",
   "pmid": "39934098"
  },
+ "40012478": {
+  "t": "Selective Static Stretching of Rectus Femoris Alters Motor Unit Firing Behaviors of Knee Extensors",
+  "a": "Hirono et al.",
+  "j": "Scand J Med Sci Sports",
+  "y": 2025,
+  "url": "https://doi.org/10.1111/sms.70031",
+  "pmid": "40012478"
+ },
  "40165544": {
   "t": "Rotator Cuff Tendinopathy Diagnosis, Nonsurgical Medical Care, and Rehabilitation: A Clinical Practice Guideline",
   "a": "Desmeules et al.",
@@ -1838,6 +1886,71 @@
   "y": 2026,
   "url": "https://doi.org/10.3389/fresc.2026.1933740",
   "pmid": "42835374"
+ },
+ "atable": {
+  "t": "90 lat stretch",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/198/90-lat-stretch/"
+ },
+ "astep": {
+  "t": "Step stretch",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/211/step-stretch/"
+ },
+ "asidebend": {
+  "t": "Seated side-straddle stretch",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/212/seated-side-straddle-stretch/"
+ },
+ "asidequad": {
+  "t": "Side-lying quadriceps stretch",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/149/side-lying-quadriceps-stretch/"
+ },
+ "ahurdler": {
+  "t": "Modified hurdler's stretch",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/273/modified-hurdler-s-stretch/"
+ },
+ "aupdog": {
+  "t": "Upward facing dog",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/244/upward-facing-dog/"
+ },
+ "nasmadd": {
+  "t": "Static standing adductor stretch",
+  "a": "National Academy of Sports Medicine",
+  "url": "https://www.nasm.org/resource-center/exercise-library/static-standing-adductor-stretch"
+ },
+ "cuhhip": {
+  "t": "Stretches for the hip",
+  "a": "Cambridge University Hospitals",
+  "url": "https://www.cuh.nhs.uk/patient-information/stretches-for-the-hip/"
+ },
+ "cuhback": {
+  "t": "Stretches: back pain management programme",
+  "a": "Cambridge University Hospitals",
+  "url": "https://www.cuh.nhs.uk/patient-information/stretches-back-pain-management-programme/"
+ },
+ "cuhspine": {
+  "t": "Spinal range of movement and stretching exercises",
+  "a": "Cambridge University Hospitals",
+  "url": "https://www.cuh.nhs.uk/patient-information/spinal-range-of-movementstretching-exercises/"
+ },
+ "cuhneck": {
+  "t": "Neck exercises and advice",
+  "a": "Cambridge University Hospitals",
+  "url": "https://www.cuh.nhs.uk/patient-information/neck-exercises-and-advice/"
+ },
+ "hhpigeon": {
+  "t": "Pigeon pose",
+  "a": "Hinge Health",
+  "url": "https://www.hingehealth.com/resources/articles/pigeon-pose/"
+ },
+ "hhneedle": {
+  "t": "Thread the needle",
+  "a": "Hinge Health",
+  "url": "https://www.hingehealth.com/resources/articles/thread-the-needle/"
  },
  "afig4": {
   "t": "Supine 90-90 hip rotator stretch",

@@ -6,6 +6,8 @@ import { coat } from '../atlas/coat.js';
 import { Athlete } from '../humans/athlete.js';
 import { LOOKS } from '../humans/looks.js';
 import { EXERCISES } from '../humans/library.js';
+import { TONES, wordOf } from '../humans/sets.js';
+import { buildScene, corners } from './scenes.js';
 
 const V = ( x, y, z ) => new THREE.Vector3( x, y, z );
 const body = ( az ) => ( a ) => ( { stand: true, at: V( 0, a.H * 0.5, 0 ), dist: a.H * 2.72, az } ), head = ( az, el = 0.02, up = 0.045, dist = 0.84 ) => ( a ) => ( { stand: true, at: a.human.pose.at( 'head' ).clone().add( V( 0, up, 0.03 ) ), dist, az, el } ), kit = ( az ) => ( a ) => ( { stand: true, at: V( 0, a.H * 0.55, 0 ), dist: a.H * 2.35, az, kit: true } );
@@ -30,13 +32,26 @@ export class Viewer {
 
 		this.tier = tier; const r = this.r = new THREE.WebGLRenderer( { antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' } ); r.setPixelRatio( 1 ); r.setSize( ...max, false ); this.max = max;
 		r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.setScissorTest( true );
-		this.scene = new THREE.Scene(); this.stage = createStage( r, this.scene, { map: tier === 'high' ? 2048 : 1024 } ); this.world( WORLDS[ world ] ? world : 'ultramarine' );
+		this.scene = new THREE.Scene(); this.stage = createStage( r, this.scene, { map: tier === 'high' ? 2048 : 1024 } ); this.world( this.home = WORLDS[ world ] ? world : 'ultramarine' ); this.set = {};
 		this.cam = new THREE.PerspectiveCamera( 24, 1, 0.05, 60 ); this.people = {}; this.time = 0;
 
 	}
 
 	/** The set, one colour. */
-	world( name ) { const w = this.w = WORLDS[ name ]; this.stage.paint( w ); this.stage.reflect( w ); this.scene.background = new THREE.Color( w.set ); this.coated = null; if ( this.a?.rig ) this.dress(); }
+	world( name ) { if ( this.on === name ) return; this.on = name; const w = this.w = TONES[ name ]; this.stage.paint( w ); this.stage.reflect( w ); this.scene.background = new THREE.Color( w.set ); this.coated = null; if ( this.a?.rig ) this.dress(); }
+	/** What stands behind the athlete: a colour, a scene and perhaps a word (src/humans/sets.js). Nothing chosen: the exercise's own word in the house colour. */
+	async backdrop( set = {}, name = '' ) {
+
+		this.world( TONES[ set.colour ] ? set.colour : this.home ); this.set = set; this.name = name; const kind = set.scene ?? 'word', key = kind === 'word' || kind === 'open' ? '' : `${ kind } ${ this.on } ${ this.tier }`; if ( key === ( this.built ?? '' ) ) return;
+		const g = key ? await buildScene( kind, this.w, { low: this.tier !== 'high' } ) : null; if ( this.scenery ) { this.scene.remove( this.scenery ); this.scenery.userData.dispose(); } this.scenery = g; this.built = key; if ( g ) this.scene.add( g ); this.stage.room( /roof|dunes|track/.test( key ) ? 11.2 : 0 );
+
+	}
+	/** How much further back the scene has to stand for this machine, seen from this side. */
+	behind( s ) {
+
+		const m = this.a.rig; if ( s.stand || ! m ) return 0; const by = m.userData.reach ??= {}, k = s.az.toFixed( 2 ); if ( by[ k ] === undefined ) { const c = Math.cos( s.az ), n = Math.sin( s.az ); let z = 0; m.updateWorldMatrix( true, true ); corners( m, 11, ( q ) => { const x = q.x - s.at.x, y = q.z - s.at.z; if ( Math.abs( c * x - n * y ) < 2 ) z = Math.max( z, - n * x - c * y ); } ); by[ k ] = z; } return Math.max( 0, by[ k ] + 0.15 - this.scenery.userData.front );
+
+	}
 	dress() { const m = this.a.rig; if ( m && this.coated !== m ) { coat( m, this.w ); this.coated = m; } }
 
 	async use( who, progress ) {
@@ -46,7 +61,7 @@ export class Viewer {
 	}
 
 	/** Bring the athlete to a recipe. Calls run one after another. */
-	apply( recipe ) { return this.queue = ( this.queue ?? Promise.resolve() ).catch( () => {} ).then( async () => { const a = await this.use( recipe.who ); a.onflesh = () => { if ( this.a === a ) this.onflesh?.(); }; const r = await a.apply( recipe ); a.H = a.editor.measure().height / 100; this.standing = undefined; this.dress(); return r; } ); }
+	apply( recipe ) { return this.queue = ( this.queue ?? Promise.resolve() ).catch( () => {} ).then( async () => { const a = await this.use( recipe.who ); a.onflesh = () => { if ( this.a === a ) this.onflesh?.(); }; const r = await a.apply( recipe ); a.H = a.editor.measure().height / 100; this.standing = undefined; await this.backdrop( recipe.set, recipe.name ); this.dress(); return r; } ); }
 
 	pose( stand, dt ) {
 
@@ -63,7 +78,10 @@ export class Viewer {
 		if ( neutral ) a.human.paint( { top: 0x8d8f91, bottom: 0x7d7f82, shoe: 0xb9b9b6, socks: 0xb9b9b6, topPat: 'plain', bottomPat: 'plain', print: 'none' } );
 		const az = s.az + orbit[ 0 ], el = THREE.MathUtils.clamp( ( s.el ?? 0.03 ) + orbit[ 1 ], - 0.12, 1.2 ), d = s.dist * orbit[ 2 ] * Math.max( 1, ( s.stand ? 0.44 : 0.78 ) / ( w / h ) );
 		c.aspect = w / h; c.position.set( Math.sin( az ) * Math.cos( el ), Math.sin( el ), Math.cos( az ) * Math.cos( el ) ).multiplyScalar( d ).add( s.at ); c.position.y = Math.max( 0.06, c.position.y ); c.lookAt( s.at ); c.updateProjectionMatrix();
-		this.stage.word( s.stand ? null : { text: s.word, az, x: s.at.x, z: s.at.z, back: 2.4, fit: 0.44 * ( d + 2.4 ) * c.aspect * 0.92, tall: 0.44 * ( d + 2.4 ) * 0.86, stretch: 2.2 }, true );
+		const open = ! s.stand || s.kit, word = ! open ? null : wordOf( this.set, this.name, s.word ?? '' ), B = 2.4;
+		/* The place stays put for the first half radian of a turn, so it moves as a real one would, and then comes round with the camera. */
+		if ( this.scenery ) { const g = this.scenery, turn = s.az + orbit[ 0 ] - THREE.MathUtils.clamp( orbit[ 0 ], - 0.5, 0.5 ); g.visible = open; g.rotation.y = turn; g.position.set( s.at.x, 0, s.at.z ).add( V( - Math.sin( turn ), 0, - Math.cos( turn ) ).multiplyScalar( this.behind( s ) ) ); }
+		this.stage.word( ! word ? null : { text: word, az, x: s.at.x, z: s.at.z, back: B, fit: 0.44 * ( d + B ) * c.aspect * 0.92, tall: 0.44 * ( d + B ) * 0.86, stretch: 2.2 }, true );
 		this.r.setViewport( 0, 0, w, h ); this.r.setScissor( 0, 0, w, h ); this.r.render( this.scene, c ); canvas.getContext( '2d' ).drawImage( this.r.domElement, 0, this.max[ 1 ] - h, w, h, 0, 0, canvas.width, canvas.height );
 		if ( neutral ) a.human.paint( a.recipe.look );
 

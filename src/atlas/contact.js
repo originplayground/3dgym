@@ -76,3 +76,24 @@ export function clashes( e, at = [ 0, 0.25, 0.5, 0.75, 1 ] ) {
 	return [ ...bad.keys() ].map( ( k ) => `steel through ${ k }` );
 
 }
+
+/** An arm through the body: no point of the bone from the middle of the upper arm to the wrist may lie inside the shirt. Returns the worst place of each arm. */
+export function armsInside( e, at = [ 0, 0.25, 0.5, 0.75, 1 ] ) {
+
+	const h = e.h, P = h.pose, sh = h.meshes.crew?.visible ? h.meshes.crew : h.meshes.tank, g = sh.geometry.attributes.position, r = P.r( 'spine01' ), low = P.r( 'spine05' ).y, H = 6, W = 20, out = [];
+	const ring = sh.userData.ring ??= Array.from( { length: H * W }, ( _, j ) => { const y = low + ( r.y - low ) * ( Math.floor( j / W ) / ( H - 1 ) ), t = j % W / W * Math.PI * 2; let b = - 1, d = 9; for ( let i = 0; i < g.count; i ++ ) { const X = g.getX( i ), Z = g.getZ( i ) - r.z; if ( Math.abs( X ) > 0.17 || Math.abs( g.getY( i ) - y ) > 0.02 ) continue; const a = Math.atan2( X, Z ) - t, q = Math.abs( Math.atan2( Math.sin( a ), Math.cos( a ) ) ); if ( q < d ) { d = q; b = i; } } return d < 0.2 ? b : - 1; } ).filter( ( i ) => i >= 0 );
+	const A = V(), B = V(), o = V(), v = V(), q = V(), worst = {}; for ( const p of at ) {
+
+		e.solve( { p } ); h.commit( 0, 0 ); A.copy( P.at( 'spine05' ) ); B.copy( P.at( 'spine01' ) ).sub( A ); const L = B.length(), n = B.clone().divideScalar( L );
+		const pts = ring.map( ( i ) => { sh.getVertexPosition( i, v ); const t = v.clone().sub( A ).dot( n ), d = v.clone().sub( A ).addScaledVector( n, - t ), l = d.length(); return { t, d: d.divideScalar( l ), l }; } );
+		for ( const s of [ 'L', 'R' ] ) for ( const [ a, b, f ] of [ [ 'upperarm01', 'lowerarm01', 0.5 ], [ 'lowerarm01', 'wrist', 0 ] ] ) for ( let k = 0; k <= 8; k ++ ) {
+
+			o.lerpVectors( P.at( `${ a }.${ s }` ), P.at( `${ b }.${ s }` ), f + ( 1 - f ) * k / 8 ); q.copy( o ).sub( A ); const t = q.dot( n ); if ( t < 0 || t > L ) continue; q.addScaledVector( n, - t ); const l = q.length(); q.divideScalar( l ); let w = 0, sum = 0; for ( const c of pts ) { const u = Math.exp( - ( ( ( c.t - t ) / 0.05 ) ** 2 ) - 12 * ( 1 - q.dot( c.d ) ) ); w += u; sum += u * c.l; }
+			const deep = ( sum / w - l ) * 1000; if ( deep > ( worst[ s ]?.deep ?? 12 ) ) worst[ s ] = { deep, p };
+
+		}
+
+	}
+	for ( const s in worst ) out.push( `arm${ s } ${ worst[ s ].deep.toFixed( 0 ) } mm inside the trunk @${ worst[ s ].p }` ); return out;
+
+}

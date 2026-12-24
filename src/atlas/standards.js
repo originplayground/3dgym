@@ -145,6 +145,23 @@ export const STANDARDS = [
 	[ 'catcow', 'Low back', 'catup', 'rounds, then sinks', ( { a, b } ) => [ `moves ${ d( Math.abs( b.lumbar - a.lumbar ) ) }`, Math.abs( b.lumbar - a.lumbar ) > 25 ] ],
 	[ 'wristflex', 'Wrist in the hold', 'wristpalm', 'bent back', ( { b } ) => [ d( Math.max( b.L.wristExt, b.R.wristExt ) ), Math.max( b.L.wristExt, b.R.wristExt ) > 45 ] ],
 	[ 'wristext', 'Elbow', 'wristecrb', 'nearly straight', ( { b } ) => [ `${ d( Math.min( b.L.elbow, b.R.elbow ) ) } bend`, Math.min( b.L.elbow, b.R.elbow ) < 20 ] ],
+	[ 'groinlunge', 'Stretched leg', 'lungestraight', 'straight', ( m ) => { const k = Math.max( ...m.s.map( ( x ) => x.L.knee ) ); return [ `${ d( k ) } bend`, k < 8 ]; } ],
+	[ 'groinlunge', 'Bent knee', 'lungemore', 'bends further into the stretch', ( { a, b } ) => [ `${ d( a.R.knee ) } to ${ d( b.R.knee ) }`, b.R.knee - a.R.knee > 15 ] ],
+	[ 'outerhip', 'Back leg', 'outercross', 'crossed behind, hips to the wall', ( { a, b } ) => [ `crosses ${ d( - b.L.hipAbd ) }`, - b.L.hipAbd > 8 && b.L.hipAbd < a.L.hipAbd ] ],
+	[ 'standham', 'Front leg', 'hamstand', 'straight', ( m ) => { const k = Math.max( ...m.s.map( ( x ) => x.L.knee ) ); return [ `${ d( k ) } bend`, k < 10 ]; } ],
+	[ 'chestclasp', 'Arms', 'claspup', 'straight, lifted behind', ( { a, b } ) => [ `elbows ${ d( Math.max( b.L.elbow, b.R.elbow ) ) }, raised ${ d( b.L.elev ) }`, Math.max( b.L.elbow, b.R.elbow ) < 25 && b.L.elev > a.L.elev ] ],
+	[ 'tablelat', 'Low back', 'tablelean', 'flat', ( m ) => { const t = Math.max( ...m.s.map( ( x ) => Math.abs( x.lumbar ) ) ); return [ `${ d( t ) } of bend`, t < 12 ]; } ],
+	[ 'tablelat', 'Knees', 'tableknee', 'long, not locked', ( { b } ) => [ `${ d( b.L.knee ) } bend`, within( b.L.knee, 2, 25 ) ] ],
+	[ 'stepcalf', 'Front knee', 'stepheel', 'bends as the back heel sinks', ( { a, b } ) => [ `${ d( a.R.knee ) } to ${ d( b.R.knee ) }`, b.R.knee > a.R.knee && b.L.ankle > a.L.ankle ] ],
+	[ 'hurdler', 'Low back', 'hurdflat', 'nearly flat, the hips do the bending', ( m ) => { const t = Math.max( ...m.s.map( ( x ) => Math.abs( x.lumbar ) ) ); return [ `${ d( t ) } of bend`, t < 16 ]; } ],
+	[ 'sidestraddle', 'Trunk', 'sidedrive', 'bends sideways, no turn', ( { b } ) => [ `${ d( Math.abs( b.bend ) ) } side, ${ d( Math.abs( b.twist ) ) } turn`, Math.abs( b.bend ) > 15 && Math.abs( b.twist ) < 5 ] ],
+	[ 'updog', 'Knees', 'uphips', 'on the mat, hips lifted', ( { e } ) => { const y = [ 0, 1 ].map( ( p ) => { e.solve( { p } ); return [ e.h.pose.at( 'upperleg01.L' ).y, e.h.pose.at( 'lowerleg01.L' ).y ]; } ), h = y[ 1 ][ 0 ] - y[ 0 ][ 0 ], k = y[ 1 ][ 1 ] - y[ 0 ][ 1 ]; return [ `hips rise ${ ( h * 100 ).toFixed( 0 ) } cm, knees ${ Math.abs( k * 100 ).toFixed( 0 ) } cm`, h > 0.04 && Math.abs( k ) < 0.03 ]; } ],
+	[ 'sidequad', 'Hip', 'quadrf', 'straight while the knee bends', ( { b } ) => [ `hip ${ d( b.R.hipFlex ) }, knee ${ d( b.R.knee ) }`, b.R.hipFlex < 5 && b.R.knee > 125 ] ],
+	[ 'pigeon', 'Front knee', 'pigeonknee', 'about 90°', ( { b } ) => [ `${ d( b.L.knee ) } bend`, within( b.L.knee, 75, 115 ) ] ],
+	[ 'pigeon', 'Back leg', 'pigeonleg', 'straight behind', ( { b } ) => [ `${ d( b.R.kneeSag ) } bend`, b.R.kneeSag < 25 ] ],
+	[ 'needle', 'Trunk', 'needleturn', 'turns with the arm', ( { b } ) => [ `turns ${ d( Math.abs( b.twist ) ) }`, Math.abs( b.twist ) > 25 ] ],
+	[ 'levatorstretch', 'Head', 'levturn', 'nods, turns and tilts away', ( { a, b } ) => { const v = [ 0, 1, 2 ].map( ( i ) => Math.abs( b.neck[ i ] - a.neck[ i ] ) ); return [ v.map( d ).join( ', ' ), v[ 0 ] > 12 && v[ 1 ] > 15 && v[ 2 ] > 8 ]; } ],
+	[ 'chairtwist', 'Trunk', 'chairlead', 'turns, hips stay square', ( { b } ) => [ `turns ${ d( Math.abs( b.twist ) ) }`, Math.abs( b.twist ) > 18 ] ],
 ];
 /** The way a bone faces. */
 function V3( e, bone ) { return e.h.pose.at( bone ).clone().set( 0, 0, 1 ).applyQuaternion( e.h.pose.rot( bone ) ); }

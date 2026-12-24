@@ -90,6 +90,8 @@ export function chair( { w = 0.44, h = 0.89, seat = 0.45, d = 0.42, r = 0.016 } 
 	add( new RoundedBoxGeometry( w - 0.03, 0.05, d, 4, 0.018 ), dark, 0, seat - 0.025, d / 2 + 0.012, 'chair seat' ); add( new RoundedBoxGeometry( w - 0.075, 0.17, 0.022, 4, 0.010 ), dark, 0, h - 0.19, 0, 'chair back' ); g.userData = { h, r, w }; return g;
 
 }
+/** A plain table. h: height of the top, which is what the hands rest on. */
+export function table( { w = 1.1, h = 0.8, l = 0.6 } = {} ) { const g = new THREE.Group(), add = ( geo, m, x, y, z, n, dye ) => { const o = new THREE.Mesh( geo, m ); o.position.set( x, y, z ); o.name = n; o.castShadow = o.receiveShadow = true; o.userData.dye = dye; g.add( o ); return o; }; add( new RoundedBoxGeometry( w, 0.04, l, 4, 0.012 ), stuff( 0x1a1c1f, 0.72 ), 0, h - 0.02, 0, 'table top', 'pad' ); add( new THREE.BoxGeometry( w - 0.12, 0.05, l - 0.12 ), stuff( 0x1a1c1f, 0.8 ), 0, h - 0.065, 0, 'table apron', 'frame' ); for ( const x of [ 1, - 1 ] ) for ( const z of [ 1, - 1 ] ) add( new RoundedBoxGeometry( 0.045, h - 0.04, 0.045, 2, 0.006 ), stuff( 0x1a1c1f, 0.7 ), x * ( w / 2 - 0.06 ), ( h - 0.04 ) / 2, z * ( l / 2 - 0.06 ), 'table leg', 'frame' ); g.userData.h = h; return g; }
 /** A plain padded step or box of any height. */
 export function box( { w = 0.62, h = 0.2, l = 0.42, x = 0, z = 0 } = {} ) { const m = new THREE.Mesh( new RoundedBoxGeometry( w, h, l, 4, 0.014 ), stuff( 0x17191c, 0.8 ) ); m.userData.dye = 'frame'; m.position.set( x, h / 2, z ); m.receiveShadow = m.castShadow = true; m.name = 'box'; m.userData.h = h; return m; }
 /** A towel rolled up tight: its middle is the group's origin, it lies along x. */

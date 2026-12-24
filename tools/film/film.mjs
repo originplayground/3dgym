@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Renders a path-traced, seamlessly looping film of a recipe saved from the studio.
-//   node tools/film/film.mjs <recipe.json> <out.mp4> --blender-python <python with bpy> [--world ultramarine|chalk|oxblood|noir] [--url http://localhost:5173/] [--chromium path]
+//   node tools/film/film.mjs <recipe.json> <out.mp4> --blender-python <python with bpy> [--world ultramarine|chalk|…, any colour in src/humans/sets.js] [--url http://localhost:5173/] [--chromium path]
 //                            [--w 640 --h 800 --fps 30 --spp 20 --threads 4] [--ffmpeg ffmpeg] [--work dir]
 // Frames already in the work folder are kept, so an interrupted film carries on where it stopped.
 import { spawnSync } from 'node:child_process';
@@ -8,7 +8,7 @@ import { readFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { WORLDS } from '../../src/humans/looks.js';
+import { TONES as WORLDS } from '../../src/humans/sets.js';
 
 const [ recipeFile, out, ...rest ] = process.argv.slice( 2 ), o = { url: 'http://localhost:5173/', w: 640, h: 800, fps: 30, spp: 20, threads: 4, ffmpeg: 'ffmpeg' };
 for ( let i = 0; i < rest.length; i += 2 ) o[ rest[ i ].slice( 2 ) ] = rest[ i + 1 ];
@@ -23,7 +23,7 @@ const SETS = {
 if ( ! existsSync( join( work, 'take.json' ) ) ) console.log( run( 'node', [ join( here, 'dump.mjs' ), work, o.url, JSON.stringify( { recipe, fps: + o.fps } ), ...( o.chromium ? [ o.chromium ] : [] ) ] ).trim() );
 // an atlas exercise brings the view the studio shows it in
 const view = JSON.parse( readFileSync( join( work, 'take.json' ), 'utf8' ) ).view, SET = SETS[ recipe.exercise ] ?? { shot: { az: view.az, el: view.el, dist: Math.max( view.h * 1.18, view.w * 1.5, 1.5 ) / 0.425, at: view.at, cam: 0.0006 }, world: 'ultramarine' };
-const world = WORLDS[ o.world ?? recipe.world ?? SET.world ] ?? WORLDS[ SET.world ];
+const world = WORLDS[ o.world ?? recipe.world ?? recipe.set?.colour ?? SET.world ] ?? WORLDS[ SET.world ];
 const n = JSON.parse( readFileSync( join( work, 'take.json' ), 'utf8' ) ).frames.length, left = () => { const have = new Set( readdirSync( work ).filter( ( f ) => /^\d+\.png$/.test( f ) ) ); return ( o.only ? o.only.split( ',' ).map( Number ) : [ ...Array( n ).keys() ] ).filter( ( i ) => ! have.has( `${ String( i ).padStart( 4, '0' ) }.png` ) ); };
 const { cam, ...shot } = SET.shot;
 // short batches: Cycles holds several gigabytes, and a batch that dies is simply run again

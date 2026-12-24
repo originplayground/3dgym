@@ -12,10 +12,11 @@ import { BALANCE } from './balance.js';
 import { MINDBODY } from './mindbody.js';
 import { REHAB } from './rehab.js';
 import { STRETCHES } from './stretches.js';
+import { FLEX } from './flexibility.js';
 import { GYM } from './gym.js';
 import { Move } from './move.js';
 import { LIFTS, makeLift } from './lifts.js';
-export const MOVES = { ...LIFTS, ...STANDING, ...FLOOR, ...MACHINES, ...CABLES, ...BODYWEIGHT, ...FUNCTIONAL, ...POWER, ...MOBILITY, ...BALANCE, ...MINDBODY, ...REHAB, ...STRETCHES, ...GYM, ...CARDIO };
+export const MOVES = { ...LIFTS, ...STANDING, ...FLOOR, ...MACHINES, ...CABLES, ...BODYWEIGHT, ...FUNCTIONAL, ...POWER, ...MOBILITY, ...BALANCE, ...MINDBODY, ...REHAB, ...STRETCHES, ...FLEX, ...GYM, ...CARDIO };
 // where the frame of the machine does not stand in front of the lifter (found by casting rays from every joint)
 for ( const [ k, az, el ] of [ [ 'squat', 0.2, 0.05 ], [ 'pendulum', 1.15, 0.2 ], [ 'machinerow', 1.65, 0.12 ], [ 'highrow', 1.6, 0.08 ], [ 'frontpulldown', 1.5, 0.08 ], [ 'machinepress', 0.12, 0.16 ] ] ) MOVES[ k ] = { ...MOVES[ k ], view: { az, el } };
 // Front views: step aside where a column or console hides the athlete, and look down on someone lying on their back.
@@ -24,8 +25,8 @@ for ( const [ k, az, el ] of [ [ 'pulldown', - 0.62, 0.08 ], [ 'pushdown', - 0.6
 export const SECTIONS = {
 	Bodyweight: 'airsquat reverselunge sidelunge onelegsquat stepup sitstand wallsit heelraise singleleg pushup closepushup declinepushup benchdip dip pullup chinup invertedrow hangraise highplank plank sideplank copenhagen mountainclimber bicycle birddog deadbug superman bridge onelegbridge nordic clam'.split( ' ' ),
 	Functional: 'kbswing goblet frontsquat trapbar rfess splitsquat onelegrdl stepup farmer suitcase landminepress kbpress onearmrow cablerow chop pallof sitstand'.split( ' ' ),
-	Mobility: 'catcow openbook kneeroll childpose pressup downdog wallslide anklepump'.split( ' ' ),
-	Stretching: 'hamstretch seatedreach straddle butterfly quadstretch hipflexorstretch figure4 crossover kneechest calfstretch soleusstretch towelcalf doorchest tricepsstretch bicepsstretch latstretch crossarm sleeper wristflex wristext neckside neckturn sidebend openbook catcow childpose pressup kneeroll downdog'.split( ' ' ),
+	Mobility: 'catcow openbook kneeroll childpose pressup updog downdog wallslide anklepump'.split( ' ' ),
+	Stretching: 'hamstretch seatedreach straddle sidestraddle butterfly standham hurdler toetouch groinlunge outerhip quadstretch sidequad hipflexorstretch figure4 gluetwist pigeon crossover kneechest bothknees calfstretch soleusstretch towelcalf stepcalf doorchest chestclasp upperback tricepsstretch bicepsstretch latstretch tablelat crossarm sleeper wristflex wristext neckside levatorstretch neckturn sidebend chairtwist openbook needle catcow childpose pressup updog kneeroll downdog'.split( ' ' ),
 	'Shoulder rehab': 'codman crossarm sleeper wallslide traprise wristlower scaption sideer cableer cableir'.split( ' ' ),
 	'Back & neck rehab': 'chintuck neckturn pelvictilt kneeroll birddog kneechest pressup pronehipext'.split( ' ' ),
 	'Hip & knee rehab': 'quadset shortarc heelslide kneeext slr quadstretch stepdown stepup sitstand pronehipext sideadd sidelift clam hipextstand bridge'.split( ' ' ),

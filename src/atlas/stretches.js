@@ -9,17 +9,17 @@ import { sitSetup, sitDown, seated, hangs } from './rehab.js';
 import { seat } from './balance.js';
 
 const sg = ( i ) => i ? - 1 : 1, none = [], MAT = 0.018, UP = V( 0, 1, 0 ), X = V( 1, 0, 0 ), O = V( 0, MAT, 0 ), GROUP = 'Stretching';
-const plain = async () => K.group( K.mat( { l: 0.01, w: 0.01, h: 0.001 } ) ), HOLD = { up: 2.2, hold: 6, down: 2, pause: 0.8 };
+export const plain = async () => K.group( K.mat( { l: 0.01, w: 0.01, h: 0.001 } ) ), HOLD = { up: 2.2, hold: 6, down: 2, pause: 0.8 };
 const BACK4 = ( s ) => [ 'palm', 'f2', 'f3', 'f4' ].map( ( k ) => k + s );
 /** A leg whose ankle joint has to be at A, the knee pointing towards `pole`: as joint angles, so that the foot follows the shin. */
-function legTo( e, hips, q, i, A, pole, ankle = 0 ) {
+export function legTo( e, hips, q, i, A, pole, ankle = 0 ) {
 
 	const D = e.D, H = V( sg( i ) * D.hipX, 0, 0 ).applyQuaternion( q ).add( hips ), d = A.clone().sub( H ), L = Math.min( d.length(), ( D.thigh + D.shank ) * 0.999 ), c = ( D.thigh ** 2 + L * L - D.shank ** 2 ) / ( 2 * D.thigh * L ); d.normalize(); const n = pole.clone().addScaledVector( d, - pole.dot( d ) ).normalize(), k = H.clone().addScaledVector( d, D.thigh * c ).addScaledVector( n, D.thigh * Math.sqrt( Math.max( 0, 1 - c * c ) ) ), th = k.clone().sub( H ).normalize(), sh = H.clone().addScaledVector( d, L ).sub( k ).normalize(), inv = q.clone().invert(), bend = sh.clone().addScaledVector( th, - sh.dot( th ) );
 	return { dir: th.applyQuaternion( inv ), bend: bend.applyQuaternion( inv ), knee: Math.acos( Math.max( - 1, Math.min( 1, ( L * L - D.thigh ** 2 - D.shank ** 2 ) / ( 2 * D.thigh * D.shank ) ) ) ) / rad, ankle };
 
 }
 /** Sitting on the mat with straight legs: seat and heels let down onto it, at the start and at the end of the lean. */
-function floorSit( e ) { const S = e.S; for ( let n = 0; n < 2; n ++ ) for ( const j of [ 0, 1 ] ) { S.y[ j ] = e.press( ( x ) => { S.y[ j ] = x; }, 0.04, 0.2, 'seat', { p: j, o: O, sink: 0.012 } ); S.f[ j ] = e.press( ( x ) => { S.f[ j ] = x; }, 70, 100, 'foot shin thigh', { p: j, o: O, sink: 0.004 } ); } }
+export function floorSit( e ) { const S = e.S; for ( let n = 0; n < 2; n ++ ) for ( const j of [ 0, 1 ] ) { S.y[ j ] = e.press( ( x ) => { S.y[ j ] = x; }, 0.04, 0.2, 'seat', { p: j, o: O, sink: 0.012 } ); S.f[ j ] = e.press( ( x ) => { S.f[ j ] = x; }, 70, 100, 'foot shin thigh', { p: j, o: O, sink: 0.004 } ); } }
 
 export const STRETCHES = {
 	figure4: {

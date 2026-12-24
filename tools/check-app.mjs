@@ -16,7 +16,7 @@ const set = ( p, key ) => until( p, ( k ) => gym3d.V.key === k && gym3d.live(), 
 const JOBS = {
 	async pick( who, part ) { // every exercise, from the list, as a click
 
-		const { p, errors, close } = await visit( `who=${ who }&key=airsquat` ), keys = await p.evaluate( () => [ ...new Set( [ ...document.querySelectorAll( '#list [data-go]' ) ].map( ( b ) => b.dataset.go ) ) ] ); if ( ! part ) ok( `${ who }: 162 exercises listed`, keys.length === 162, keys.length ); const wrong = [];
+		const { p, errors, close } = await visit( `who=${ who }&key=airsquat` ), keys = await p.evaluate( () => [ ...new Set( [ ...document.querySelectorAll( '#list [data-go]' ) ].map( ( b ) => b.dataset.go ) ) ] ); if ( ! part ) ok( `${ who }: 180 exercises listed`, keys.length === 180, keys.length ); const wrong = [];
 		for ( const k of keys.filter( ( _, i ) => i % 2 === part ) ) { await press( p, `#list [data-go="${ k }"]` ); if ( ! await set( p, k ) ) { wrong.push( `${ k } did not load` ); continue; } const r = await p.evaluate( () => ( { off: gym3d.live().list.filter( ( c ) => ! c.ok ).map( ( c ) => c.label ), title: document.querySelector( '#name' ).textContent, joints: gym3d.live().joints.length, slack: gym3d.V.e.slack } ) ); if ( r.off.length || ! r.title || r.joints < 3 || r.slack > 0.01 ) wrong.push( `${ k } ${ JSON.stringify( r ) }` ); await press( p, '[data-tab=why]' ); if ( await p.locator( '#body .claim' ).count() < 1 ) wrong.push( `${ k } has no evidence` ); await press( p, '[data-tab=form]' ); }
 		ok( `${ who } ${ part + 1 }/2: each one loads, meets its standards and shows its evidence`, ! wrong.length, wrong.join( '; ' ) ); ok( `${ who } ${ part + 1 }/2: no errors`, ! errors.length, errors.slice( 0, 3 ).join( ' | ' ) ); await close();
 

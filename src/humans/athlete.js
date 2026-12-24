@@ -11,6 +11,7 @@ import { Glow } from '../atlas/glow.js';
 import { Correctives } from '../atlas/correct.js';
 import { MuscleMap } from '../atlas/muscles.js';
 import { MOVES } from '../atlas/catalogue.js';
+import { setOf } from './sets.js';
 
 export { LOOK };
 
@@ -21,7 +22,7 @@ export function complete( r = {} ) {
 	const base = defaults( exercise, who ), form = pick( base, r.form ); for ( const k in form ) form[ k ] = THREE.MathUtils.clamp( form[ k ], X.form[ k ].min, X.form[ k ].max );
 	const tempo = pick( tempoOf( X ), r.tempo ), lim = limits( X ); for ( const k in tempo ) tempo[ k ] = THREE.MathUtils.clamp( tempo[ k ], ...lim[ k ] );
 	const look = lookOf( who, r.look );
-	return { version: 1, name: String( r.name ?? ( who === 'male' ? 'Kai' : 'Nova' ) ).slice( 0, 40 ), who, exercise, shape: num( r.shape ), look, form, tempo, load: X.loads.includes( r.load ) ? r.load : X.start?.[ who ] };
+	return { version: 1, name: String( r.name ?? ( who === 'male' ? 'Kai' : 'Nova' ) ).slice( 0, 40 ), who, exercise, shape: num( r.shape ), look, form, tempo, load: X.loads.includes( r.load ) ? r.load : X.start?.[ who ], set: setOf( r.set ) };
 
 }
 

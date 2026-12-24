@@ -41,6 +41,20 @@ Hairstyles and colours follow 2026 stylist and magazine round-ups ([men](https:/
 
 Hair is grown from the athlete's own scalp, so it follows the head sliders. `node tools/studio/thumbs.mjs <url>` redraws the pictures on the buttons.
 
+## Backgrounds
+
+The **Background** button in the top bar changes what stands behind the athlete. The house look, the exercise's name in tall letters, is now one of 18 ready-made backgrounds:
+
+- **Places:** gym floor, locker room, rooftop at night, running track, desert dusk, soft dawn
+- **Sets:** white studio, blackout, ring light, arches, steps, curtains, fins, plain wall
+- **Words:** the exercise, the athlete's name, or your own (12 letters, A to Z)
+
+Colour (17), scene (13) and word can also be mixed by hand, or asked for in a message ("put him on a rooftop at night"). The equipment takes the colour too. A background is saved with the athlete and undone in one step, and it sends no stage back for review. The body, face and hair cards take only the colour, so nothing distracts from the shape.
+
+The bundled films were rendered on the house sets, so choosing a background switches those cards to the live athlete. A film you render yourself keeps the background's colour, not its scene.
+
+The list is in `src/humans/sets.js`, the scenes in `src/studio/scenes.js`. `node tools/studio/thumbs.mjs <url> <chromium> sets` redraws the pictures. `check:studio` (`backgrounds`) makes sure no scene touches the athlete or the equipment of any exercise, from both angles.
+
 ## The lifts
 
 Atlas exercises are held to the atlas's cited standards ([how](ATLAS.md#how-a-movement-is-held-to-its-standard)). A body changed a long way can outgrow a real machine's settings; the checklist then shows which standard is missed instead of hiding it. The three original lifts:
@@ -72,4 +86,4 @@ npm run build:studio     # dist-studio/, a static folder. Paths are relative, so
 npm run dev & npm run check:studio -- http://localhost:5173/
 ```
 
-`check:studio` covers plain-language edits, form after strong body edits, a full set of every lift at 60 Hz, every atlas exercise (`library`), every ready-made style (`styles`), typing (`typing`), and the whole wizard. `tools/humans/build.sh` rebuilds the athletes from source.
+`check:studio` covers plain-language edits, form after strong body edits, a full set of every lift at 60 Hz, every atlas exercise (`library`), every ready-made style (`styles`), the backgrounds (`backgrounds`, `backdrop`), typing (`typing`), and the whole wizard. `tools/humans/build.sh` rebuilds the athletes from source.

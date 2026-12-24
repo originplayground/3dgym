@@ -1,8 +1,11 @@
 #!/usr/bin/env node
-// Holds the studio to its promises, in a real browser.   node tools/studio/check-studio.mjs http://localhost:5173/ [chromium] [language|bodies|motion|claude|film|flow|library|styles|typing]
+// Holds the studio to its promises, in a real browser.   node tools/studio/check-studio.mjs http://localhost:5173/ [chromium] [language|bodies|motion|claude|film|flow|library|styles|typing|people|backgrounds|backdrop]
 //   library   every atlas exercise in the studio, on both people, passes its form checks; on a far-changed body it must solve, and any standard that body cannot meet on that equipment is listed as a note, as the form card shows it (SHARD=1/4 takes every fourth)
 //   styles    every ready-made hairstyle grows from the scalp and leaves the face free; every preset is recognised, and undone in one step
 //   typing    words with spaces in them can be typed everywhere, and pick an exercise
+//   backgrounds  every ready-made background builds, stands clear of the athlete and the equipment of every exercise from both angles, is undone in one step, saved, reopened and
+//             sends nothing back for review (SHARD=1/4 takes every fourth exercise)
+//   backdrop  choosing one by hand and in words
 //   language  plain requests become the right changes, and named numbers are met on the tape
 //   bodies    every lift still passes its form checks after strong body edits, for both people; the one exception is a lifter who has used up
 //             the machine itself (seat on its lowest pin, handles at the end of their travel), which the studio reports to the user
@@ -14,6 +17,41 @@ const b = await chromium.launch( { executablePath: exe || undefined, args: [ '--
 const open = async () => { const p = await b.newPage( { viewport: { width: 1280, height: 820 } } ); p.on( 'pageerror', ( e ) => t( false, `page error: ${ e.message }` ) ); await p.goto( `${ url }studio.html` ); await p.waitForFunction( 'window.__studio', null, { timeout: 90000 } ); return p; };
 const idle = ( p ) => p.waitForFunction( () => window.__studio.idle() && ! Object.values( window.__studio.S.status ).includes( 'working' ), null, { timeout: 90000 } );
 const jobs = {
+	async backgrounds() {
+
+		const [ k, of ] = ( process.env.SHARD ?? '1/1' ).split( '/' ).map( Number ), p = await open();
+		const far = await p.evaluate( async ( [ k, of ] ) => {
+
+			const st = window.__studio, v = st.viewer, { SCENES, SETS, TONES } = await import( '/src/humans/sets.js' ), { EXERCISES } = await import( '/src/humans/library.js' ), { VIEWS } = await import( '/src/studio/viewer.js' ), out = [], front = {}, Q = v.cam.position.clone(), I = v.cam.matrixWorld.clone(), c = document.createElement( 'canvas' ); c.width = 60; c.height = 72;
+			const points = ( o, f, step ) => o.traverseVisible( ( m ) => { const a = m.isMesh && m.geometry?.attributes.position; if ( ! a ) return; for ( let k = 0; k < ( m.isInstancedMesh ? m.count : 1 ); k ++ ) { if ( m.isInstancedMesh ) m.getMatrixAt( k, I ); for ( let i = 0; i < a.count; i += step ) { m.getVertexPosition( i, Q ); if ( m.isInstancedMesh ) Q.applyMatrix4( I ); m.localToWorld( Q ); f( Q, m ); } } } );
+			// how far forward each scene comes; what lies flat on the floor is walked on, not run into
+			for ( const scene of Object.keys( SCENES ) ) for ( const tier of [ 'high' ] ) { v.tier = tier; await v.backdrop( { scene, colour: 'noir' }, 'KAI' ); if ( ! v.scenery ) continue; const g = v.scenery; g.position.set( 0, 0, 0 ); g.rotation.y = 0; g.updateMatrixWorld( true ); let z = - 99; points( g, ( q ) => { if ( q.y > 0.06 && Math.abs( q.x ) < 1.6 ) z = Math.max( z, q.z ); }, 1 ); front[ scene ] = z; }
+			let n = 0, most = 9, at = '';
+			for ( const [ i, exercise ] of Object.keys( EXERCISES ).entries() ) if ( i % of === k - 1 ) for ( const who of [ 'male' ] ) { await v.apply( { who, exercise, shape: {}, set: { scene: 'studio' } } ); for ( const view of [ 'form-front', 'form-left' ] ) { v.draw( c, view, { dt: 0 } ); const s = VIEWS[ view ]( v.a ), sn = Math.sin( s.az ), cs = Math.cos( s.az ); let back = 9; const see = ( q ) => { const x = q.x - s.at.x, z = q.z - s.at.z, lx = cs * x - sn * z, lz = sn * x + cs * z; if ( q.y < 2.6 && Math.abs( lx ) < 1.6 ) if ( lz < back ) back = lz; }; v.a.group.updateMatrixWorld( true ); points( v.a.group, see, 23 ); const room = back + v.behind( s ) + v.scenery.userData.front; n ++; if ( room < most ) { most = room; at = `${ exercise } ${ view }`; } if ( room < 0.03 ) out.push( `${ who } ${ exercise } ${ view }: ${ ( room * 100 ).toFixed( 0 ) } cm` ); } }
+			const looks = {}; for ( const [ key, x ] of k === 1 ? Object.entries( SETS ) : [] ) { await v.apply( { who: 'female', exercise: 'pulldown', shape: {}, name: 'Nova', set: x.set } ); const b = document.createElement( 'canvas' ); b.width = 120; b.height = 144; v.draw( b, 'form-front', { dt: 0 } ); const d = b.getContext( '2d' ).getImageData( 0, 0, 120, 60 ).data; let h = 0; for ( let i = 0; i < d.length; i += 40 ) h = ( h * 31 + ( d[ i ] >> 3 ) * 7 + ( d[ i + 1 ] >> 3 ) * 3 + ( d[ i + 2 ] >> 3 ) ) | 0; looks[ key ] = h; }
+			return { out, n, front, most, at, same: Object.keys( looks ).length - new Set( Object.values( looks ) ).size, tones: Object.values( TONES ).every( ( w ) => Object.values( w ).every( ( q ) => q !== undefined && q === q ) ) };
+
+		}, [ k, of ] );
+		console.log( `     scenes begin ${ Object.entries( far.front ).map( ( [ s, z ] ) => `${ s } ${ ( - z ).toFixed( 2 ) }` ).join( ', ' ) } m behind; ${ far.n } views, least room ${ ( far.most * 100 ).toFixed( 0 ) } cm (${ far.at })` );
+		t( far.n > 0 && ! far.out.length, `scenery runs into ${ far.out.join( '; ' ) }` ); t( ! far.same, 'two ready-made backgrounds look the same' ); t( far.tones, 'a colour lacks a tone' ); await p.close();
+
+	},
+	async backdrop() { // the picker, as a person uses it
+
+		const p = await open();
+		const S = ( e ) => p.evaluate( `JSON.stringify( window.__studio.S.${ e } )` ), pick = async ( kind, to ) => { await p.evaluate( ( q ) => document.querySelector( q ).click(), `[data-set="${ kind }"][data-to="${ to }"]` ); await idle( p ); };
+		await p.click( '#w-new' ); await p.waitForTimeout( 600 ); await p.evaluate( () => window.__studio.load( { who: 'male', exercise: 'squat' } ) ); await idle( p ); t( await S( 'recipe.set' ) === '{}', 'a recipe from before keeps the usual background' );
+		await p.evaluate( () => document.querySelector( '[data-do=start]' ).click() ); await p.waitForFunction( () => window.__studio.S.status.previews === 'review', null, { timeout: 90000 } ); await p.evaluate( () => window.__studio.approve( 'previews' ) ); await idle( p ); await p.evaluate( () => window.__studio.approve( 'body' ) ); await idle( p );
+		t( await p.evaluate( () => !! document.querySelector( '[data-id=form] figure video' ) ), 'the film stands beside the movement at first' ); const was = await S( 'status' );
+		await p.evaluate( () => document.querySelector( '#tools [data-do=backdrop]' ).click() ); await pick( 'all', 'roof' ); t( await S( 'recipe.set' ) === '{"colour":"midnight","scene":"roof"}' && await S( 'approved.set' ) === await S( 'recipe.set' ), 'one tap sets the rooftop on both sides' ); t( await p.evaluate( () => document.querySelector( '[data-set=all][data-to=roof]' ).getAttribute( 'aria-pressed' ) === 'true' ), 'the chosen one is marked' );
+		await pick( 'scene', 'arches' ); await pick( 'colour', 'lilac' ); t( await S( 'recipe.set' ) === '{"colour":"lilac","scene":"arches"}', 'scene and colour apart' ); await pick( 'scene', 'word' ); await pick( 'word', 'own' ); await p.focus( '#setword' ); await p.keyboard.type( 'go! 4 big', { delay: 30 } ); await idle( p ); t( JSON.parse( await S( 'recipe.set' ) ).text === 'GO BIG', `own word: ${ await S( 'recipe.set' ) }` );
+		await p.evaluate( () => document.querySelector( '#dialog [data-x]' ).click() ); await p.waitForTimeout( 1500 ); await idle( p ); t( await S( 'status' ) === was, 'a background sends nothing back for review' ); t( await p.evaluate( () => ! document.querySelector( '[data-id=form] figure video' ) ), 'the film gives way to the chosen background' );
+		await p.evaluate( () => document.querySelector( '[data-do=undo]' ).click() ); await p.waitForTimeout( 400 ); await idle( p ); t( JSON.parse( await S( 'recipe.set' ) ).text === undefined, 'a typed word is undone in one step' );
+		const saved = await p.evaluate( () => localStorage.getItem( 'gym3d-studio' ) ); await p.evaluate( ( j ) => window.__studio.load( JSON.parse( j ) ), saved ); await idle( p ); t( JSON.parse( await S( 'recipe.set' ) ).colour === 'lilac', 'reopened with its background' );
+		await p.evaluate( () => window.__studio.load( { who: 'male', exercise: 'squat', set: { colour: '__proto__', scene: 'moon', word: 'own', text: '<b>é 9' } } ) ); await idle( p ); t( await S( 'recipe.set' ) === '{"word":"own","text":"BE"}', `unknown parts are dropped: ${ await S( 'recipe.set' ) }` );
+		await p.evaluate( () => window.__studio.think( 'body', 'put him on a rooftop at night, broader shoulders' ) ); await idle( p ); t( JSON.parse( await S( 'recipe.set' ) ).scene === 'roof' && JSON.parse( await S( 'recipe.shape' ) ).shoulders > 0, 'asked for in words, with an edit beside it' ); await p.close();
+
+	},
 	async language() {
 
 		const p = await open(), r = ( x, s ) => p.evaluate( ( [ x, s ] ) => window.__studio.read( x, s, window.__studio.S.recipe ), [ x, s ] );

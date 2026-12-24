@@ -20,13 +20,22 @@ Every card opens with one-tap starting points. Each one only moves the same slid
 
 | Card | Choices |
 |---|---|
-| Hair, Kai | Textured crop, buzz, fade, side part, slick back, afro, twists, mullet |
-| Hair, Nova | High and low ponytail, braid, top bun, bob, long bob, pixie, afro |
-| Hair colour | Ten, soft black to silver |
-| Body | Nine builds, runner to powerlifter |
-| Head | Seven outlines: as scanned, oval, round, square, heart, diamond, long. Seven skin tones |
-| Clothing | Ten colourways |
+| New person | A different, complete person at each tap: build, face, skin, hair and outfit |
+| Hair | 14 styles for each athlete, from shaved head, buzz cut and locs to braid, big curls and long and straight. Ten colours, tip colour, grey strands |
+| Beard | Eight, clean to long, with stubble and length |
+| Body | 17 builds, runner to powerlifter |
+| Head | Seven outlines, sliders for features, and freckles, moles, vitiligo, blush, brows and make-up |
+| Skin | Seven complexions per athlete, then tone and undertone |
+| Tops | 13: tees, tanks, compression, mock-neck, half-zip, sweatshirt, three hoodies, track jacket |
+| Bottoms | Kai 11, Nova 12: five kinds of shorts, tights, joggers, track, wide-leg and parachute pants |
+| Cloth | Nine patterns, four print sizes, two colours a piece, fit from close to loose |
+| Extras | Eyewear, caps, beanie, headphones, earrings, chains, watch, wristbands and wraps, knee sleeves, sock heights |
+| Outfits | 19 complete ones |
 | Movement | Four rhythms |
+
+Choosing one from every list already gives over a trillion combinations for each athlete, before any slider moves. Clothes never change the technique: the body is always measured in its close-fitting kit.
+
+For a stretch, the **Muscles** button on the Movement card reads **Stretch** and lights the muscle being lengthened in blue ([how](ATLAS.md#where-the-facts-come-from)).
 
 Hairstyles and colours follow 2026 stylist and magazine round-ups ([men](https://www.latest-hairstyles.com/galleries/trending-haircuts-for-men-in-2026.html), [most searched](https://therighthairstyles.com/the-most-searched-hairstyles-of-2026-uk-and-us/), [gym hair](https://www.gymshark.com/blog/article/best-workout-hairstyles), [hair colour](https://www.marieclaire.com/beauty/hair/spring-2026-hair-color-trends/), [activewear colour](https://www.whowhatwear.com/fashion/trends/activewear-trends-2026)). Those are editors' picks, not sales figures. The builds and rhythms are this project's own set; no source ranks them.
 

@@ -148,6 +148,36 @@ const jobs = {
 		for ( const [ x, stage, f ] of [ [ 'give her a braid', 'hair', ( o ) => o.look.style === 'braid' ], [ 'low ponytail and copper', 'hair', ( o ) => o.look.style === 'lowpony' && o.look.hair === '#8f4522' ], [ 'long bob', 'hair', ( o ) => o.look.style === 'lob' ], [ 'swimmer', 'body', ( o ) => o.shape.shoulders > 0.4 ], [ 'heart shaped face', 'head', ( o ) => o.shape.chinWidth < 0 ], [ 'mocha set', 'kit', ( o ) => o.look.top === '#7a5a48' ], [ 'Nova doing kettlebell swings', 'body', ( o ) => o.exercise === 'kbswing' ], [ 'front squat', 'body', ( o ) => o.exercise === 'frontsquat' ], [ 'heavier', 'body', ( o ) => ! o.exercise ] ] ) { const o = await say( x, stage ); t( o && f( o ), `“${ x }”: ${ JSON.stringify( o ) }` ); } await p.close();
 
 	},
+	/** Everybody the pickers and the dice can make: every garment on four bodies, every accessory, and strangers who still lift by the book. */
+	async people() {
+
+		const [ page, of ] = ( process.env.SHARD ?? '1/1' ).split( '/' ).map( Number ), whos = of === 1 ? [ 'male', 'female' ] : [ [ 'male', 'female' ][ ( page - 1 ) % 2 ] ];
+		for ( const who of whos ) {
+
+			const p = await open(); await p.evaluate( ( w ) => window.__studio.viewer.use( w ), who );
+			const dress = await p.evaluate( async ( who ) => {
+
+				const s = window.__studio, W = await import( '/src/humans/wardrobe.js' ), T = await import( '/src/humans/tailor.js' ), o = [], ends = [ {}, { weight: 0.95, stomach: 0.8, armSoft: 0.8, legSoft: 0.8 }, { weight: - 0.95, muscle: - 0.9, height: - 0.9 }, { muscle: 1, height: 0.9, shoulders: 0.9, thighs: 0.9 } ];
+				for ( const f of [ 'topCut', 'bottomCut', 'sockCut' ] ) for ( const [ n, cut ] of Object.keys( W.optionsOf( f, who ) ).entries() ) {
+
+					await s.viewer.apply( { who, exercise: 'airsquat', shape: ends[ n % 4 ], look: { [ f ]: cut } } ); const H = s.viewer.a.human, m = H.meshes[ T.SLOT[ who ][ f ] ], g = m.geometry, P = g.attributes.position.array, N = g.attributes.normal.array, off = g.userData.off; let bad = 0, thin = 9, big = 0; for ( let i = 0; i < P.length; i ++ ) if ( ! Number.isFinite( P[ i ] ) || ! Number.isFinite( N[ i ] ) ) bad ++;
+					if ( cut !== 'own' ) for ( const v of off ) { thin = Math.min( thin, v ); big = Math.max( big, v ); } const sh = g.index.array; let long = 0; for ( let i = 0; i < sh.length; i += 3 ) for ( const [ a, b ] of [ [ 0, 1 ], [ 1, 2 ], [ 2, 0 ] ] ) { const x = sh[ i + a ] * 3, y = sh[ i + b ] * 3; long = Math.max( long, Math.hypot( P[ x ] - P[ y ], P[ x + 1 ] - P[ y + 1 ], P[ x + 2 ] - P[ y + 2 ] ) ); } o.push( [ `${ f } ${ cut }`, bad, cut === 'own' ? 1 : thin * 1000, big * 1000, long * 1000, P.length / 3 ] );
+
+				} return o;
+
+			}, who ); for ( const [ n, bad, thin, big, long, count ] of dress ) t( ! bad && thin > 0 && big < 160 && long < 90 && count > 300, `${ who } ${ n }: ${ count } points, ${ thin.toFixed( 1 ) } to ${ big.toFixed( 0 ) } mm off the skin, longest edge ${ long.toFixed( 0 ) } mm${ bad ? `, ${ bad } broken` : '' }` );
+			const crowd = await p.evaluate( async ( who ) => {
+
+				const s = window.__studio, W = await import( '/src/humans/wardrobe.js' ), L = await import( '/src/studio/presets.js' ), A = await import( '/src/humans/athlete.js' ); let q = 77; const rnd = () => { q = q * 16807 % 2147483647; return q / 2147483647; }, sl = s.viewer.a.editor.sliders, all = [], o = [], cards = [ 'body', 'head', 'hair', 'kit' ]; let odd = 0;
+				for ( let i = 0; i < 500; i ++ ) { const c = L.someone( who, sl, cards, rnd ), r = A.complete( { who, ...c } ); for ( const k in c.look ) if ( r.look[ k ] !== c.look[ k ] ) odd ++; if ( c.shape.age < - 0.25 || Object.values( c.shape ).some( ( v ) => ! ( Math.abs( v ) <= 1 ) ) ) odd ++; all.push( JSON.stringify( [ r.shape, r.look ] ) ); }
+				for ( const exercise of [ 'airsquat', 'pushup', 'curl', 'splitsquat', 'ohp', 'rdl', 'plank', 'bridge' ] ) { const c = L.someone( who, sl, cards, rnd ), t0 = performance.now(); await s.viewer.apply( { who, exercise, ...c } ); const a = s.viewer.a, bad = a.report.list.filter( ( x ) => ! x.ok ); o.push( [ exercise, bad.map( ( x ) => `${ x.name } ${ x.value }` ).join( '; ' ), performance.now() - t0, [ c.look.topCut, c.look.bottomCut, c.look.headwear ].join( ' ' ) ] ); }
+				return { alike: all.length - new Set( all ).size, odd, o, n: W.variety( who ) };
+
+			}, who ); t( ! crowd.alike && ! crowd.odd, `${ who }: 500 strangers, ${ crowd.alike } alike, ${ crowd.odd } out of range; the pickers alone make ${ crowd.n.toExponential( 1 ) } combinations` ); for ( const [ x, bad, ms, wear ] of crowd.o ) t( ! bad, `${ who } stranger, ${ x }, ${ wear }: ${ bad || 'all form checks pass' } (${ ms.toFixed( 0 ) } ms)` ); await p.close();
+
+		}
+
+	},
 	async typing() {
 
 		const p = await open(), words = 'make the waist a bit narrower', idle2 = () => idle( p ); await p.click( '#w-new' ); await p.waitForTimeout( 1400 );

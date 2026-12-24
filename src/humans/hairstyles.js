@@ -70,13 +70,14 @@ export function lay( S, key, K, length = 1 ) {
 		if ( key === 'bald' ) { for ( let k = 0; k < K; k ++ ) put( k, px, py, pz ); continue; }
 		if ( key === 'twists' || key === 'locs' ) { // two strands rolled round each other: a rope from the middle of its own square of scalp
 
-			const j = L.at[ lk ], cx = R[ j ], cy = R[ j + 1 ], cz = R[ j + 2 ]; let bx = cx - C[ 0 ], by = cy - C[ 1 ], bz = cz - C[ 2 ]; const rb = Math.hypot( bx, by, bz ); bx /= rb; by /= rb; bz /= rb; const h = up( 0.0, 0.07 ), loc = key === 'locs', len = ( loc ? 0.10 + 0.03 * h : 0.020 + 0.030 * h ) * length * ( 0.85 + 0.3 * t0 ), tx = ( t1 - 0.5 ) * 0.9, tz = ( t2 - 0.5 ) * 0.9; let qx = cx, qy = cy, qz = cz, dx = bx + tx, dy = by, dz = bz + tz, s = 1 / Math.hypot( dx, dy, dz ); dx *= s; dy *= s; dz *= s;
+			const j = L.at[ lk ], cx = R[ j ], cy = R[ j + 1 ], cz = R[ j + 2 ]; let bx = cx - C[ 0 ], by = cy - C[ 1 ], bz = cz - C[ 2 ]; const rb = Math.hypot( bx, by, bz ); bx /= rb; by /= rb; bz /= rb; const h = up( 0.0, 0.07 ), loc = key === 'locs', len = ( loc ? 0.10 + 0.03 * h : 0.020 + 0.030 * h ) * length * ( 0.85 + 0.3 * t0 ), tx = ( t1 - 0.5 ) * 0.9, tz = ( t2 - 0.5 ) * 0.9; let qx = cx, qy = cy, qz = cz, dx = bx + tx + ( loc ? ( cx >= 0 ? 1 : - 1 ) * 0.7 * ss( ear, ear + 0.07, cz ) : 0 ), dy = by, dz = bz + tz, s = 1 / Math.hypot( dx, dy, dz ); dx *= s; dy *= s; dz *= s;
 			const a0 = u * 6.283, half = u < 0.5 ? 0 : Math.PI, rr = 0.0032 * Math.sqrt( v );
 			for ( let k = 0; k < K; k ++ ) {
 
 				const t = k / ( K - 1 ), g = ss( 0, 0.24, t ), f = ( 1 - 0.55 * ss( 0.8, 1, t ) ) * ( loc ? 0.0029 : 0.0021 ), ph = t * ( loc ? K > 12 ? 20 : 5 : 15 ) + half; let ex = dy, ey = - dx, ez = 0; const el = Math.hypot( ex, ey ) || 1; ex /= el; ey /= el; const fx = dy * ez - dz * ey, fy = dz * ex - dx * ez, fz = dx * ey - dy * ex, ca = Math.cos( ph ) * f + Math.cos( a0 ) * rr * 0.75, sa = Math.sin( ph ) * f + Math.sin( a0 ) * rr * 0.75;
 				const x = qx + ex * ca + fx * sa, y = qy + ey * ca + fy * sa, z = qz + ez * ca + fz * sa; put( k, px + ( x - px ) * g, py + ( y - py ) * g, pz + ( z - pz ) * g ); if ( ! k ) put( 0, px, py, pz );
 				const st = len / ( K - 1 ); dy -= loc ? 0.42 : 0.16; s = 1 / Math.hypot( dx, dy, dz ); dx *= s; dy *= s; dz *= s; qx += dx * st; qy += dy * st; qz += dz * st; let vx = qx - C[ 0 ], vy = qy - C[ 1 ], vz = qz - C[ 2 ]; const r = Math.hypot( vx, vy, vz ), m = S.surf( vx / r, vy / r, vz / r ) + 0.0045; if ( r < m ) { qx = C[ 0 ] + vx / r * m; qy = C[ 1 ] + vy / r * m; qz = C[ 2 ] + vz / r * m; }
+				if ( loc && qz > ear + 0.005 && qy < eye + 0.060 ) { const w = 0.066 * ss( eye + 0.060, eye + 0.018, qy ), sd = cx >= 0 ? 1 : - 1; if ( qx * sd < w ) qx = sd * w; } /* parted: beside the face, not across it */
 
 			} continue;
 

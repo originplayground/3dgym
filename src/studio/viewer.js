@@ -60,7 +60,7 @@ export class Viewer {
 	draw( canvas, view, { dt = - 1, orbit = [ 0, 0, 1 ], neutral = false } = {} ) {
 
 		const a = this.a; if ( ! a?.recipe || ! canvas.width ) return; const at = typeof view === 'function' ? view : VIEWS[ view ], probe = at( a ); this.pose( !! probe.stand, dt ); const s = at( a ), w = Math.min( canvas.width, this.max[ 0 ] ), h = Math.min( canvas.height, this.max[ 1 ] ), c = this.cam;
-		if ( neutral ) a.human.paint( { top: 0x8d8f91, bottom: 0x7d7f82, shoe: 0xb9b9b6, socks: 0xb9b9b6 } );
+		if ( neutral ) a.human.paint( { top: 0x8d8f91, bottom: 0x7d7f82, shoe: 0xb9b9b6, socks: 0xb9b9b6, topPat: 'plain', bottomPat: 'plain', print: 'none' } );
 		const az = s.az + orbit[ 0 ], el = THREE.MathUtils.clamp( ( s.el ?? 0.03 ) + orbit[ 1 ], - 0.12, 1.2 ), d = s.dist * orbit[ 2 ] * Math.max( 1, ( s.stand ? 0.44 : 0.78 ) / ( w / h ) );
 		c.aspect = w / h; c.position.set( Math.sin( az ) * Math.cos( el ), Math.sin( el ), Math.cos( az ) * Math.cos( el ) ).multiplyScalar( d ).add( s.at ); c.position.y = Math.max( 0.06, c.position.y ); c.lookAt( s.at ); c.updateProjectionMatrix();
 		this.stage.word( s.stand ? null : { text: s.word, az, x: s.at.x, z: s.at.z, back: 2.4, fit: 0.44 * ( d + 2.4 ) * c.aspect * 0.92, tall: 0.44 * ( d + 2.4 ) * 0.86, stretch: 2.2 }, true );

@@ -63,7 +63,7 @@ export class Editor {
 		}
 		for ( const k of Object.values( slots ) ) fields[ k ] ??= { F: this.stock[ k ].F, all: this.stock[ k ].all, roomy: 0 }; const bare = Object.values( slots ).every( ( k ) => this.map[ k ] === this.stock[ k ].map );
 		for ( const k of [ 'body', 'head' ] ) { const f = H.meshes[ k ].geometry.attributes._field, own = T.skinField[ k ], map = this.map[ k ]; for ( let i = 0; i < map.length; i ++ ) { let c = - 0.05; for ( const q in fields ) c = Math.max( c, fields[ q ].F[ map[ i ] ] - fields[ q ].roomy ); f.setX( i, bare ? own[ i * 4 ] : Math.min( 0.05, - c ) ); } f.needsUpdate = true; } // skin well inside a garment is not drawn
-		this.worn = sig; this.wornBy = want; this.tailored = ! bare; this.ex = null; const v = this.values; this.values = {}; this.again = true; this.set( v ); this.again = false; return true;
+		H.touchPoints = null; this.worn = sig; this.wornBy = want; this.tailored = ! bare; this.ex = null; const v = this.values; this.values = {}; this.again = true; this.set( v ); this.again = false; return true;
 
 	}
 
@@ -75,7 +75,8 @@ export class Editor {
 		const { d, jd, rows, h } = this; d.fill( 0 ); jd.fill( 0 );
 		for ( const [ k, x ] of Object.entries( v ) ) { const e = this.by[ k ].ends[ x < 0 ? 0 : 1 ], a = Math.abs( x ), s = e.scale * a; for ( let i = 0; i < e.index.length; i ++ ) { const j = e.index[ i ] * 3; d[ j ] += e.delta[ i * 3 ] * s; d[ j + 1 ] += e.delta[ i * 3 + 1 ] * s; d[ j + 2 ] += e.delta[ i * 3 + 2 ] * s; } for ( let i = 0; i < jd.length; i ++ ) jd[ i ] += e.joints[ i ] * a; }
 		this.mix( d, rows ); const p = this.r0.slice(); for ( let i = 0; i < p.length; i ++ ) p[ i ] += rows[ i ]; const nr = this.normals( p ), n0 = this.nr0;
-		for ( const m of this.meshes ) {
+		const kept = Object.values( this.stock ?? {} ).filter( ( e ) => ! this.meshes.includes( e ) ); h.fitted = Object.fromEntries( kept.map( ( e ) => [ e.k, e.g ] ) ); // the kit of the body's own cut goes on being measured when something else is worn
+		for ( const m of [ ...this.meshes, ...kept ] ) {
 
 			const P = m.g.attributes.position, N = m.g.attributes.normal, a = P.array, b = N.array;
 			for ( let i = 0; i < m.map.length; i ++ ) { const r = m.map[ i ] * 3, q = i * 3; for ( let c = 0; c < 3; c ++ ) a[ q + c ] = m.p0[ q + c ] + rows[ r + c ]; if ( ! m.skin ) continue; const x = m.n0[ q ] + nr[ r ] - n0[ r ], y = m.n0[ q + 1 ] + nr[ r + 1 ] - n0[ r + 1 ], z = m.n0[ q + 2 ] + nr[ r + 2 ] - n0[ r + 2 ], l = Math.hypot( x, y, z ) || 1; b[ q ] = x / l; b[ q + 1 ] = y / l; b[ q + 2 ] = z / l; }

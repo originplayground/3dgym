@@ -246,7 +246,7 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 	const m = new THREE.MeshPhysicalMaterial( { color: 0xffffff, roughness: 0.8, metalness: 0, specularIntensity: nylon ? 0.75 : 0.45, sheen: foam ? 0 : nylon ? 0.25 : 0.55, sheenRoughness: nylon ? 0.35 : 0.55, side: THREE.DoubleSide } );
 	const c = ( x ) => ( { value: new THREE.Color( x ) } );
 	const u = m.userData.uniforms = { tKnit: { value: tex.knit }, tMark: { value: wordmark() }, cA: c( W[ TONE[ name ] ] ), cC: c( W.c ), cL: c( W.label2 ), uNeck: { value: at.neck }, uAnkle: { value: at.ankle }, uTag: { value: at.tag },
-		uFab: { value: 0 }, uPat: { value: 0 }, uStock: { value: 1 }, cB: c( W.c ), cSole: c( W[ TONE[ name ] ] ), uTrim: { value: new THREE.Vector2( 0, 0 ) }, uZip: { value: 0 }, uBits: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uLower: { value: /short|tights/.test( name ) ? 1 : 0 } };
+		uFab: { value: 0 }, uPat: { value: 0 }, uStock: { value: 1 }, cB: c( W.c ), cSole: c( W[ TONE[ name ] ] ), uTrim: { value: new THREE.Vector2( 0, 0 ) }, uZip: { value: 0 }, uBits: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uLower: { value: /short|tights/.test( name ) ? 1 : 0 }, uShoe: { value: 0 } };
 	m.sheenColor.set( W.c ); m.userData.tone = ( w ) => { u.cA.value.set( w[ TONE[ name ] ] ); u.cC.value.set( w.c ); u.cL.value.set( w.label2 ); m.sheenColor.set( w.c ); };
 	return patch( m, `cloth-${ kind }-${ detail }`, ( s ) => {
 
@@ -262,7 +262,7 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 				// raised rib: x in ribs; returns ( slope, height ), fading out before it can shimmer
 				vec2 ribs( float x ) { float k = 1.0 - smoothstep( 0.25, 0.7, fwidth( x ) ), a = fract( x ) * 6.2832; return vec2( - sin( a ), 0.5 + 0.5 * cos( a ) ) * k + vec2( 0.0, 0.5 * ( 1.0 - k ) ); }
 				float gRough; vec2 gG, gRib; vec2 gUv; float gRibU, gShade, gH;
-				uniform float uFab, uPat, uStock, uZip, uLower; uniform vec3 cB, cSole; uniform vec2 uTrim; uniform vec4 uBits; // cloth, pattern, own cut or as built, zip length; second colour, sole; rib at hems and collar; pocket, cords, print, side stripe
+				uniform float uFab, uPat, uStock, uZip, uLower, uShoe; uniform vec3 cB, cSole; uniform vec2 uTrim; uniform vec4 uBits; // cloth, pattern, own cut or as built, zip length; second colour, sole; rib at hems and collar; pocket, cords, print, side stripe
 				float h31( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yzx + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }
 				float ns( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( mix( h31( i ), h31( i + vec3( 1, 0, 0 ) ), f.x ), mix( h31( i + vec3( 0, 1, 0 ) ), h31( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( h31( i + vec3( 0, 0, 1 ) ), h31( i + vec3( 1, 0, 1 ) ), f.x ), mix( h31( i + vec3( 0, 1, 1 ) ), h31( i + 1.0 ), f.x ), f.y ), f.z ); }
 				float fbm( vec3 p ) { return ns( p ) * 0.55 + ns( p * 2.1 + 5.2 ) * 0.28 + ns( p * 4.3 + 1.7 ) * 0.17; }
@@ -360,9 +360,42 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 						vec2 pu = c0 / sz + 0.5; float ok = step( 0.0, pu.x ) * step( pu.x, 1.0 ) * step( 0.0, pu.y ) * step( pu.y, 1.0 ) * step( 0.0, uBits.z > 2.5 ? - fr : fr ) * ( part > 0.5 && uLower < 0.5 ? 0.0 : 1.0 ), pr = smoothstep( 0.35, 0.65, texture2D( tMark, pu ).r ) * ok; col = mix( col, cB, pr ); gRough = mix( gRough, 0.45, pr ); knit *= 1.0 - 0.8 * pr;
 					}
 				#else
-					// moulded foam: one colour, darker where it folds away from the light
-					gRough = 0.58; knit = 0.0; vec3 sc = mix( cSole, cA, smoothstep( 0.0352, 0.0360, vField.y ) ); col = mix( sc * 0.62, sc, smoothstep( 0.35, 0.95, vAO ) );
-					vec4 fo = texture2D( tKnit, ( an.y > 0.6 ? vPanel.xz : an.x > an.z ? vPanel.zy : vPanel.xy ) * 160.0 ); gG = ( fo.rg * 2.0 - 1.0 ) * 0.05;
+					// shoe: a knitted or welded upper, foam, rubber, laces. vField: along the foot 0 to 1, height ( over the ground for the sole, under the collar for the upper ), part, distance to the lacing or the top line
+					float ft = vField.x, fh = vField.y, part6 = vField.z, fe = vField.w, sd = vPanel.z, al = vPanel.x; knit = 0.0; vec2 pv = an.y > 0.62 ? vPanel.xz : vPanel.xy; float lum = dot( cA, vec3( 0.33 ) ); vec3 deep = cA * ( lum > 0.35 ? 0.80 : 1.0 ) + ( lum > 0.35 ? 0.0 : 0.045 );
+					if ( part6 < 0.5 || part6 > 3.5 ) { // upper, and the lining at 4
+						bool inside6 = part6 > 3.5; col = cA; gRough = 0.82; gUv = pv * vec2( 92.0, 118.0 ); knit = inside6 ? 0.5 : 0.75;
+						float open6 = smoothstep( 0.52, 0.66, ft ) * smoothstep( 0.97, 0.88, ft ) * smoothstep( 0.0, 0.010, fe ); // the forefoot breathes: a grid of small eyelets
+						vec2 hx = pv * vec2( 235.0, 270.0 ); hx.x += 0.5 * step( 0.5, fract( hx.y * 0.5 ) ); vec2 hc = fract( hx ) - 0.5; float far6 = 1.0 - smoothstep( 0.25, 0.75, max( fwidth( hx.x ), fwidth( hx.y ) ) ), hole = 1.0 - smoothstep( 0.20, 0.32, length( hc ) );
+						float heel6 = smoothstep( 0.27, 0.262, ft + 0.45 * max( 0.0, vPanel.y - 0.020 ) ), guard = smoothstep( 0.004, 0.0032, vPanel.y - 0.010 - 0.016 * smoothstep( 0.80, 1.0, ft ) ), stay = smoothstep( 0.0088, 0.0082, fe ) * step( 0.0, fe ), tong = step( fe, 0.0 ), wave = 0.0, lines = 0.0;
+						if ( ! inside6 ) {
+							if ( uShoe < 0.5 || uShoe > 1.5 && uShoe < 2.5 ) { // sock-like knit, tighter over the heel, one pull tab
+								col = mix( col, deep, 0.55 * heel6 ); col = mix( col, col * mix( 0.55, 0.86, 1.0 - far6 ), open6 * mix( 0.4, hole, far6 ) ); col = mix( col, cB, smoothstep( 0.0058, 0.0052, abs( sd ) ) * step( ft, 0.06 ) * step( fh, 0.030 ) );
+							} else if ( uShoe < 3.5 ) { // trainer: open mesh, welded toe guard, fine ribs over the midfoot in the shoe's own tone
+								col = mix( col, col * mix( 0.5, 0.82, 1.0 - far6 ), open6 * mix( 0.4, hole, far6 ) ); lines = line( fract( ( al + vPanel.y * 0.9 ) * 165.0 ) - 0.5, 0.20 ) * smoothstep( 0.36, 0.40, ft ) * smoothstep( 0.62, 0.58, ft ) * step( 0.006, vPanel.y ); col = mix( col, deep, max( heel6, guard * step( 0.70, ft ) ) ); gShade *= 1.0 - 0.16 * lines;
+							} else if ( uShoe < 4.5 ) { // racer: a see-through film with dots that fade out from the heel
+								gRough = 0.46; knit = 0.3; float w6 = abs( fract( ( pv.x + pv.y ) * 260.0 ) - 0.5 ), w7 = abs( fract( ( pv.x - pv.y ) * 260.0 ) - 0.5 ); col *= mix( 0.90, 0.78 + 0.30 * smoothstep( 0.18, 0.30, min( w6, w7 ) ), far6 ); { vec2 dg = pv * 300.0, dc = fract( dg ) - 0.5; float grow = 0.42 * smoothstep( 0.26, 0.02, ft ); wave = ( 1.0 - smoothstep( grow - 0.06, grow + 0.02, length( dc ) ) ) * step( 0.03, grow ); wave = mix( grow, wave, 1.0 - smoothstep( 0.25, 0.7, fwidth( dg.x ) + fwidth( dg.y ) ) ); } col = mix( col, cB, wave );
+							} else if ( uShoe < 5.5 ) { // lifting shoe: leather, a stitched toe cap
+								gRough = 0.52; knit = 0.10; float cap = ft - 0.755 - 0.35 * sd * sd / 0.0025 * 0.10; gShade *= 1.0 - 0.45 * line( cap, 0.0040 ) - 0.30 * line( cap - 0.012, 0.0022 ) * step( 0.5, fract( sd * 330.0 ) ); col = mix( col, deep, max( heel6, step( 0.0, cap ) * 0.5 ) );
+							} else if ( uShoe < 6.5 ) { // court: panels, a padded collar with a sewn line
+								col = mix( col, col * mix( 0.6, 0.85, 1.0 - far6 ), open6 * 0.8 * mix( 0.4, hole, far6 ) ); float pn6 = vPanel.y - 0.030 - 0.018 * sin( ft * 9.0 + 0.4 ); col = mix( col, deep, max( heel6, smoothstep( 0.0008, -0.0008, pn6 ) ) ); gShade *= 1.0 - 0.35 * line( pn6, 0.0009 ) - 0.30 * line( fh - 0.034, 0.0009 );
+							} else if ( uShoe < 7.5 ) { // cross-trainer: a cage over the midfoot
+								col = mix( col, col * mix( 0.55, 0.84, 1.0 - far6 ), open6 * mix( 0.4, hole, far6 ) ); vec2 cg = vec2( al * 46.0 + vPanel.y * 26.0, al * 46.0 - vPanel.y * 40.0 ); lines = max( line( fract( cg.x ) - 0.5, 0.075 ), line( fract( cg.y ) - 0.5, 0.075 ) ) * smoothstep( 0.30, 0.33, ft ) * smoothstep( 0.68, 0.65, ft ); col = mix( col, deep * 0.9, max( lines, max( heel6, guard ) ) ); gRough = mix( gRough, 0.45, lines );
+							} else { // trail: ripstop, a rubber bumper round the toe
+								vec2 rp = abs( fract( pv * 210.0 ) - 0.5 ); col *= 1.0 + 0.10 * smoothstep( 0.43, 0.48, max( rp.x, rp.y ) ) * far6; float bump6 = smoothstep( 0.0008, -0.0008, vPanel.y - 0.012 - 0.022 * smoothstep( 0.82, 1.0, ft ) ); col = mix( col, mix( deep, cB, 0.35 ), bump6 * smoothstep( 0.60, 0.72, ft ) ); col = mix( col, deep, heel6 ); gRough = mix( gRough, 0.6, bump6 );
+							}
+							col = mix( col, deep, stay * 0.75 ); gRough = mix( gRough, 0.5, stay ); knit *= 1.0 - 0.7 * stay; gShade *= 1.0 - 0.45 * line( fe, 0.0010 ) - 0.28 * line( fe - 0.0085, 0.0005 ) - 0.12 * tong - 0.25 * line( fh - 0.0065, 0.0006 ) * step( fh, 0.02 );
+						} else { col = deep * 0.75; }
+					} else if ( part6 < 1.5 ) { // sole
+						bool thin = uShoe < 0.5 || uShoe > 1.5 && uShoe < 2.5; float rub = thin ? 0.0018 : uShoe > 4.5 && uShoe < 5.5 ? 0.0036 : uShoe > 7.5 ? 0.0052 : 0.0030; col = cSole; gRough = 0.60; float under6 = smoothstep( -0.55, -0.75, vRestN.y );
+						if ( uShoe > 3.5 && uShoe < 4.5 ) { float pl6 = fh - 0.0125 - 0.006 * smoothstep( 0.55, 0.95, ft ) + 0.004 * smoothstep( 0.35, 0.0, ft ); col = mix( col, cB, smoothstep( 0.0011, 0.0008, abs( pl6 ) ) ); col = mix( col, mix( cSole, cB, 0.35 ), smoothstep( 0.35, -0.05, ft ) * 0.6 ); }
+						if ( uShoe > 4.5 && uShoe < 5.5 ) { col = mix( cSole, cB, 0.0 ); float ly = fract( fh * 260.0 ); gShade *= 1.0 - 0.14 * step( 0.004, fh ) * smoothstep( 0.42, 0.5, abs( ly - 0.5 ) ) * step( ft, 0.62 ); gRough = 0.42; }
+						if ( uShoe > 2.5 && uShoe < 3.5 || uShoe > 5.5 && uShoe < 6.5 ) gShade *= 1.0 - 0.22 * line( fe - 0.0085, 0.0007 ) * step( fe, 0.02 );
+						vec3 rubber = mix( cSole * 0.22, cB, 0.12 ) + 0.012; float r6 = max( under6, smoothstep( rub + 0.0003, rub - 0.0003, fh ) ); if ( thin ) r6 *= 0.85; col = mix( col, rubber, r6 ); gRough = mix( gRough, 0.74, r6 );
+						if ( under6 > 0.0 ) { vec2 q = vPanel.xz; float kf = 1.0 - smoothstep( 0.2, 0.7, fwidth( q.x ) * 190.0 ), gr6 = thin ? 1.0 - smoothstep( 0.30, 0.38, length( fract( vec2( q.x + 0.5 * step( 0.5, fract( q.y * 60.0 ) ) / 120.0, q.y ) * 120.0 ) - 0.5 ) ) : uShoe > 5.5 && uShoe < 6.5 ? step( 0.5, fract( q.x * 150.0 + abs( fract( q.y * 55.0 ) - 0.5 ) * 2.6 ) ) : step( 0.32, fract( q.x * 95.0 + abs( q.y ) * 40.0 ) ); col *= mix( 1.0, mix( 0.55, 1.12, gr6 ), kf * under6 ); }
+						col = mix( col * 0.62, col, smoothstep( 0.35, 0.95, vAO ) );
+					} else if ( part6 < 2.5 ) { col = cB; gRough = 0.78; gUv = pv * 240.0; knit = 0.9; } // lace
+					else { col = mix( cB, cA, 0.12 ); gRough = 0.66; gUv = pv * 190.0; knit = 0.5; gShade *= 1.0 - 0.35 * line( abs( fract( al * 60.0 ) - 0.5 ) - 0.40, 0.02 ); } // strap
+					vec4 fo = texture2D( tKnit, gUv ); gG = ( fo.rg * 2.0 - 1.0 ) * mix( 0.05, 0.42, knit ); col *= mix( 1.0, mix( 0.80, 1.06, fo.b ), knit ) * gShade;
 				#endif
 				#if KIND != 6
 					vec4 kn4 = texture2D( tKnit, gUv );

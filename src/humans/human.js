@@ -12,6 +12,7 @@ import { Pose } from './pose.js';
 import { LOOKS, WORLDS } from './looks.js';
 import { RACKS, SLOT, cutOr } from './tailor.js';
 import { PATTERNS, PRINTS } from './wardrobe.js';
+import { KINDS } from './shoes.js';
 
 const FILES = { male: new URL( './assets/male.glb', import.meta.url ).href, female: new URL( './assets/female.glb', import.meta.url ).href };
 
@@ -74,6 +75,7 @@ export class Human {
 		for ( const k of [ 'head', 'body' ] ) { const g = this.meshes[ k ].geometry, f = g.attributes._field; g.userData.bare = Float32Array.from( { length: f.count }, ( _, i ) => f.getX( i ) ); } // how deep the skin lies inside the kit it was built with
 		{ const g = this.meshes.head.geometry; g.setAttribute( '_face', new THREE.BufferAttribute( faceMask( who, g.attributes.position.array, this.pose.r( 'eye.L' ) ), 4 ) ); }
 		if ( L.skin.lip ) this.meshes.head.material.userData.uniforms.uLipTint.value.set( ...L.skin.lip );
+		this.shoe = { key: 'barefoot', heel: 0.006, ball: 0.006, lift: 0, pitch: 0, spring: 0, flex: 1 };
 		this.hair = createHair( this, gltf, L.hair, tier );
 		this.body = { ...L.fit, height: this.pose.r( 'head' ).y + 0.16 }; this.shades( L.shades ); this.restPose();
 
@@ -86,6 +88,8 @@ export class Human {
 	/** Dye everything worn. w = a WORLDS entry, or any blend of two. */
 	dye( w ) { for ( const n of [ ...LOOKS.cloth, ...LOOKS.metal ] ) this.meshes[ n ]?.material.userData.tone( w ); }
 
+	/** Look through the shoe at the foot inside it. The socks come off for it (editor.js). */
+	see( on ) { on = !! on; if ( !! this.glass === on ) return; this.glass = on; const m = this.meshes.shoe; Object.assign( m.material, { transparent: on, opacity: on ? 0.22 : 1, depthWrite: ! on, needsUpdate: true } ); m.renderOrder = on ? 5 : 0; }
 	shades( on ) { this.meshes.shield.visible = on; }
 
 	setSkin( { sweat, flush } ) { for ( const n of [ 'head', 'body' ] ) { const u = this.meshes[ n ].material.userData.uniforms; if ( sweat !== undefined ) u.uSweat.value = sweat; if ( flush !== undefined ) u.uFlush.value = flush; } }
@@ -144,7 +148,7 @@ export class Human {
 
 		}
 		if ( 'bottomPrint' in look ) { const u = this.meshes[ SLOT[ this.who ].bottomCut ]?.material.userData.uniforms; if ( u?.uBits ) u.uBits.value.z = look.bottomPrint ? 1 : 0; }
-		const s = this.meshes.shoe?.material.userData.uniforms; if ( s?.cSole && ( look.sole || look.shoe !== undefined ) ) s.cSole.value.set( look.sole || look.shoe );
+		const s = this.meshes.shoe?.material.userData.uniforms; if ( s?.cSole && ( look.sole || look.shoe !== undefined ) ) s.cSole.value.set( look.sole || look.shoe ); if ( s && look.lace ) s.cB.value.set( look.lace ); if ( s ) s.uShoe.value = KINDS.indexOf( this.shoe.key );
 
 	}
 

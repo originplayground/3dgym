@@ -1,6 +1,6 @@
 // What the picture is held to. Each line measures the moving skeleton, not the plan for it, and names the checked claim (src/coach/evidence.js) it comes from.
 // [ exercises, what is measured, claim, target in words, ( m ) => [ value, pass ] ]. m: s = samples through the rep { L, R, trunk, lumbar }, a = bottom, b = top, e = the exercise.
-import { toeLine } from './rehab.js';
+import { toeLine } from './rehab.js'; import { through, strikeOf } from './footing.js';
 const d = ( v ) => `${ Math.round( v ) }°`, within = ( v, lo, hi ) => v >= lo && v <= hi, worst = ( m, f ) => Math.max( ...m.s.flatMap( ( x ) => [ f( x.L ), f( x.R ) ] ) ), least = ( m, f ) => Math.min( ...m.s.flatMap( ( x ) => [ f( x.L ), f( x.R ) ] ) );
 const HANDS = 'pushpress hangclean chinup invertedrow kbswing onelegrdl rfess landminepress kbpress farmer chop trapbar pulldown press squat bench ohp row deadlift sumo rdl barcurl pullup frontpulldown pushdown skullcrusher hipthrust curl lateral scaption dbpress incline fly onearmrow splitsquat goblet chestpress inclinepress machinepress machinerow highrow machinecurl machinetriceps cableer cableir cablerow pallof bike rowing dbbench closebench thruster cablelateral kickback overheadext reversecurl inclinecurl cablerowseated straightarm renegaderow dbrdl forwardlunge';
 // how far the upper arm points out to the side, and behind the body, in degrees
@@ -26,6 +26,8 @@ export const STANDARDS = [
 	[ 'sumo', 'Toes out', 'dlstance', 'about 42°', ( { e } ) => [ d( e.form.toes ), within( e.form.toes, 30, 48 ) ] ],
 	[ 'deadlift', 'Toes out', 'dlstance', 'about 14°', ( { e } ) => [ d( e.form.toes ), within( e.form.toes, 0, 25 ) ] ],
 	[ 'heelraise', 'Knee', 'calfsol', 'straight', ( m ) => { const k = worst( m, ( x ) => x.knee ); return [ `${ d( k ) } bend`, k < 10 ]; } ],
+	[ 'run', 'Foot at landing', 'strike', 'over 8° heel, under −1.6° ball', ( { e } ) => { const f = e.foot ??= through( e, 0, 60 )[ 0 ], x = f.strike; return [ `${ d( x ) }, ${ strikeOf( x ).toLowerCase() }`, Math.abs( x - e.form.strike ) <= 4 ]; } ],
+	[ 'run', 'Last to leave the ground', 'pushoff', 'the big toe', ( { e } ) => { const o = ( e.foot ??= through( e, 0, 60 )[ 0 ] ).last ?? []; return [ o.includes( 't1' ) ? 'the big toe' : o.join( ' ' ), o.includes( 't1' ) ]; } ],
 	[ 'birddog', 'Reaching arm and leg', 'birddog', 'level with the floor', ( { b } ) => { const t = [ b.L, b.R ].map( ( x ) => Math.abs( x.thigh ) ), l = Math.min( ...t ); return [ `${ d( l ) } off level`, l < 16 ]; } ],
 	[ 'bike', 'Knee at the bottom of the pedal', 'saddle', '25 to 40° bend', ( m ) => { const k = least( m, ( x ) => x.knee ); return [ d( k ), within( k, 23, 42 ) ]; } ],
 	[ 'seatedcurl lyingcurl legext', 'Knee and pivot', 'curlaxis', 'in line', ( m ) => [ `${ ( m.e.slack * 1000 ).toFixed( 0 ) } mm off the pad path`, m.e.slack < 0.012 ] ],
@@ -205,7 +207,7 @@ function V3( e, bone ) { return e.h.pose.at( bone ).clone().set( 0, 0, 1 ).apply
 /** Measure one set-up exercise. Returns [ { label, value, target, ok, claim } ]. */
 export function measure( key, e ) {
 
-	const n = e.cycle ? 12 : 5, s = []; for ( let i = 0; i < n; i ++ ) { e.solve( { p: e.cycle ? i / n : i / ( n - 1 ) } ); s.push( e.angles() ); } const m = { s, a: s[ 0 ], b: s[ n - 1 ], e };
+	const n = e.cycle ? 12 : 5, s = []; e.foot = null; for ( let i = 0; i < n; i ++ ) { e.solve( { p: e.cycle ? i / n : i / ( n - 1 ) } ); s.push( e.angles() ); } const m = { s, a: s[ 0 ], b: s[ n - 1 ], e };
 	return { samples: s, list: STANDARDS.filter( ( [ k ] ) => k.split( ' ' ).includes( key ) ).map( ( [ , label, claim, target, f ] ) => { const [ value, ok ] = f( m ); return { label, value, target, ok, claim }; } ) };
 
 }

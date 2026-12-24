@@ -37,7 +37,7 @@ def loop(P, T, W, c, n, sel):
     r = np.linalg.norm(p - o, axis=1); b = np.floor((a + np.pi) / (2 * np.pi) * 40).astype(int); keep = np.array([np.where(b == q)[0][r[b == q].argmax()] for q in np.unique(b)]); return E[keep], t[keep]  # outermost point per sector: a tape measure bridges hollows
 
 
-def edits(path, targets, sliders, P0, FB, S, P, T, W, J, KEEP, names, used, shoes, g, jt):
+def edits(path, targets, sliders, P0, FB, S, P, T, W, J, KEEP, names, used, g, jt):
     z = np.load(targets); D, JD = z['d'].astype(float), z['j'].astype(float); SL = json.load(open(sliders)); B = Bin(); h = {}
     # rows: every surface point as a mix of base vertices
     ids = np.unique(np.concatenate([v for v in used.values() if isinstance(v, np.ndarray)])); re = np.full(S.shape[0], -1); re[ids] = np.arange(len(ids)); R = [S[ids]]; at = len(ids); maps = {}
@@ -66,4 +66,4 @@ def edits(path, targets, sliders, P0, FB, S, P, T, W, J, KEEP, names, used, shoe
             for d, j in zip(D[k], JD[k]):
                 i = np.where((np.linalg.norm(d, axis=1) > 1.5e-4) & act)[0]; m = float(np.abs(d[i]).max()) if len(i) else 1.; e['ends'].append(dict(scale=m / 32767, index=B.add(i.astype('u2')), delta=B.add(np.round(d[i] / m * 32767).astype('i2')), joints=B.add(j[ji].astype('f4'))))
             h['sliders'].append(e); k += 1
-    B.save(path, h)
+    B.save(path, h); return ids

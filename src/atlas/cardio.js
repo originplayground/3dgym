@@ -14,10 +14,12 @@ const wrap = ( x ) => ( ( x % 1 ) + 1 ) % 1;
 /** Work out one gait cycle for this leg length: where the ankles are, how high the hips ride, how fast the belt runs. */
 function stride( e, G, run ) {
 
-	const D = e.D, P = e.h.pose, tilt = ( x ) => G.tilt ? curve( G.tilt, x ) : 5.5, N = 100, ank = [], ball = P.r( 'toe1-1.L' ).clone().sub( P.r( 'foot.L' ) ).setX( 0 ), heel = V( 0, - D.ankle, - 0.055 * D.H ); ball.y = - D.ankle + 0.012;
-	const toe = ( x, ft ) => clamp( - ft, 0, 46 ) * ( 1 - smooth( x, off - 0.02, off + 0.16 ) ), tipOf = ( q, t ) => ball.clone().applyQuaternion( q ).add( V( 0, 0, 0.086 * D.H ).applyQuaternion( q.clone().multiply( eul( - t, 0, 0 ) ) ) );
+	const D = e.D, tilt = ( x ) => G.tilt ? curve( G.tilt, x ) : 5.5, N = 100, ank = [], base = e.footQ( 'L', run ? 3 : 7 );
+	const toe = ( x, ft ) => clamp( - ft, 0, 46 ) * ( 1 - smooth( x, off - 0.02, off + 0.16 ) );
 	const off = run ? 0.36 : 0.62; // toe-off: walking about 60 % of the cycle, running before 40 %
-	const at = ( x ) => { const th = curve( G.hip, x ) - tilt( x ), sh = th - curve( G.knee, x ), ft = sh + curve( G.ankle, x ), a = V( 0, - Math.cos( th * rad ) * D.thigh - Math.cos( sh * rad ) * D.shank, Math.sin( th * rad ) * D.thigh + Math.sin( sh * rad ) * D.shank ), q = eul( - ft, 0, 0 ), tip = ball.clone().applyQuaternion( q ), hl = heel.clone().applyQuaternion( q ), t = toe( x, ft ), under = Math.min( tip.y, hl.y, tipOf( q, t ).y ) - 0.014 * clamp( - ft / 25, 0, 1 ); return { a, ft, t, under, low: a.y + under, th, sh }; };
+	// a chosen angle of the foot at landing changes the last of the swing and the first moments on the ground, and nothing else
+	const own = curve( G.hip, 0 ) - tilt( 0 ) - curve( G.knee, 0 ) + curve( G.ankle, 0 ), lands = ( u ) => { const x = wrap( u ); return ( ( e.S.strike ?? own ) - own ) * ( x > 0.5 ? smooth( x, 0.84, 0.97 ) : 1 - smooth( x, 0.01, 0.11 ) ); };
+	const at = ( x ) => { const th = curve( G.hip, x ) - tilt( x ), sh = th - curve( G.knee, x ), ft = sh + curve( G.ankle, x ) + lands( x ), a = V( 0, - Math.cos( th * rad ) * D.thigh - Math.cos( sh * rad ) * D.shank, Math.sin( th * rad ) * D.thigh + Math.sin( sh * rad ) * D.shank ), t = toe( x, ft ), under = e.under( 0, base.clone().multiply( eul( - ft, 0, - tip( x, off, run ) ) ), t ); return { a, ft, t, under, low: a.y + under, th, sh }; };
 	for ( let k = 0; k < N; k ++ ) ank.push( at( k / N ) );
 	let sx = 0, sy = 0, sxx = 0, sxy = 0, n = 0; const a0 = run ? 0.04 : 0.08, a1 = run ? 0.27 : 0.42; for ( let x = a0; x < a1; x += 0.01 ) { const z = at( x ).a.z; sx += x; sy += z; sxx += x * x; sxy += x * z; n ++; } const v = ( n * sxy - sx * sy ) / ( n * sxx - sx * sx ), z0 = ( sy - v * sx ) / n; // metres per cycle under the standing foot
 	const hip = ( x ) => { const l = at( x ).low, r = at( x + 0.5 ).low; if ( ! run ) return - Math.min( l, r ); return - Math.min( l, r ); };
@@ -34,13 +36,15 @@ function stride( e, G, run ) {
 	return { at, v: - v, z0, H, off, T: - v / G.speed };
 
 }
+/** Degrees the outer ( + ) or the inner ( - ) edge of the foot is lower. The laboratory curves are in the side view only; this small roll gives the order pressure plates report: heel, then the outer ball before the inner one, and off over the big toe ( De Cock 2005 ). Its size is a working value. */
+const tip = ( u, off, run ) => { const x = wrap( u ); return x > 0.6 && x > off + 0.1 ? 6 * smooth( x, 0.8, 0.98 ) : 6 * ( 1 - smooth( x, off * 0.05, off * ( run ? 0.24 : 0.18 ) ) ) - 6 * smooth( x, off * 0.72, off * 0.97 ) * ( 1 - smooth( x, off + 0.02, off + 0.14 ) ); };
 function gait( e, p, top ) {
 
 	const S = e.S, R = S.R, D = e.D, run = S.run, G = S.G, hy = top + curve( R.H, p ), sway = run ? 0.008 : 0.018, shift = Math.sin( ( p + 0.02 ) * 2 * Math.PI ) * sway * ( run ? 1 : 1 ), turn = Math.sin( ( p - 0.02 ) * 2 * Math.PI ) * ( run ? 5 : 4 );
 	const foot = SIDES.map( ( s, i ) => {
 
 		const x = wrap( p + ( i ? 0.5 : 0 ) ), g = R.at( x ), st = smooth( x, 0, 0.08 ) * ( 1 - smooth( x, R.off * 0.72, R.off + 0.04 ) ), plan = R.z0 - R.v * ( x > 0.9 ? x - 1 : x ), a = g.a.clone(); a.z = lerp( a.z, plan, clamp( st, 0, 1 ) );
-		const q = e.footQ( s, run ? 3 : 7 ).multiply( eul( - g.ft, 0, 0 ) ), y = hy + a.y; const lo = y + g.under; const fix = lo < top + ( x > R.off * 0.9 && x < 0.97 ? 0.012 : 0 ) ? top + ( x > R.off * 0.9 && x < 0.97 ? 0.012 : 0 ) - lo : x < R.off * 0.9 ? top + 0.0015 - lo : 0;
+		const q = e.footQ( s, run ? 3 : 7 ).multiply( eul( - g.ft, 0, - sg( i ) * tip( x, R.off, run ) ) ), y = hy + a.y; const lo = y + g.under, clear = top + 0.0008 + 0.012 * smooth( x, R.off * 0.97, R.off + 0.08 ) * ( 1 - smooth( x, 0.93, 1 ) ), fix = lo < clear || x < R.off * 0.97 ? clear - lo : ( clear - lo ) * ( 1 - smooth( x, R.off * 0.97, R.off + 0.06 ) );
 		return { at: V( sg( i ) * ( run ? 0.035 : 0.062 ), y + fix, S.z + a.z ), q, pole: V( sg( i ) * 0.08, 0.1, 1.4 ), toes: g.t };
 
 	} );
@@ -50,7 +54,7 @@ function gait( e, p, top ) {
 }
 const tread = ( key, run, o ) => ( {
 	group: 'Cardio', kit: 'Treadmill', loads: none, cycle: true, grip: false, view: { az: 1.15, el: 0.08 }, form: {}, ...o, rig: build( 'treadmill' ),
-	setup( e ) { const S = e.S; S.run = run; S.G = GAIT[ key ]; S.R = stride( e, S.G, run ); const m = e.m.userData.k; S.z = - 0.12; S.top = K.hit( m, V( 0, 0.7, S.z ), DOWN ).p.y; e.m.userData.top = S.top; e.period = S.R.T; m.userData.setSpeed( S.G.speed / 0.44704 ); S.loop = beltLoop( m ); },
+	setup( e, f ) { const S = e.S; S.strike = f?.strike; S.run = run; S.G = GAIT[ key ]; S.R = stride( e, S.G, run ); const m = e.m.userData.k; S.z = - 0.12; S.top = K.hit( m, V( 0, 0.7, S.z ), DOWN ).p.y; e.m.userData.top = S.top; e.period = S.R.T; m.userData.setSpeed( S.G.speed / 0.44704 ); S.loop = beltLoop( m ); },
 	pose( e, p, o2 = {} ) { const S = e.S; const turns = ( ( o2.cycles ?? 0 ) + p ) * S.R.v / S.loop; e.m.userData.k.userData.setBeltPhase( wrap( turns ) ); return gait( e, p, S.top ); },
 } );
 /** Length of the running belt, from its own geometry: twice the distance between the rollers plus one turn round them. */
@@ -58,7 +62,7 @@ function beltLoop( m ) { const a = m.getObjectByName( 'roller-front' ) ?? m.user
 
 export const CARDIO = {
 	walk: tread( 'walk', false, { label: 'Treadmill walk', phases: { press: 'Heel first, roll through', hold: 'Tall and relaxed', lower: 'Push off behind you', pause: 'Arms swing' }, muscles: { calves: 0.7, glutes: 0.5, quads: 0.45, hams: 0.4, shins: 0.5 } } ),
-	run: tread( 'run', true, { label: 'Treadmill run', phases: { press: 'Land under the body', hold: 'Tall, slight forward lean', lower: 'Push off', pause: 'Quick, light steps' }, muscles: { calves: 1, quads: 0.8, glutes: 0.75, hams: 0.65, hipFlexors: 0.5, shins: 0.4 } } ),
+	run: tread( 'run', true, { label: 'Treadmill run', form: { strike: { label: 'Foot angle at landing', min: - 10, max: 25, step: 1, unit: '°', male: 19, female: 19 } }, phases: { press: 'Land under the body', hold: 'Tall, slight forward lean', lower: 'Push off', pause: 'Quick, light steps' }, muscles: { calves: 1, quads: 0.8, glutes: 0.75, hams: 0.65, hipFlexors: 0.5, shins: 0.4 } } ),
 	bike: {
 		label: 'Air bike', group: 'Cardio', kit: 'Fan bike', loads: none, cycle: true, view: { az: 1.15, el: 0.06 }, period: 1.0, barR: 0.0191, phases: { press: 'Push and pull', hold: 'Knee stays bent at the bottom', lower: 'Smooth circles', pause: 'Relax the shoulders' }, muscles: { quads: 1, glutes: 0.7, hams: 0.5, calves: 0.45, pecs: 0.3, lats: 0.3, triceps: 0.3, biceps: 0.3 }, form: { knee: { label: 'Knee bend at the bottom', min: 25, max: 40, step: 1, unit: '°', male: 32, female: 32 } }, rig: build( 'air-bike' ),
 		setup( e, f ) {

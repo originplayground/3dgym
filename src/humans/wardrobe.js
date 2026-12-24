@@ -2,6 +2,7 @@
 // the studio's cards, the phrase reader and the note to Claude all know the same options.
 import { TOPS, BOTTOMS, SOCKS, rackFor } from './tailor.js';
 import { STYLES } from './hairstyles.js';
+import { SHOES } from './shoes.js';
 
 /** In the order the cloth shader numbers them (materials.js). */
 export const PATTERNS = { plain: { label: 'Plain' }, stripes: { label: 'Side stripes' }, camo: { label: 'Camo' }, marble: { label: 'Marble dye' }, block: { label: 'Colour block' }, fade: { label: 'Fade' }, hoops: { label: 'Stripes' }, heather: { label: 'Heather' }, check: { label: 'Check' } };
@@ -29,7 +30,7 @@ export const FIELDS = {
 	beard: pick( 'hair', 'Beard', BEARDS ), stubble: num( 'hair', 'Stubble', 0, 0, 1 ), beardLength: num( 'hair', 'Beard length', 1, 0.5, 1.8 ),
 	topCut: pick( 'kit', 'Top', ( w ) => rackFor( 'topCut', w ), 'own' ), top: hex( 'kit', 'Top colour', m( '#24272b', '#2b3036' ) ), topPat: pick( 'kit', 'Top pattern', PATTERNS, 'plain' ), topAlt: hex( 'kit', 'Top second colour', '#ecebe6' ), print: pick( 'kit', 'Print', PRINTS ), topFit: num( 'kit', 'Top fit', 1, 0.5, 1.6 ),
 	bottomCut: pick( 'kit', 'Bottoms', ( w ) => rackFor( 'bottomCut', w ), 'own' ), bottom: hex( 'kit', 'Bottoms colour', m( '#16181a', '#17191c' ) ), bottomPat: pick( 'kit', 'Bottoms pattern', PATTERNS, 'plain' ), bottomAlt: hex( 'kit', 'Bottoms second colour', '#ecebe6' ), bottomFit: num( 'kit', 'Bottoms fit', 1, 0.5, 1.6 ),
-	shoe: hex( 'kit', 'Shoes', m( '#d8d8d4', '#dcdcd8' ) ), sole: hex( 'kit', 'Soles', m( '#d8d8d4', '#dcdcd8' ) ), sockCut: pick( 'kit', 'Sock height', () => SOCKS, 'own' ), socks: hex( 'kit', 'Socks', '#e6e4de' ),
+	shoeCut: pick( 'kit', 'Shoes', () => SHOES, 'barefoot' ), shoe: hex( 'kit', 'Shoe colour', m( '#d8d8d4', '#dcdcd8' ) ), sole: hex( 'kit', 'Sole colour', m( '#d8d8d4', '#dcdcd8' ) ), lace: hex( 'kit', 'Lace colour', m( '#24272b', '#2b3036' ) ), sockCut: pick( 'kit', 'Sock height', () => SOCKS, 'own' ), socks: hex( 'kit', 'Socks', '#e6e4de' ),
 	eyewear: pick( 'kit', 'Eyewear', EYEWEAR ), headwear: pick( 'kit', 'Headwear', HEADWEAR ), ears: pick( 'kit', 'Ears', EARS, m( 'none', 'hoops' ) ), neck: pick( 'kit', 'Neck', NECKS ), wrist: pick( 'kit', 'Wrists', WRISTS ), knees: pick( 'kit', 'Knees', KNEES ), gear: hex( 'kit', 'Gear colour', '#17181a' ), metal: hex( 'kit', 'Metal', '#c9ccd0' ),
 };
 export const fieldsOf = ( card ) => Object.keys( FIELDS ).filter( ( f ) => FIELDS[ f ].card === card );

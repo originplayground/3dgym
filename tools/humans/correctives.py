@@ -45,8 +45,9 @@ class Correctives:
             if kind == 'press': flex += swell(a, b, .18, .20, [o, .6, 0], 1., arm) + swell(a, b, .52, .22, [0, 0, -1], .8, arm)   # deltoid cap, triceps
             if kind == 'pulldown': flex += swell(a, b, .55, .20, [0, 0, 1], .95, arm) + swell(a, b, .15, .16, [o * .3, 0, -1], .5, arm)  # biceps, rear deltoid
             if kind == 'squat': flex += swell(h, k, .55, .26, [o * .25, 0, 1], 1.1, leg, .16)  # quadriceps
+        old = [i for i, n in enumerate(names) if not n.startswith('toe') or n.startswith('toe1-1')]; src = [old.index(names.index('toe1-1' + n[-2:]) if n.startswith('toe') else i) for i, n in enumerate(names)]  # poses solved with one bone for all the toes
         for smp in d['samples']:
-            Q = qmat(smp['q']); t = np.array(smp['p']) - np.einsum('nij,nj->ni', Q, J); self.rt.append((Q, t))
+            Q = qmat(smp['q']); k = len(Q); own = k == len(names); at = J if own else J[old]; t = np.array(smp['p']) - np.einsum('nij,nj->ni', Q, at); Q, t = (Q, t) if own else (Q[src], t[src]); self.rt.append((Q, t))
             B = np.einsum('vk,vkij->vij', w, Q[j]); bt = np.einsum('vk,vki->vi', w, t[j])
             X = np.einsum('vij,vj->vi', B, P) + bt
             S = smooth(X); M = S + np.einsum('nij,nj->ni', frames(S), D)

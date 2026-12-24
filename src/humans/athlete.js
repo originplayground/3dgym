@@ -40,10 +40,10 @@ export class Athlete {
 
 		const r = this.recipe = complete( { ...recipe, who: this.human.who } ), H = this.human, X = EXERCISES[ r.exercise ], key = `${ r.exercise }-${ r.load }`, rig = this.rigs[ key ] ??= await X.rig( H, r.load ), late = () => this.recipe !== r;
 		if ( late() ) return this.recipe; // a newer edit overtook this one
-		const dressed = this.editor.dress( r.look ), live = X.move || this.editor.tailored; if ( dressed ) { this.stop?.(); this.shaper?.w?.terminate(); this.shaper = null; this.sig = null; this.glow?.refit(); this.map = this.ch = this.laid = null; }
+		this.human.see( this.glass ); const shod = await this.editor.wear( r.look.shoeCut ); if ( late() ) return this.recipe; const dressed = this.editor.dress( r.look ) || shod, live = X.move || this.editor.tailored; if ( dressed ) { this.stop?.(); this.shaper?.w?.terminate(); this.shaper = null; this.sig = null; this.glow?.refit(); this.map = this.ch = this.laid = null; }
 		if ( ! live ) { await this.editor.exercise( r.exercise ); H.ease = 1; this.stop?.(); if ( late() ) return this.recipe; }
-		const moved = this.editor.set( r.shape ), sig = JSON.stringify( [ key, r.form ] ); H.adorn( r.look, JSON.stringify( this.editor.values ) );
-		if ( moved || sig !== this.sig ) {
+		const moved = this.editor.set( r.shape ), sig = JSON.stringify( [ key, r.form, r.look.shoeCut ] ); H.adorn( r.look, JSON.stringify( this.editor.values ) );
+		if ( moved || shod || sig !== this.sig ) {
 
 			if ( H.hair ) H.hair.backZ = undefined; let lift; if ( X.move ) { lift = await X.on( H, rig, r.form, r.load ); Object.assign( lift, { startsTop: lift.startsTop ?? X.startsTop, stick: lift.stick ?? X.stick, period: lift.period ?? X.period } ); } else lift = X.on( H, rig, r.form );
 			if ( rig !== this.rig ) { if ( this.rig ) this.group.remove( this.rig ); this.group.add( this.rig = rig ); for ( const k of Object.keys( this.rigs ).slice( 0, - 4 ) ) if ( this.rigs[ k ] !== rig ) { this.rigs[ k ].traverse( ( o ) => o.geometry?.dispose() ); delete this.rigs[ k ]; } }

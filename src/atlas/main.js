@@ -11,13 +11,13 @@ import * as UI from './ui.js';
 const $ = ( s ) => document.querySelector( s ), all = ( s ) => document.querySelectorAll( s ), q = new URLSearchParams( location.search ), KEY = 'gym3d-atlas', mobile = matchMedia( '(max-width: 860px)' ), narrow = matchMedia( '(max-width: 1280px)' );
 const calm = matchMedia( '(prefers-reduced-motion: reduce)' ).matches, still = q.has( 'still' ), tier = q.get( 'tier' ) ?? ( matchMedia( '(pointer: coarse)' ).matches ? 'mobile' : 'high' );
 const box = ( k ) => { try { return JSON.parse( localStorage.getItem( k ) ) ?? {}; } catch { return {}; } }, was = box( KEY );
-const S = { who: was.who === 'female' ? 'female' : 'male', key: 'pulldown', form: {}, load: undefined, thumb: 'around', world: WORLDS[ was.world ] ? was.world : 'ultramarine', tab: 'form', has: Array.isArray( was.has ) ? was.has.filter( ( k ) => typeof k === 'string' && k in UI.known ) : [], goal: null, days: 3, only: null, glow: false, pull: was.pull !== false, plain: !! was.plain, find: '' };
+const S = { who: was.who === 'female' ? 'female' : 'male', key: 'pulldown', form: {}, load: undefined, thumb: 'around', feet: 'shoe', world: WORLDS[ was.world ] ? was.world : 'ultramarine', tab: 'form', has: Array.isArray( was.has ) ? was.has.filter( ( k ) => typeof k === 'string' && k in UI.known ) : [], goal: null, days: 3, only: null, glow: false, pull: was.pull !== false, plain: !! was.plain, find: '' };
 if ( MOVES[ was.key ] ) S.key = was.key; { const h = location.hash.slice( 1 ); if ( MOVES[ h ] ) S.key = h; } for ( const k of [ 'who', 'key', 'world', 'tab' ] ) if ( q.get( k ) ) S[ k ] = q.get( k ); if ( ! MOVES[ S.key ] ) S.key = 'pulldown';
 const save = () => { try { localStorage.setItem( KEY, JSON.stringify( { who: S.who, key: S.key, world: S.world, has: S.has, plain: S.plain, pull: S.pull } ) ); } catch { /* private window */ } };
 const studio = box( 'gym3d-studio' ), bodyOf = ( who ) => ! S.plain && studio.who === who && studio.shape && ( Object.keys( studio.shape ).length || studio.look ) ? { shape: studio.shape, look: studio.look } : undefined;
 
 let live = null, said = 0, lit = 0, due = 0;
-const free = () => { const w = innerWidth, h = innerHeight; if ( mobile.matches ) { const f = document.body.classList.contains( 'fold' ), top = $( '#panel' ).offsetHeight; return { l: 0, r: w, t: 74, b: h - ( f ? 52 : top ) - 88 }; } const side = $( '#panel' ).offsetWidth; return { l: narrow.matches ? 0 : 330, r: w - side, t: 66, b: h - 118 }; };
+const free = () => { const w = innerWidth, h = innerHeight; if ( mobile.matches ) { const f = document.body.classList.contains( 'fold' ), top = $( '#panel' ).offsetHeight; return { l: 0, r: w, t: 74, b: h - ( f ? 52 : top ) - 88 }; } const side = $( '#panel' ).offsetWidth; return { l: narrow.matches ? 0 : 330, r: w - side - ( document.body.classList.contains( 'feet' ) ? 268 : 0 ), t: 66, b: h - 118 }; };
 const V = new Scene( $( '#view' ), { tier, still, calm, free, on: { rep: count, phase: cue, view: () => mark(), tick, lost() { note( 'The graphics context was lost. Reload to continue.' ); } } } );
 const note = ( t ) => { $( '#load-note' ).textContent = t; $( '#loading' ).hidden = false; };
 
@@ -31,17 +31,17 @@ function world( name, cut ) { S.world = name; const w = WORLDS[ name ], css = do
 function mark() {
 
 	const on = ( s, f ) => { for ( const b of all( s ) ) b.setAttribute( 'aria-pressed', f( b ) ); }; on( '[data-who]', ( b ) => b.dataset.who === S.who ); on( '[data-view]', ( b ) => b.dataset.view === V.view ); on( '[data-world]', ( b ) => b.dataset.world === S.world ); on( '#muscles', () => glows() ); $( '#muscles' ).textContent = MOVES[ S.key ].stretch ? 'Stretch' : 'Muscles'; on( '#slow', () => V.speed < 1 );
-	for ( const b of all( '[data-tab]' ) ) b.setAttribute( 'aria-selected', b.dataset.tab === S.tab ); for ( const b of all( '#list button' ) ) b.setAttribute( 'aria-current', b.dataset.go === S.key ); $( '#play' ).dataset.on = V.playing; $( '#play' ).setAttribute( 'aria-label', V.playing ? 'Pause' : 'Play' ); $( '[data-view=grip]' ).hidden = MOVES[ S.key ].grip === false; $( '#body' ).setAttribute( 'aria-labelledby', `t-${ S.tab }` );
+	for ( const b of all( '[data-tab]' ) ) b.setAttribute( 'aria-selected', b.dataset.tab === S.tab ); for ( const b of all( '#list button' ) ) b.setAttribute( 'aria-current', b.dataset.go === S.key ); $( '#play' ).dataset.on = V.playing; $( '#play' ).setAttribute( 'aria-label', V.playing ? 'Pause' : 'Play' ); $( '[data-view=grip]' ).hidden = MOVES[ S.key ].grip === false; on( '[data-feet]', ( b ) => b.dataset.feet === S.feet ); $( '#body' ).setAttribute( 'aria-labelledby', `t-${ S.tab }` );
 
 }
-function title() { const X = MOVES[ S.key ]; $( '#name' ).textContent = X.label; $( '#kit' ).textContent = X.kit ?? ''; document.title = `${ X.label } · GYM3D Movement Atlas`; cue(); count(); if ( ! narrow.matches ) $( '#index' ).style.top = `${ Math.round( $( '#now' ).getBoundingClientRect().bottom + 14 ) }px`; else $( '#index' ).style.top = ''; }
+function title() { const X = MOVES[ S.key ]; $( '#name' ).textContent = X.label.replace( 'Countermovement', 'Counter\u00ADmovement' ); $( '#kit' ).textContent = X.kit ?? ''; document.title = `${ X.label } · GYM3D Movement Atlas`; cue(); count(); if ( ! narrow.matches ) $( '#index' ).style.top = `${ Math.round( $( '#now' ).getBoundingClientRect().bottom + 14 ) }px`; else $( '#index' ).style.top = ''; }
 function list() { const f = S.find.trim().toLowerCase(), hit = ( k ) => { const X = MOVES[ k ]; return ! f || `${ X.label } ${ X.group } ${ Object.keys( SECTIONS ).filter( ( g ) => SECTIONS[ g ].includes( k ) ).join( ' ' ) } ${ X.kit } ${ Object.keys( { ...X.muscles, ...X.stretch } ).map( UI.muscleName ).join( ' ' ) }`.toLowerCase().includes( f ); }; const h = UI.GROUPS.map( ( g ) => { const l = inGroup( g ).filter( hit ); return l.length ? `<section><h2>${ g }</h2>${ l.map( ( k ) => `<button data-go="${ k }">${ UI.esc( MOVES[ k ].label ) }</button>` ).join( '' ) }</section>` : ''; } ).join( '' ); $( '#list' ).innerHTML = h && h + '<section class="more"><h2>More</h2><button data-studio>Athlete studio</button></section>' || '<p class="none">Nothing by that name. Try a muscle, such as glutes.</p>'; mark(); }
 function panel( top = false ) { const b = $( '#body' ), y = b.scrollTop; S.custom = bodyOf( S.who ) ? studio.name ?? 'custom' : null; b.innerHTML = S.tab === 'form' ? UI.formTab( S, live ) : S.tab === 'why' ? UI.whyTab( S ) : UI.coachTab( S ); b.scrollTop = top ? 0 : y; mark(); }
 
 /** Bring the picture in line with the state. Latest call wins. */
 async function apply( progress ) {
 
-	const key = S.key, e = await V.use( { who: S.who, key, form: { ...formOf( MOVES[ key ], S.who ), ...S.form }, load: S.load, thumb: S.thumb, body: bodyOf( S.who ) }, progress ); if ( ! e ) return;
+	const key = S.key, e = await V.use( { who: S.who, key, form: { ...formOf( MOVES[ key ], S.who ), ...S.form }, load: S.load, thumb: S.thumb, body: bodyOf( S.who ), feet: S.feet }, progress ); if ( ! e ) return;
 	if ( live && ! still ) await new Promise( ( r ) => requestAnimationFrame( () => setTimeout( r ) ) ); if ( V.e !== e ) return; // picture first, readings after
 	const p = V.p, m = e.read ??= measure( key, e ); live = { list: m.list, joints: UI.joints( m.samples ) }; if ( V.playing ) V.act.update( 1e-4, V.cam ); else V.pose( p ?? 0 );
 	if ( S.tab === 'form' && $( '#checks' ) ) { $( '#checks' ).innerHTML = UI.checks( live ); $( '#joints' ).innerHTML = UI.jointRows( live ); } cue(); count(); return e;
@@ -60,7 +60,8 @@ document.addEventListener( 'click', ( ev ) => {
 	const b = ev.target.closest( 'button' ); if ( ! b ) return; const d = b.dataset;
 	if ( d.go ) go( d.go );
 	else if ( d.who ) { if ( d.who === S.who ) return; S.who = d.who; S.load = undefined; S.form = {}; live = null; panel(); save(); b.setAttribute( 'aria-busy', 'true' ); apply( ( e ) => { if ( e.loaded ) $( '#cue' ).textContent = `Loading athlete, ${ ( e.loaded / 1e6 ).toFixed( 0 ) } MB`; } ).catch( fail ).finally( () => b.removeAttribute( 'aria-busy' ) ); }
-	else if ( d.world ) { world( d.world ); save(); } else if ( d.view ) { V.frame( d.view ); mark(); }
+	else if ( d.world ) { world( d.world ); save(); } else if ( d.view ) { feet( d.view === 'feet' ); V.resize(); V.frame( d.view ); mark(); }
+	else if ( d.feet ) { S.feet = d.feet; mark(); live = null; apply().catch( fail ); }
 	else if ( d.tab ) { if ( document.body.classList.contains( 'fold' ) ) fold( false ); S.tab = d.tab; panel( true ); }
 	else if ( d.load ) { const X = MOVES[ S.key ], i = X.loads.indexOf( S.load ?? X.start[ S.who ] ) + Number( d.load ); if ( X.loads[ i ] === undefined ) return; S.load = X.loads[ i ]; panel(); $( `[data-load="${ d.load }"]:not(:disabled)` )?.focus(); apply().catch( fail ); }
 	else if ( d.thumb ) { S.thumb = d.thumb; panel(); $( `[data-thumb=${ d.thumb }]` ).focus(); if ( V.view !== 'grip' ) V.frame( 'grip' ); mark(); apply().catch( fail ); }
@@ -71,6 +72,8 @@ document.addEventListener( 'click', ( ev ) => {
 	else ( { play() { V.play( ! V.playing ); mark(); }, slow() { V.speed = V.speed < 1 ? 1 : 0.3; mark(); }, muscles() { if ( MOVES[ S.key ].stretch ) { S.pull = ! S.pull; save(); } else S.glow = ! S.glow; if ( ! glows() ) S.only = null; V.muscles( glows(), S.only ); if ( S.tab === 'why' ) panel(); mark(); }, browse() { $( '#index' ).classList.add( 'open' ); b.setAttribute( 'aria-expanded', 'true' ); $( '#shut' ).focus(); }, shut() { $( '#index' ).classList.remove( 'open' ); $( '#browse' ).setAttribute( 'aria-expanded', 'false' ); $( '#browse' ).focus(); }, fold: () => fold(), plain() { S.plain = true; save(); panel(); apply().catch( fail ); }, 'to-studio': openStudio } )[ b.id ]?.();
 
 } );
+/** The footprint card comes with the camera on the feet, and stays while somebody looks round. */
+function feet( on ) { $( '#feet' ).hidden = ! on; document.body.classList.toggle( 'feet', on ); V.footprint( V.p, on ? $( '#feet .card' ) : null ); if ( ! on && S.feet !== 'shoe' ) { S.feet = 'shoe'; live = null; apply().catch( fail ); } }
 function fold( on = ! document.body.classList.contains( 'fold' ) ) { document.body.classList.toggle( 'fold', on ); $( '#fold' ).setAttribute( 'aria-label', on ? 'Show details' : 'Hide details' ); V.resize(); if ( V.view ) V.frame( V.view ); }
 function question( t ) { S.q = t; S.answer = UI.ask( t, { names: UI.NAMES, now: S.key, has: S.has } ); panel( true ); }
 document.addEventListener( 'submit', ( e ) => { e.preventDefault(); const t = new FormData( e.target ).get( 'q' ).trim(); if ( t ) { question( t ); $( '#ask input' ).focus( { preventScroll: true } ); } } );

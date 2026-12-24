@@ -26,6 +26,8 @@ window.__show = async ( key, p, { az, el, dist, at, on, form } = {} ) => {
 	cam.position.set( Math.sin( A ) * Math.cos( E ), Math.sin( E ), Math.cos( A ) * Math.cos( E ) ).multiplyScalar( d ).add( t ); cam.lookAt( t ); renderer.render( scene, cam ); return r.slack;
 
 };
+/** Other footwear from here on. Everything set up so far was fitted to the last pair. */
+window.__wear = async ( shoe, look = {} ) => { const r = { ...LOOK[ who ], ...look, shoeCut: shoe }; human.see( look.glass ); await ed.wear( shoe ); ed.dress( r ); human.paint( r ); for ( const k in cache ) { cache[ k ].m.removeFromParent(); delete cache[ k ]; } cur = null; return { h: human.pose.r( 'foot.L' ).y, shoe: human.shoe.key }; };
 const f1 = ( o ) => Object.fromEntries( Object.entries( o ).map( ( [ k, v ] ) => [ k, typeof v === 'number' ? + v.toFixed( k === 'kneeLine' ? 3 : 0 ) : f1( v ) ] ) );
 /** Skin against equipment: what should rest rests, what holds holds, nothing sinks in further than flesh and foam give. */
 const touch = ( key, e ) => ( e.X.quick ? Array.from( { length: 16 }, ( _, i ) => i / 16 ) : e.cycle ? [ 0, 0.25, 0.5, 0.75 ] : [ 0, 0.5, 1 ] ).flatMap( ( p ) => judge( key, e, contacts( e, p ), p ) );

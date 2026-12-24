@@ -37,9 +37,9 @@ export const KITS = {
 	chalk: { label: 'Chalk', set: { topCut: 'crewneck', bottomCut: 'sweatshort', top: '#ecebe6', bottom: '#d9d6cd', shoe: '#ecebe6', socks: '#ecebe6', sockCut: 'tall' }, say: /\b(chalk|all white)\b/ },
 	sage: { label: 'Sage sweats', set: { topCut: 'hoodie', bottomCut: 'jogger', top: '#8d9c82', bottom: '#8d9c82', shoe: '#ecebe6', socks: '#ecebe6' }, say: /\bsage (set|kit|outfit)\b|\bsweat ?suit\b/ },
 	mocha: { label: 'Mocha', set: { topCut: 'halfzip', bottomCut: { male: 'sweatshort', female: 'flare' }, top: '#7a5a48', bottom: '#4b362b', shoe: '#e4dccb', socks: '#e4dccb' }, say: /\bmocha\b/ },
-	track: { label: 'Tracksuit', set: { topCut: 'track', bottomCut: 'track', top: '#1c2740', bottom: '#1c2740', shoe: '#ecebe6', socks: '#ecebe6' }, say: /\btrack ?suit\b/ },
-	court: { label: 'Court', set: { topCut: { male: 'tank', female: 'muscle' }, bottomCut: 'court', top: '#ecebe6', bottom: '#5c1522', topPat: 'stripes', topAlt: '#5c1522', shoe: '#ecebe6', socks: '#ecebe6', sockCut: 'tall' }, say: /\b(basketball|court) (kit|outfit)\b/ },
-	runner: { label: 'Race day', set: { topCut: { male: 'tank', female: 'muscle' }, bottomCut: { male: 'short5', female: 'runshort' }, top: '#d8622a', bottom: '#17181a', topPat: 'fade', topAlt: '#dcb431', shoe: '#ecebe6', socks: '#ecebe6', sockCut: 'quarter' }, say: /\brunning (kit|outfit)\b/ },
+	track: { label: 'Tracksuit', set: { topCut: 'track', bottomCut: 'track', top: '#1c2740', bottom: '#1c2740', shoeCut: 'trainer', shoe: '#ecebe6', socks: '#ecebe6' }, say: /\btrack ?suit\b/ },
+	court: { label: 'Court', set: { topCut: { male: 'tank', female: 'muscle' }, bottomCut: 'court', top: '#ecebe6', bottom: '#5c1522', topPat: 'stripes', topAlt: '#5c1522', shoeCut: 'court', shoe: '#ecebe6', socks: '#ecebe6', sockCut: 'tall' }, say: /\b(basketball|court) (kit|outfit)\b/ },
+	runner: { label: 'Race day', set: { topCut: { male: 'tank', female: 'muscle' }, bottomCut: { male: 'short5', female: 'runshort' }, top: '#d8622a', bottom: '#17181a', topPat: 'fade', topAlt: '#dcb431', shoeCut: 'racer', lace: '#d8622a', shoe: '#ecebe6', socks: '#ecebe6', sockCut: 'quarter' }, say: /\brunning (kit|outfit)\b/ },
 	camo: { label: 'Camo', set: { topCut: 'cutoff', bottomCut: 'wide', top: '#5a5c3c', topPat: 'camo', topAlt: '#2d2f22', bottom: '#2b2c26', shoe: '#17181a', socks: '#17181a' }, say: /\bcamo (kit|outfit|set)\b/ },
 	dye: { label: 'Marble', set: { topCut: 'boxy', bottomCut: 'parachute', top: '#a9bfd1', topPat: 'marble', topAlt: '#ecebe6', bottom: '#2b3036', shoe: '#ecebe6', socks: '#ecebe6' }, say: /\b(tie[- ]?dye|marble)\b/ },
 	cloud: { label: 'Cloud blue', set: { topCut: 'longtee', bottomCut: { male: 'court', female: 'ribtights' }, top: '#a9bfd1', bottom: '#5f7d99', shoe: '#ecebe6', socks: '#ecebe6' }, say: /\bcloud\b/ },
@@ -52,7 +52,7 @@ export const KITS = {
 	navy: { label: 'Navy', set: { topCut: 'own', bottomCut: 'own', top: '#1c2740', bottom: '#141c30', shoe: '#ecebe6', socks: '#ecebe6' }, say: /\bnavy (set|kit|outfit)\b/ },
 };
 /** What an outfit decides; accessories stay as they are. */
-const CLOTH = [ 'topCut', 'top', 'topPat', 'topAlt', 'topFit', 'print', 'bottomCut', 'bottom', 'bottomPat', 'bottomAlt', 'bottomFit', 'shoe', 'sole', 'sockCut', 'socks' ];
+const CLOTH = [ 'topCut', 'top', 'topPat', 'topAlt', 'topFit', 'print', 'bottomCut', 'bottom', 'bottomPat', 'bottomAlt', 'bottomFit', 'shoeCut', 'shoe', 'sole', 'lace', 'sockCut', 'socks' ];
 const kitOf = ( key, who, look ) => { const s = KITS[ key ].set, d = LOOK[ who ], out = {}; for ( const k of CLOTH ) { const v = s?.[ k ] ?? ( k === 'sole' && s ? s.shoe : d[ k ] ); out[ k ] = v?.[ who ] ?? v; } return out; };
 export const TEMPOS = { steady: { label: 'Steady', set: null }, slow: { label: 'Slow lowering', set: { down: 4, pause: 0.6, up: 1.6, hold: 0.4 } }, paused: { label: 'Paused', set: { down: 2.6, pause: 2, up: 1.2, hold: 0.4 } }, power: { label: 'Fast drive', set: { down: 2, pause: 0.2, up: 0.7, hold: 0.3 } } };
 /** Whole looks for the first card: one tap, then every card can still be changed. */
@@ -71,7 +71,7 @@ export function changeOf( kind, key, { who, sliders, look, tempo } ) {
 
 	const bodyKeys = sliders.filter( ( s ) => s.group === 'body' && s.key !== 'height' ).map( ( s ) => s.key );
 	if ( kind === 'build' ) return { shape: own( BUILDS[ key ].set, bodyKeys ) }; if ( kind === 'face' ) return { shape: own( FACES[ key ].set, OUTLINE ) }; if ( kind === 'style' ) return { look: { style: key, length: 1 } };
-	if ( kind === 'kit' ) return { look: kitOf( key, who ) }; if ( kind === 'tempo' ) return { tempo: { ...( TEMPOS[ key ].set ?? tempo ) } };
+	if ( kind === 'shoe' ) return { look: { shoeCut: key } }; if ( kind === 'kit' ) return { look: kitOf( key, who ) }; if ( kind === 'tempo' ) return { tempo: { ...( TEMPOS[ key ].set ?? tempo ) } };
 	if ( kind === 'look' ) { const L = LOOKS_ALL[ who ][ key ], c = { who, sliders, look, tempo }; return { shape: changeOf( 'build', L.build, c ).shape, look: { ...changeOf( 'kit', L.kit, c ).look, style: L.hair[ 0 ], length: 1, hair: L.hair[ 1 ], ...Object.fromEntries( EXTRA.map( ( k ) => [ k, LOOK[ who ][ k ] ] ) ), ...L.more } }; }
 
 }

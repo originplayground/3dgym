@@ -37,7 +37,7 @@ export const BOTTOMS = {
 	wide: { label: 'Wide-leg sweats', leg: 0.99, ease: 0.036, taper: - 0.25, fab: 'heavy' },
 	parachute: { label: 'Parachute pants', leg: 0.965, ease: 0.044, taper: 0.1, rib: 0.03, fab: 'nylon' },
 };
-export const SOCKS = { own: { label: 'Crew' }, ankle: { label: 'Ankle', up: 0.045 }, quarter: { label: 'Quarter', up: 0.075 }, tall: { label: 'Knee-high', up: 0.30 }, scrunch: { label: 'Slouch', up: 0.15, ease: 0.010 } };
+export const SOCKS = { own: { label: 'Crew' }, none: { label: 'No socks', up: - 0.02 }, ankle: { label: 'Ankle', up: 0.045 }, quarter: { label: 'Quarter', up: 0.075 }, tall: { label: 'Knee-high', up: 0.30 }, scrunch: { label: 'Slouch', up: 0.15, ease: 0.010 } };
 export const RACKS = { topCut: TOPS, bottomCut: BOTTOMS, sockCut: SOCKS };
 export const rackFor = ( slot, who ) => Object.fromEntries( Object.entries( RACKS[ slot ] ).filter( ( [ , x ] ) => ! x.who || x.who === who ).map( ( [ k, x ] ) => [ k, { ...x, label: x.label?.[ who ] ?? x.label } ] ) );
 export const cutOr = ( slot, who, k ) => RACKS[ slot ][ k ] && ( ! RACKS[ slot ][ k ].who || RACKS[ slot ][ k ].who === who ) ? k : 'own';

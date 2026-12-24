@@ -14,6 +14,7 @@ import * as K from './kit.js';
 import { Shaper } from './shaper.js';
 import { Glow } from './glow.js';
 import { workOf, namesOf } from './work.js';
+import { FootCard } from './footing.js';
 import { coat } from './coat.js';
 
 const FITS = { male: () => import( './fits/male.js' ), female: () => import( './fits/female.js' ) }, read = {}, fits = ( who ) => read[ who ] ??= FITS[ who ]().then( ( m ) => m.default, () => ( {} ) );
@@ -30,7 +31,7 @@ export class Scene {
 		const r = this.r = new THREE.WebGLRenderer( { antialias: tier !== 'high', powerPreference: 'high-performance', preserveDrawingBuffer: still } ); r.debug.checkShaderErrors = !! import.meta.env?.DEV; r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; el.append( r.domElement );
 		this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera( FOV, 1, 0.1, 40 ); this.stage = createStage( r, this.scene, { shadow: tier !== 'low', map: tier === 'high' ? 2048 : 1024, rays: tier === 'high' ? 64 : 24 } );
 		this.pic = new Picture( r, { direct: tier !== 'high', exposures: phone ? 32 : 64 } ); this.g = new THREE.Group(); this.scene.add( this.g );
-		const o = this.orbit = new OrbitControls( this.cam, r.domElement ); Object.assign( o, { enableDamping: true, dampingFactor: 0.07, enablePan: false, minDistance: 0.8, maxDistance: 14, minPolarAngle: 0.25, maxPolarAngle: 1.62, rotateSpeed: 0.7 } );
+		const o = this.orbit = new OrbitControls( this.cam, r.domElement ); Object.assign( o, { enableDamping: true, dampingFactor: 0.07, enablePan: false, minDistance: 0.6, maxDistance: 14, minPolarAngle: 0.25, maxPolarAngle: 1.62, rotateSpeed: 0.7 } );
 		o.addEventListener( 'start', () => { this.fly = null; if ( this.view ) { this.view = null; on.view?.( null ); } } ); o.addEventListener( 'end', () => { const c = this.cam.position, t = o.target; this.letter( Math.atan2( c.x - t.x, c.z - t.z ) ); } );
 		this.dpr = Math.min( devicePixelRatio, phone ? 2 : 1.75 ); this.ms = 16; this.count = 0; this.seen = new THREE.Matrix4(); this.last = performance.now(); r.domElement.addEventListener( 'webglcontextlost', ( e ) => { e.preventDefault(); r.setAnimationLoop( null ); on.lost?.(); } );
 
@@ -49,19 +50,19 @@ export class Scene {
 	}
 
 	/** Set up one exercise. Same equipment stays standing when only technique changed. body: { shape, look } from the studio. */
-	async use( { who, key, form, load, thumb, body }, progress ) {
+	async use( { who, key, form, load, thumb, body, feet = 'shoe' }, progress ) {
 
 		const n = ++ this.turn, stale = () => this.turn !== n, P = await this.person( who, progress ); if ( stale() ) return null; const rigId = `${ key }-${ load }-${ who }`, same = this.rigId === rigId, fresh = this.key !== key || this.P !== P;
-		const sig = JSON.stringify( body ?? 0 ), dressed = P.sig !== sig; if ( dressed ) { await P.edited; if ( stale() ) return null; P.sig = sig; if ( P.ed.dress( body?.look ) ) { P.shape = P.shape.refit(); P.glow.refit(); P.built = false; } P.ed.set( body?.shape ?? {} ); P.h.adorn( lookOf( who, body?.look ), JSON.stringify( P.ed.values ) ); }
+		const sig = JSON.stringify( body ?? 0 ) + ( feet === 'shoe' ? '' : feet ), dressed = P.sig !== sig; if ( dressed ) { await P.edited; if ( stale() ) return null; P.sig = null; P.h.see( feet === 'glass' ); const shod = await P.ed.wear( feet === 'bare' ? 'bare' : body?.look?.shoeCut ); if ( stale() ) return null; P.sig = sig; if ( P.ed.dress( body?.look ) || shod ) { P.shape = P.shape.refit(); P.glow.refit(); P.built = false; } P.ed.set( body?.shape ?? {} ); P.h.adorn( lookOf( who, body?.look ), JSON.stringify( P.ed.values ) ); }
 		if ( dressed ) for ( const [ k, v ] of this.kept ) if ( v.e.h === P.h ) this.drop( k ); // set up for another body
-		const X = MOVES[ key ], plain = ! body && load === undefined && ( thumb ?? 'around' ) === 'around' && JSON.stringify( { ...formOf( X, who ), ...form } ) === JSON.stringify( formOf( X, who ) ), had = this.kept.get( rigId ), id = JSON.stringify( [ form, thumb ] ), rig = had?.rig ?? await X.rig( P.h, load ?? X.start?.[ who ] ); if ( stale() ) return null;
+		const X = MOVES[ key ], plain = ! body && feet !== 'bare' && load === undefined && ( thumb ?? 'around' ) === 'around' && JSON.stringify( { ...formOf( X, who ), ...form } ) === JSON.stringify( formOf( X, who ) ), had = this.kept.get( rigId ), id = JSON.stringify( [ form, thumb ] ), rig = had?.rig ?? await X.rig( P.h, load ?? X.start?.[ who ] ); if ( stale() ) return null;
 		if ( ! had ) { coat( rig, this.mix ); rig.traverse( ( o ) => { if ( o.isMesh ) { o.receiveShadow = true; o.castShadow = ! FINE.test( o.name ); } } ); await this.ready( rig, P ); if ( stale() ) { rig.traverse( ( o ) => o.geometry?.dispose() ); return null; } }
 		if ( P.h.hair ) P.h.hair.backZ = undefined; const e = had?.id === id ? had.e : await makeMove( key, P.h, { form, load, thumb, rig, tape: plain && ( await fits( who ) )[ key ] && { play: ( await fits( who ) )[ key ], at: 0 } } ); if ( stale() ) return null; if ( P.h.hair ) P.h.hair.backZ = e.backZ ??= P.h.hair.backZ; this.kept.delete( rigId ); this.kept.set( rigId, { e, rig, id } ); while ( this.kept.size > ( this.phone ? 2 : 5 ) ) this.drop( this.kept.keys().next().value );
 		if ( rig !== this.e?.m ) { if ( this.e ) this.g.remove( this.e.m ); this.g.add( rig ); coat( rig, this.mix ); }
 		if ( this.P !== P ) { if ( this.P ) this.g.remove( this.P.h.root ); this.g.add( P.h.root ); } if ( fresh || dressed ) { P.h.ease = P.ease = 0; P.glow.clear(); }
 		Object.assign( this, { P, e, X, key, rigId } ); this.work = workOf( key, e ); e.startsTop ??= X.startsTop; e.stick ??= X.stick; e.period ??= X.period; this.fr = this.measure();
 		const old = fresh ? null : this.act, a = this.act = new Performance( P.h, e, { reps: 10, rest: 4, time: tempoOf( X ), on: { rep: ( r ) => this.on.rep?.( r ), phase: ( p ) => this.on.phase?.( p ) } } ); if ( old ) { a.clock = old.clock; a.rep = old.rep; a.set = old.set; a.s = old.s; a.t = old.t; }
-		const p = fresh ? ( e.startsTop ? 1 : 0 ) : this.p; if ( this.playing ) a.update( 1e-4, this.cam ); else this.pose( p ); this.muscles(); if ( fresh ) { if ( P.h.hair ) P.h.hair.fresh = true; this.frame( this.view ?? 'main', ! this.shown ); this.shown = true; }
+		const p = fresh ? ( e.startsTop ? 1 : 0 ) : this.p; if ( this.footcard ) this.footprint( p ); if ( this.playing ) a.update( 1e-4, this.cam ); else this.pose( p ); this.muscles(); if ( fresh ) { if ( P.h.hair ) P.h.hair.fresh = true; this.frame( this.view ?? 'main', ! this.shown ); this.shown = true; }
 		if ( this.tier !== 'low' && ( fresh || ! same ) ) this.floor(); this.settling = this.settle( P, e, `${ rigId }-${ JSON.stringify( [ form, thumb ] ) }`, stale ); return e;
 
 	}
@@ -93,6 +94,8 @@ export class Scene {
 	seek( p ) { this.play( false ); this.pose( p ); if ( this.act.cyc ) this.act.clock = p * ( this.e.period ?? 1 ); }
 	play( on ) { this.playing = on; this.rested = 0; }
 
+	/** The footprint card in el, or none. */
+	footprint( p = this.p, el = this.footcard?.el ) { this.footcard = el ? this.footcard?.el === el ? this.footcard : new FootCard( el ) : null; if ( el && this.e ) this.footcard.set( this.e, this.X.label, p ?? 0 ); }
 	// ---- muscles
 	/** only: one muscle, or null for all that work. */
 	muscles( on = this.glow, only = this.only ) { this.glow = on; this.only = only; if ( this.P ) this.P.glow.want = on || only ? 1 : 0; this.rested = 0; }
@@ -126,7 +129,7 @@ export class Scene {
 	spot( view ) {
 
 		const v = this.X.view ?? { az: 0.6, el: 0.05 }, F = this.fr, { w, h } = this.size, f = this.free(), dist = ( H, W ) => Math.max( H * h / ( f.b - f.t ), W * w / ( f.r - f.l ) / this.cam.aspect ) / TAN;
-		if ( view === 'grip' && this.e.held?.length ) return this.closeup( dist );
+		if ( view === 'grip' && this.e.held?.length ) return this.closeup( dist ); if ( view === 'feet' ) return this.lowdown( dist );
 		const front = view === 'front' && this.X.front, az = { front: front ? front.az : 0, side: Math.PI / 2 * ( Math.sin( v.az ) < 0 ? - 1 : 1 ), back: Math.PI }[ view ] ?? v.az, d = dist( F.h * 1.06, F.w * 1.04 ) + F.body.w * 0.2; return { t: F.at.clone(), d, az, el: view === 'main' ? v.el : front ? front.el : 0.05 };
 
 	}
@@ -138,9 +141,19 @@ export class Scene {
 		return { ...best, d: Math.max( 0.95, dist( 0.36, 0.36 ) ) };
 
 	}
+	/** Both feet from the side, low, from where nothing stands in front of them. The camera then goes along with the nearer foot. */
+	lowdown( dist ) {
+
+		const P = this.P.h.pose, near = Math.sin( this.X.view?.az ?? 0.6 ) < 0 ? 1 : 0, s = 'LR'[ near ], a = P.at( `foot.${ s }` ), b = P.at( `toe1-1.${ s }` ), t = a.clone().lerp( b, 0.45 ), along = b.clone().sub( a ).setY( 0 ).normalize(), out = V( along.z, 0, - along.x ).multiplyScalar( near ? - 1 : 1 ), ray = new THREE.Raycaster(); let best, score = - 9; this.along = `foot.${ s }`; this.step = a.clone();
+		for ( const turn of [ 0, 0.35, - 0.35, 0.7, - 0.7, 1.1, - 1.1 ] ) for ( const el of [ 0.10, 0.24, 0.42 ] ) { const h = out.clone().applyAxisAngle( V( 0, 1, 0 ), turn ), dir = h.multiplyScalar( Math.cos( el ) ).setY( Math.sin( el ) ); let hid = 0; for ( const o of [ a, b, t ] ) { ray.set( o.clone().setY( Math.max( o.y, 0.03 ) + 0.02 ).addScaledVector( dir, 0.09 ), dir ); ray.far = 1.6; if ( ray.intersectObject( this.e.m, true ).some( ( q ) => q.object.visible ) ) hid ++; } const k = - hid * 3 - Math.abs( turn ) - el * 1.2; if ( k > score ) { score = k; best = { t: t.clone().setY( t.y + 0.05 ), az: Math.atan2( dir.x, dir.z ), el }; } }
+		return { ...best, d: Math.max( 1.15, dist( 0.42, 0.52 ) ) };
+
+	}
+	/** Go with the foot, so that landing and push-off are both in the picture. */
+	follow( dt ) { const a = this.footcard && this.along && ! this.fly && this.P?.h.pose.at( this.along ); if ( ! a ) return; const k = this.playing ? 1 - Math.exp( - dt * 14 ) : 1, d = a.clone().sub( this.step ).multiplyScalar( k ); this.step.add( d ); this.orbit.target.add( d ); this.cam.position.add( d ); }
 	frame( view, cut = false ) {
 
-		if ( ! this.e ) return; this.view = view; const s = this.spot( view ), to = V( Math.sin( s.az ) * Math.cos( s.el ), Math.sin( s.el ), Math.cos( s.az ) * Math.cos( s.el ) ).multiplyScalar( s.d ).add( s.t ); if ( view !== 'grip' ) { this.dist = s.d; this.stage.room( Math.max( 9, s.d * 1.2 ) ); } this.orbit.maxDistance = Math.max( 9, s.d * 1.2 ); this.letter( s.az, cut || this.calm || this.still );
+		if ( ! this.e ) return; this.view = view; const s = this.spot( view ), to = V( Math.sin( s.az ) * Math.cos( s.el ), Math.sin( s.el ), Math.cos( s.az ) * Math.cos( s.el ) ).multiplyScalar( s.d ).add( s.t ); if ( view !== 'grip' && view !== 'feet' ) { this.dist = s.d; this.stage.room( Math.max( 9, s.d * 1.2 ) ); } this.orbit.maxDistance = Math.max( 9, s.d * 1.2 ); this.letter( s.az, cut || this.calm || this.still );
 		if ( cut || this.calm || this.still ) { this.cam.position.copy( to ); this.orbit.target.copy( s.t ); this.orbit.update(); this.fly = null; } else this.fly = { k: 0, p0: this.cam.position.clone(), t0: this.orbit.target.clone(), p1: to, t1: s.t }; this.rested = 0;
 
 	}
@@ -163,8 +176,8 @@ export class Scene {
 	lens() { const dir = this.cam.getWorldDirection( V() ), focus = this.orbit.target.clone().sub( this.cam.position ).dot( dir ); return { focus, lens: Math.min( 0.02, 0.0036 * focus ) }; }
 	tick( now ) {
 
-		const raw = Math.min( 100, Math.max( 0, now - this.last ) ), dt = raw / 1000; this.last = now; let busy = this.blend( dt ) | this.stage.update( dt ); this.glide( dt ); this.orbit.update();
-		if ( this.playing && this.act ) { this.act.update( dt * this.speed, this.cam ); this.p = this.act.p; } busy |= this.light( dt ); this.on.tick?.( now );
+		const raw = Math.min( 100, Math.max( 0, now - this.last ) ), dt = raw / 1000; this.last = now; let busy = this.blend( dt ) | this.stage.update( dt ); this.glide( dt ); this.follow( dt ); this.orbit.update();
+		if ( this.playing && this.act ) { this.act.update( dt * this.speed, this.cam ); this.p = this.act.p; } busy |= this.light( dt ); this.footcard?.draw( this.p ); this.on.tick?.( now );
 		this.cam.updateMatrixWorld(); const same = this.cam.matrixWorld.equals( this.seen ); this.seen.copy( this.cam.matrixWorld );
 		if ( this.playing || busy || ! same || this.rested < 6 ) { this.rested = this.playing || busy || ! same ? 0 : this.rested + 1; this.draw(); } else { this.pic.expose( this.scene, this.cam, this.stage, this.lens() ); return; } // at rest the photograph develops
 		this.ms += ( raw - this.ms ) * 0.05; if ( ++ this.count > 90 ) { this.count = 0; const top = Math.min( devicePixelRatio, this.phone ? 2 : 1.75 ), c = clamp( this.ms > 21 ? this.dpr * 0.86 : this.ms < 12.5 ? this.dpr * 1.08 : this.dpr, 0.8, Math.max( 0.8, top ) ); if ( Math.abs( c - this.dpr ) > 0.04 ) { this.dpr = c; this.resize(); } }

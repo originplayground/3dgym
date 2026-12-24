@@ -8,6 +8,7 @@ import { Exercise, swivel } from '../humans/exercise.js';
 import { PALM } from '../humans/grip.js';
 import { skinOf, sitting } from '../humans/skin.js';
 import { Solid } from './contact.js';
+import { soleOf } from '../humans/shoes.js';
 
 export const V = ( x = 0, y = 0, z = 0 ) => new THREE.Vector3( x, y, z ), rad = Math.PI / 180, lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp, SIDES = [ 'L', 'R' ];
 export { eul, between };
@@ -19,14 +20,6 @@ export const sag = ( deg, x = 0 ) => V( x, Math.cos( deg * rad ), Math.sin( deg 
 /** Which joint range is normal for a healthy adult. Degrees. Sources: Boone and Azen 1979 (PMID 457719), Soucie 2011 (PMID 21070485) and, for the shoulder blade, McClure 2001 (PMID 11408911). */
 export const LIMITS = { hipFlex: [ - 25, 138 ], hipAbd: [ - 30, 50 ], knee: [ - 6, 155 ], ankle: [ - 58, 32 ], elbow: [ - 6, 152 ], elev: [ - 5, 182 ], wristExt: [ - 75, 80 ], wristDev: [ - 25, 40 ], lumbar: [ - 30, 45 ] };
 
-/** The studio shoe is one piece. Give its sole the bend every running shoe has: ahead of the ball it follows the toes. */
-function flexShoes( human ) {
-
-	const m = human.meshes.shoe; if ( ! m?.isSkinnedMesh || m.userData.flex ) return; m.userData.flex = true; const g = m.geometry, P = human.pose, p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
-	for ( let i = 0; i < p.count; i ++ ) { const s = p.getX( i ) > 0 ? 'L' : 'R', z = P.r( `toe1-1.${ s }` ).z, t = ss( p.getZ( i ), z - 0.022, z + 0.022 ); si.setXYZW( i, P.ix[ `foot.${ s }` ], P.ix[ `toe1-1.${ s }` ], 0, 0 ); sw.setXYZW( i, 1 - t, t, 0, 0 ); } si.needsUpdate = sw.needsUpdate = true;
-
-}
-
 export class Move extends Exercise {
 
 	constructor( human, spec, rig, form = {}, tape = null ) {
@@ -36,7 +29,7 @@ export class Move extends Exercise {
 		this.D = { hipX: r( 'upperleg01.L' ).x, thigh: len( 'upperleg01.L', 'lowerleg01.L' ), shank: len( 'lowerleg01.L', 'foot.L' ), ankle: f.y, foot: Math.hypot( t.x - f.x, t.z - f.z ), shX: r( 'upperarm01.L' ).x, upper: len( 'upperarm01.L', 'lowerarm01.L' ), fore: len( 'lowerarm01.L', 'wrist.L' ), hand: this.hand[ 0 ].len, trunk: r( 'upperarm01.L' ).y - r( 'upperleg01.L' ).y, hipY: r( 'upperleg01.L' ).y, headTop: this.h.body.height - r( 'upperleg01.L' ).y, H: this.h.body.height / 1.8 };
 		this.D.leg = this.D.thigh + this.D.shank; this.D.arm = this.D.upper + this.D.fore; this.D.stand = this.D.ankle + this.D.leg * 0.998;
 		// how thick this body is, read off its own skin: the distance from the joints to whatever they lie on
-		flexShoes( human ); const hy = this.D.hipY, worn = [ 'body', 'crew', 'tank', 'short', 'tights' ].map( ( n ) => ( human.fitted?.[ n ] ?? human.meshes[ n ]?.geometry )?.attributes.position ).filter( Boolean ); let pos; const zone = ( y0, y1, x0, x1, pick, from ) => { let o = 0; for ( pos of worn ) for ( let i = 0; i < pos.count; i ++ ) { const y = pos.getY( i ), x = pos.getX( i ); if ( y > y0 && y < y1 && x > x0 && x < x1 ) o = Math.max( o, pick( i ) - from ); } return o; };
+		const hy = this.D.hipY, worn = [ 'body', 'crew', 'tank', 'short', 'tights' ].map( ( n ) => ( human.fitted?.[ n ] ?? human.meshes[ n ]?.geometry )?.attributes.position ).filter( Boolean ); let pos; const zone = ( y0, y1, x0, x1, pick, from ) => { let o = 0; for ( pos of worn ) for ( let i = 0; i < pos.count; i ++ ) { const y = pos.getY( i ), x = pos.getX( i ); if ( y > y0 && y < y1 && x > x0 && x < x1 ) o = Math.max( o, pick( i ) - from ); } return o; };
 		const h0 = r( 'upperleg01.L' ), s1 = r( 'spine01' ), k0 = r( 'lowerleg01.L' );
 		this.D.butt = zone( hy - 0.10, hy + 0.08, 0.02, 0.12, ( i ) => - pos.getZ( i ), - h0.z ) + 0.004; this.D.back = zone( s1.y - 0.10, s1.y + 0.02, - 0.1, 0.1, ( i ) => - pos.getZ( i ), - h0.z ) + 0.004; this.D.chest = zone( s1.y - 0.16, s1.y + 0.02, - 0.16, 0.16, ( i ) => pos.getZ( i ), h0.z ) + 0.004; this.D.hipSide = zone( hy - 0.08, hy + 0.06, 0, 0.3, ( i ) => pos.getX( i ), 0 ) + 0.004; this.D.under = human.body.thigh; this.D.kneeFront = zone( k0.y - 0.05, k0.y + 0.05, 0, 0.25, ( i ) => pos.getZ( i ), k0.z ) + 0.003; this.D.calf = zone( k0.y - 0.18, k0.y - 0.06, 0, 0.25, ( i ) => - pos.getZ( i ), - k0.z ) + 0.003;
 		this.skin = skinOf( human ); this.D.under = sitting( human ).under; this.D.palm = this.flatHand( 0 ).palm;
@@ -209,9 +202,8 @@ export class Move extends Exercise {
 
 			}
 			const miss = this.leg( s, target, pole, fq ); slack = Math.max( slack, f.dir ? 0 : miss );
-			if ( f.toes ) for ( const c of P.kids[ P.ix[ `foot.${ s }` ] ] ) { const n = P.names[ c ]; P.world( n, fq.clone().multiply( eul( - f.toes, 0, 0 ) ) ); P.fk( n ); }
-			if ( f.pitch > 0 && ! f.stiff ) for ( const c of P.kids[ P.ix[ `foot.${ s }` ] ] ) { const n = P.names[ c ]; P.world( n, fq.clone().multiply( eul( - f.pitch, 0, 0 ) ) ); P.fk( n ); }
-			this.contacts.push( { kind: 'foot', i, miss: f.dir ? 0 : miss, free: !! ( f.dir || f.free ) } );
+			const bend = f.pitch > 0 && ! f.stiff ? f.pitch : f.toes; if ( bend ) this.toes( s, i, fq, bend, f.n, f.lay !== false );
+			( this.tread ??= [] )[ i ] = f.p && ! f.free && ! f.dir ? { p: f.p.clone(), n: ( f.n ?? UP ).clone().normalize() } : null; this.contacts.push( { kind: 'foot', i, miss: f.dir ? 0 : miss, free: !! ( f.dir || f.free ) } );
 
 		} );
 		this.held = []; this.gripping = [ false, false ]; const aimed = T.hand?.( this ) ?? T.arms ?? [];
@@ -254,9 +246,26 @@ export class Move extends Exercise {
 		if ( f.pitch ) { // heel up: rolls about the ball of the foot; toes up: about the heel
 
 			const piv = P.r( f.pitch > 0 ? `toe1-1.${ s }` : `foot.${ s }` ).clone().sub( P.r( `foot.${ s }` ) ); if ( f.pitch < 0 ) piv.z -= 0.05; if ( f.pitch < 0 ) piv.y = - D.ankle; target.add( piv.clone().applyQuaternion( turn ) ).sub( piv.clone().applyQuaternion( fq ) );
+			if ( ! f.stiff ) target.addScaledVector( n, f.p.dot( n ) - target.dot( n ) - this.under( i, fq, Math.max( 0, f.pitch ), n ) ); // whatever is on the foot: its lowest point is on the surface
 
 		}
 		return [ target, fq ];
+
+	}
+	/** How far the ball bends in this shoe when the foot would bend it by so much: a stiff sole keeps part of it back. */
+	give( deg ) { return deg * this.h.shoe.flex; }
+	/** Lowest point of the sole along n, measured from the ankle, for a foot turned by fq with the toes lifted by `bend` degrees. only: [ from, to ] of the parts to look at, 0 the foot and 1 to 5 the toes. */
+	under( i, fq, bend = 0, n = UP, part ) {
+
+		const S = soleOf( this.h )[ i ], a = n.clone().applyQuaternion( fq.clone().invert() ), q = fq.clone().multiply( eul( - this.give( bend ), 0, 0 ) ), b = n.clone().applyQuaternion( q.invert() ); let low = 9;
+		for ( const p of S.pts ) { let y = 0, t = 0; if ( part !== undefined && p.w[ part ] < 0.5 ) continue; if ( p.w[ 0 ] ) y += p.w[ 0 ] * a.dot( p.at ); for ( let k = 1; k < 6; k ++ ) if ( t = p.w[ k ] ) y += t * ( a.dot( S.heads[ k - 1 ] ) + b.dot( p.toe[ k - 1 ] ) ); if ( y < low ) low = y; } return low;
+
+	}
+	/** Lift the toes by `bend` degrees at their knuckles, then let each one down, or up, until its own pad lies on the ground the foot stands on. */
+	toes( s, i, fq, bend, n = UP, lay = true ) {
+
+		const P = this.h.pose, e = this.give( bend ), ground = lay && bend > 0 ? this.under( i, fq, bend, n ) : 0, k0 = ss( bend, 3, 12 );
+		for ( let t = 1; t <= 5; t ++ ) { let a = e; if ( lay && bend > 0 ) { let lo = Math.max( - 5, e - 18 ), hi = e + 18; const at = ( x ) => this.under( i, fq, x / this.h.shoe.flex, n, t ) - ground - 0.0006; if ( at( lo ) > 0 ) a = lo; else if ( at( hi ) < 0 ) a = hi; else { for ( let j = 0; j < 9; j ++ ) { const m = ( lo + hi ) / 2; if ( at( m ) < 0 ) lo = m; else hi = m; } a = ( lo + hi ) / 2; } a = lerp( e, a, k0 ); } const b = `toe${ t }-1.${ s }`; P.world( b, fq.clone().multiply( eul( - a, 0, 0 ) ) ); P.fk( b ); }
 
 	}
 	/** One straight line from the ankles to the shoulders (push-up, plank): hips and lean for a shoulder height. O: shoulder from hips, standing. */
@@ -301,7 +310,7 @@ export class Move extends Exercise {
 			const n = ( x ) => `${ x }.${ s }`, sg = i ? - 1 : 1, o = out[ s ] = {}, t = dir( n( 'upperleg01' ), n( 'lowerleg01' ), 'root' ), t0 = r0( n( 'upperleg01' ), n( 'lowerleg01' ) ), k = dir( n( 'lowerleg01' ), n( 'foot' ), n( 'upperleg02' ) ), k0 = r0( n( 'lowerleg01' ), n( 'foot' ) );
 			o.hipFlex = ( Math.atan2( t.z, - t.y ) - Math.atan2( t0.z, - t0.y ) ) / rad; if ( o.hipFlex < - 90 ) o.hipFlex += 360; o.hipAbd = ( Math.asin( clamp( sg * t.x, - 1, 1 ) ) - Math.asin( sg * t0.x ) ) / rad;
 			const th = P.at( n( 'lowerleg01' ) ).clone().sub( P.at( n( 'upperleg01' ) ) ), sh = P.at( n( 'foot' ) ).clone().sub( P.at( n( 'lowerleg01' ) ) ); o.knee = th.angleTo( sh ) / rad; o.kneeSag = ( Math.atan2( k0.z, - k0.y ) - Math.atan2( k.z, - k.y ) ) / rad;
-			const f = dir( n( 'foot' ), n( 'lowerleg01' ), n( 'foot' ) ), f0 = r0( n( 'foot' ), n( 'lowerleg01' ) ); o.ankle = ( Math.atan2( f.z, f.y ) - Math.atan2( f0.z, f0.y ) ) / rad; o.kneeLine = this.kneeLine( s, sg );
+			const f = dir( n( 'foot' ), n( 'lowerleg01' ), n( 'foot' ) ), f0 = r0( n( 'foot' ), n( 'lowerleg01' ) ); o.ankle = ( Math.atan2( f.z, f.y ) - Math.atan2( f0.z, f0.y ) ) / rad - ( this.h.shoe.pitch ?? 0 ); { const e = new THREE.Euler().setFromQuaternion( inv( n( 'foot' ) ).multiply( P.rot( n( 'toe1-1' ) ) ) ); o.mtp = - e.x / rad + ( this.h.shoe.spring ?? 0 ) + ( this.h.shoe.pitch ?? 0 ); } o.kneeLine = this.kneeLine( s, sg );
 			{ const back = X.clone().cross( t ), out = t.clone().cross( back ), z = k.clone().applyQuaternion( P.rot( n( 'upperleg02' ) ) ).applyQuaternion( inv( 'root' ) ); o.hipRot = o.knee > 25 ? Math.atan2( - sg * z.dot( out ), z.dot( back ) ) / rad : 0; } /* + = turned out; read from the bent shin, so only with a bent knee */
 			const u = dir( n( 'upperarm01' ), n( 'lowerarm01' ), 'spine01' ), hu = P.at( n( 'lowerarm01' ) ).clone().sub( P.at( n( 'upperarm01' ) ) ), fo = P.at( n( 'wrist' ) ).clone().sub( P.at( n( 'lowerarm01' ) ) );
 			o.elev = Math.acos( clamp( - u.y, - 1, 1 ) ) / rad; o.plane = Math.atan2( u.z, sg * u.x ) / rad; o.elbow = hu.angleTo( fo ) / rad;
@@ -336,7 +345,7 @@ export class Move extends Exercise {
 	}
 
 	/** The lowest point of the posed skin and clothes, and the joint next to it. */
-	lowest() { this.h.commit( 0, 0 ); let y = 9; const v = V(), at = V(); for ( const n of [ 'body', 'head', 'crew', 'tank', 'short', 'tights' ] ) { const m = this.h.meshes[ n ]; if ( ! m?.visible || ! m.isSkinnedMesh ) continue; const c = m.geometry.attributes.position.count; for ( let i = 0; i < c; i += 5 ) { m.getVertexPosition( i, v ); if ( v.y < y ) { y = v.y; at.copy( v ); } } } for ( const s of SIDES ) { const m = this.h.meshes.shoe, c = m.geometry.attributes.position.count; void s; for ( let i = 0; i < c; i += 9 ) { m.getVertexPosition( i, v ); if ( v.y < y ) { y = v.y; at.copy( v ); } } break; } let near = '', d = 9; this.h.pose.p.forEach( ( p, i ) => { const k = p.distanceTo( at ); if ( k < d ) { d = k; near = this.h.pose.names[ i ]; } } ); return { y, near, at }; }
+	lowest() { this.h.commit( 0, 0 ); let y = 9; const v = V(), at = V(); for ( const n of [ 'body', 'head', 'crew', 'tank', 'short', 'tights' ] ) { const m = this.h.meshes[ n ]; if ( ! m?.visible || ! m.isSkinnedMesh ) continue; const c = m.geometry.attributes.position.count; for ( let i = 0; i < c; i += 5 ) { m.getVertexPosition( i, v ); if ( v.y < y ) { y = v.y; at.copy( v ); } } } for ( const s of SIDES ) { const m = this.h.meshes.shoe; if ( ! m.visible ) break; const c = m.geometry.attributes.position.count; void s; for ( let i = 0; i < c; i += 9 ) { m.getVertexPosition( i, v ); if ( v.y < y ) { y = v.y; at.copy( v ); } } break; } let near = '', d = 9; this.h.pose.p.forEach( ( p, i ) => { const k = p.distanceTo( at ); if ( k < d ) { d = k; near = this.h.pose.names[ i ]; } } ); return { y, near, at }; }
 
 	/** Equipment inside the trunk: rays from the spine out to the shirt must reach it. Skin and padding together may give 25 mm, measured square to the surface. */
 	pierce( at = this.cycle ? [ 0, 0.2, 0.36, 0.7 ] : [ 0, 0.5, 1 ] ) {

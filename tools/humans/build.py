@@ -8,7 +8,7 @@ from PIL import Image, ImageFilter
 from scipy.spatial import cKDTree
 from meshlib import *
 from outfit import outfit
-import hardware
+import hardware, shoes
 from garments import dress, occlusion, rigid
 from hair import make_hair
 from correctives import Correctives
@@ -23,7 +23,7 @@ KEEP = ['root', 'spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'neck01',
 for s in 'LR':
     KEEP += [f'{b}.{s}' for b in ['eye', 'clavicle', 'shoulder01', 'upperarm01', 'upperarm02', 'lowerarm01', 'lowerarm02', 'wrist',
              'metacarpal1', 'metacarpal2', 'metacarpal3', 'metacarpal4', *[f'finger{a}-{b}' for a in range(1, 6) for b in range(1, 4)],
-             'pelvis', 'upperleg01', 'upperleg02', 'lowerleg01', 'lowerleg02', 'foot', 'toe1-1']]
+             'pelvis', 'upperleg01', 'upperleg02', 'lowerleg01', 'lowerleg02', 'foot', *[f'toe{a}-{b}' for a in range(1, 6) for b in (1, 2)]]]
 
 # runtime morph -> MakeHuman face units
 FACE = {
@@ -111,12 +111,12 @@ def build(who):
     P0 = d['pos'].copy(); names = [str(x) for x in d['names']]; par = d['parent']; head = d['head'].copy()
     foot_y = P0[:13380, 1].min(); P0[:, 1] -= foot_y; head[:, 1] -= foot_y
     # soles add height
-    SOLE = .026; P0[:, 1] += SOLE; head[:, 1] += SOLE
+    SOLE = shoes.BASE; P0[:, 1] += SOLE; head[:, 1] += SOLE
     V, vt, F, Tx, G = load_obj(f'{MPFB}/data/3dobjs/base.obj'); nb = len(V)
     # ---- skeleton
     idx = {n: i for i, n in enumerate(KEEP)}
     def kept(n):
-        if n.startswith('toe'): return 'toe1-1' + n[-2:]
+        if n.startswith('toe') and n not in idx: return n[:4] + '-2' + n[-2:]  # the last two bones of a small toe move as one
         while n not in idx: n = names[par[names.index(n)]]
         return n
     J = np.array([head[names.index(k)] for k in KEEP])
@@ -178,7 +178,8 @@ def build(who):
     X0, Y0, X1, Y1 = c.get('headCrop', [.632, .165, 1.0, .875])
     def crop(i): w, h = i.size; return i.crop((int(X0 * w), int(Y0 * h), int(X1 * w), int(Y1 * h)))
     # one tone from face to body: match the body sheet to the head sheet around the neck, then blank whatever clothing hides
-    hidden = bare < -.014
+    footed = W[:, [i for i, n in enumerate(KEEP) if n.startswith(('foot', 'toe'))]].sum(1) > .02; sock = footed | (W[:, [i for i, n in enumerate(KEEP) if n.startswith('lowerleg')]].sum(1) > .5) & (P[:, 1] < jt['foot.L'][1] + .16)
+    hidden = (bare < -.014) & ~sock  # feet are always there: some stand barefoot, and a shoe can be looked into
     neck = np.abs(P[Fs].mean(1)[:, 1] - jt['neck02'][1]) < .03
     def mean_at(a, q):
         u = uvc[q].mean(1); h, w = a.shape[:2]
@@ -239,9 +240,7 @@ def build(who):
         for q, a in zip(kit.values(), occlusion(worn, max(12, rays // 3))[1:]): q['ao'] = q.get('ao', 0) + a / 2
     for n, q in kit.items(): g.mesh(n, q['P'], q['N'], q['T'], None, q['W'], dict(_FIELD=q['field'], _PANEL=np.c_[q['P'], np.zeros(len(q['P']))], _AO=q['ao']), q['morphs'], mats['cloth'])
     hard = lambda n: np.eye(len(KEEP))[np.full(n, idx['head'])]; HW = W[:, [idx['head'], idx['jaw']]].sum(1); z4 = lambda *c: np.stack([np.broadcast_to(np.asarray(q, float), len(c[0])) for q in c], 1)
-    X, F, w, ao1, t1, NX = hardware.runner(P, T, W, KEEP, jt, SOLE); NX = np.r_[NX, NX * [-1, 1, 1]]; X, F, w, ao1, t1 = hardware.mirror(X, F, w, KEEP, ao1, t1)
-    g.mesh('shoe', X, NX, F, None, w, dict(_FIELD=z4(t1, X[:, 1], 0, 0), _PANEL=z4(X[:, 0], X[:, 1], X[:, 2], 0), _AO=ao1), None, mats['cloth'])
-    shoes = X
+    first = shoes.shoe('barefoot', P, T, W, KEEP, J); X, F, NX, w, fl, pa, ao1 = shoes.pair(first, KEEP); g.mesh('shoe', X, NX, F, None, w, dict(_FIELD=fl, _PANEL=pa, _AO=ao1), None, mats['cloth'])
     X, F, part, th = hardware.shield(P, HW, jt); g.mesh('shield', X, normals(X, F), F, None, hard(len(X)), dict(_FIELD=z4(part, th, X[:, 1] - jt['eye.L'][1], 0)), None, mats['cloth'])
     X, F = hardware.hoops(P, HW, jt); g.mesh('hoops', X, normals(X, F), F, None, hard(len(X)), None, None, mats['cloth'])
     if 'tee' in kit:  # the chain lies on the tee in every sample
@@ -275,7 +274,8 @@ def build(who):
         g.mesh(name, p[sv], n[sv], tris(f2), uv, w[sv], None, mo, mats[mat], ex)
     if studio:
         from studio import edits, pack
-        g.save(f'{OUT}/{who}-studio.glb'); edits(f'{OUT}/{who}-edit.bin', f'{WORK}/{who}.targets.npz', f'{HERE}/sliders.json', P0, FB, S, P, T, W, J, KEEP, names, used, shoes, g, jt)
+        g.save(f'{OUT}/{who}-studio.glb'); ids = edits(f'{OUT}/{who}-edit.bin', f'{WORK}/{who}.targets.npz', f'{HERE}/sliders.json', P0, FB, S, P, T, W, J, KEEP, names, used, g, jt)
+        shoes.rack(f'{OUT}/{who}-shoe', P, T, W, KEEP, J, ids)
         for ex in ('press', 'pulldown', 'squat'): pack(f'{OUT}/{who}-{ex}.bin', Correctives(f'{WORK}/{who}.{ex}.pose.json', P, N, T, W, KEEP, J), used, pieces)
         print(who, 'studio', {f: round(os.path.getsize(f'{OUT}/{who}-{f}') / 1e6, 1) for f in ('studio.glb', 'edit.bin', 'press.bin', 'pulldown.bin', 'squat.bin')}); return
     g.save(f'{OUT}/{who}.glb')

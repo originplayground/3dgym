@@ -19,12 +19,16 @@ const lift = ( side ) => ( a ) => {
 	const at = { squat: V( 0, 0.95, - 0.05 ), pulldown: V( 0, 1.12, - 0.1 ), press: V( 0.1, 0.98, 0.1 ) }[ e ], az = { squat: [ 0.12, 1.42 ], pulldown: [ - 0.95, - 1.52 ], press: [ 0.35, 1.45 ] }[ e ][ side ]; return { at, dist: { squat: 4.4, pulldown: 4.7, press: 4.2 }[ e ], az, el: 0.05, live: true, word: X.word };
 
 };
+/** Low and close on the shoes. live: beside the nearer foot, going along with it. */
+const feet = ( live ) => ( a ) => { const P = a.human.pose; if ( ! live ) return { stand: true, kit: true, at: V( P.at( 'foot.L' ).x * 0.4, 0.085, P.at( 'foot.L' ).z + 0.06 ), dist: 1.55, az: 0.85, el: 0.2 }; const s = ( EXERCISES[ a.recipe.exercise ].view?.az ?? 0.6 ) < 0 ? 'R' : 'L', f = P.at( `foot.${ s }` ); return { at: V( f.x, f.y + 0.01, f.z + 0.06 ), dist: 1.5, az: s === 'L' ? 1.35 : - 1.35, el: 0.14, live: true, word: EXERCISES[ a.recipe.exercise ].word }; };
 /** The ten reference views, then the live ones. */
 export const VIEWS = {
 	'body-front': body( 0 ), 'body-left': body( Math.PI / 2 ), 'body-back': body( Math.PI ), 'face-front': head( 0 ), 'face-left': head( Math.PI / 2 ), 'kit-front': kit( 0.35 ), 'kit-left': kit( Math.PI / 2 ), 'kit-back': kit( Math.PI - 0.35 ), 'hair-front': head( 0.5, 0.18, 0.075, 0.9 ), 'hair-left': head( 2.2, 0.12, 0.05, 1.05 ),
-	'form-front': lift( 0 ), 'form-left': lift( 1 ),
+	'kit-feet': feet( false ), 'form-front': lift( 0 ), 'form-left': lift( 1 ), 'form-feet': feet( true ),
 };
 export const TEN = [ [ 'Body', [ 'body-front', 'body-left', 'body-back' ] ], [ 'Face', [ 'face-front', 'face-left' ] ], [ 'Outfit', [ 'kit-front', 'kit-left', 'kit-back' ] ], [ 'Hair', [ 'hair-front', 'hair-left' ] ] ];
+/** Everything a card may be compared with. */
+export const REFS = [ ...TEN.flatMap( ( t ) => t[ 1 ] ), 'kit-feet' ];
 
 export class Viewer {
 

@@ -14,7 +14,7 @@ export class Glow {
 
 	room( g, count ) { for ( const k of [ 'aWork0', 'aWork1' ] ) if ( ! g.attributes[ k ] ) g.setAttribute( k, new THREE.BufferAttribute( new Uint8Array( count * 4 ), 4, true ) ); }
 	/** New clothes: the same materials on other geometry. */
-	refit() { this.pieces = piecesOf( this.h ); for ( const { g, count } of this.pieces ) this.room( g, count ); this.clear(); }
+	refit() { this.pieces = piecesOf( this.h ); for ( const { g, count } of this.pieces ) this.room( g, count ); { const g = this.h.meshes.shoe.geometry; this.room( g, g.attributes.position.count ); } this.clear(); }
 	patch( m, g, count ) {
 
 		this.room( g, count ); const mat = m.material, was = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind( mat )(); mat.customProgramCacheKey = () => key + 'work';

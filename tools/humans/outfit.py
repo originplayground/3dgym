@@ -110,6 +110,6 @@ def studio(male, shell, pieces, P, Q, jt, ax, y, x, z, arm, headw, w, ta, aa, al
     else:  # square-neck training tank, high-waisted tights
         na = unit(np.array([.96, -.28, 0.])); plane = (sh - na * .036 - Q) @ na; pit = sh[1] - .090; hole = np.minimum(-smin(-plane, -(pit - y), .05), (.5 - arm) * .12); hem = np.where(arm > .3, .2, y - (wl - .012)); top = np.where(arm > .85, -.02, smin(smin(neck, hole, .012), hem, .006))
         shell('tank', top, .0046, 40, o, ax - .078 - .25 * np.abs(y - (wl + .11)), neck, np.stack([y, np.arctan2(x, z), np.zeros_like(x), o], 1), taut=True)
-        legs = np.minimum(band, y - (ankle + .052)); shell('tights', legs, .0027, 44, o, (al - 1.45 + .9 * ss(hip, knee, y)) * .07, band, np.stack([tl, al, np.clip(1 - np.abs(y - knee) / .07, 0, 1), o], 1))
-    footw = w('foot', 'toe', 'lowerleg'); sk = np.where(footw > .4, ankle + (.105 if male else .070) - y, -.05); shell('socks', sk, .0019 if male else .0040, 10, o, sk - .03, o + .2, np.stack([y, np.arctan2(*(Q - jt['foot.L'])[:, [0, 2]].T), o, o], 1))
+        legs = np.minimum(band, y - (ankle + .052)); shell('tights', legs, .0027, 44, o, (al - 1.45 + .9 * ss(hip, knee, y)) * .07, band, np.stack([tl, al, np.clip(1 - np.abs(y - knee) / .07, 0, 1), o], 1), bulge=.0024 * (1 - ss(ankle + .078, ankle + .110, y)))  # over the sock
+    footw = w('foot', 'toe', 'lowerleg'); sk = np.where(footw > .4, ankle + (.105 if male else .070) - y, -.05); shell('socks', sk, .0019, 10, o, sk - .03, o + .2, np.stack([y, np.arctan2(*(Q - jt['foot.L'])[:, [0, 2]].T), o, o], 1))
     bare = -np.maximum(least if male else top, np.minimum(band, y - lower)); return pieces, -np.max(np.stack([top, legs, sk]), 0), legs, bare

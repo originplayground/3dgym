@@ -100,7 +100,7 @@ export const REHAB = {
 	},
 	sideadd: {
 		label: 'Side-lying hip adduction', group: KNEE, kit: 'Mat', loads: none, view: { az: 0.2, el: 0.18 }, grip: false, time: { up: 1.4, hold: 5, down: 2, pause: 0.8 }, phases: { press: 'Lift the lower leg, knee straight', hold: 'Hips stacked', lower: 'Lower slowly', pause: 'Rest' }, muscles: { adductors: 1, quads: 0.3 }, form: { height: deg( 'Height', 7, 15, 12 ) }, rig: sideMat,
-		setup( e, f ) { Object.assign( e.S, { a: f.height, hy: 0.2, tilt: 0, abd: 0, dy: 0 } ); }, ready( e ) { const S = e.S; lieSide( e ); S.dy = e.press( ( x ) => { S.dy = x; }, - 0.0035, 0.02, 'seat', { p: 1, o: O, sink: 0.004 } ); },
+		setup( e, f ) { Object.assign( e.S, { a: f.height, hy: 0.2, tilt: 0, abd: 0, dy: 0 } ); }, ready( e ) { const S = e.S; lieSide( e ); S.dy = e.press( ( x ) => { S.dy = x; }, - 0.0055, 0.02, 'seat', { p: 1, o: O, sink: 0.004 } ); },
 		pose( e, p ) { const D = e.D, S = e.S, q = new THREE.Quaternion().setFromAxisAngle( V( 0, 0, 1 ), - 90 * rad ); return { hips: V( - 0.1, S.hy + S.dy * p, 0 ), q, spine: [ 0, S.tilt * 1.7 ], neck: [ 0, 0, S.head ?? 0 ], foot: [ { dir: e.thighDir( 0, 0, S.abd - S.a * p ), knee: 2, ankle: 4 }, { p: V( - 0.1 - D.thigh * 0.62, MAT, D.thigh * 0.62 ), out: 48, pole: V( - 0.1, 1.2, 0.75 ) } ], hand: () => [ FLOOR.sidelift.pose( e, 0 ).hand()[ 0 ], { p: V( - 0.1 + D.trunk * 0.62, MAT, D.arm * 0.56 ), flat: UP, d: V( - 0.1, 0, 1 ), pole: V( - 0.4, 0.2, 0.6 ) } ] }; },
 	},
 	hipextstand: {
@@ -130,7 +130,7 @@ export const REHAB = {
 	kneeext: {
 		label: 'Seated knee extension', group: KNEE, kit: 'Chair', loads: none, view: { az: 1.15, el: 0.07, dist: 3.8, at: [ 0, 0.7, 0.35 ] }, grip: false, time: { up: 1.6, hold: 5, down: 2.4, pause: 0.6 }, phases: { press: 'Tighten the thigh, straighten slowly', hold: 'Squeeze, 5 seconds, no swing', lower: 'Lower slowly', pause: 'Foot down' }, muscles: { quads: 1, hipFlexors: 0.3 }, form: {}, rig: seat,
 		setup( e ) { sitSetup( e ); e.S.up = 0; }, ready( e ) { sitDown( e ); const S = e.S; S.up = e.press( ( x ) => { S.up = x; }, - 12, 14, 'foot', { side: 'L', sink: 0.002 } ); },
-		pose( e, p ) { const S = e.S, T = seated( e ); T.foot[ 0 ] = { dir: e.thighDir( 0, 90 + S.up, 3 ), knee: lerp( 90 + S.up, 4, p ), ankle: lerp( 0, 4, p ) }; return T; },
+		pose( e, p ) { const S = e.S, T = seated( e ); T.foot[ 0 ] = { dir: e.thighDir( 0, 90 + S.up + 2 * p, 3 ), knee: lerp( 90 + S.up, 4, p ), ankle: lerp( 0, 4, p ) }; return T; },
 	},
 	quadstretch: {
 		label: 'Standing quad stretch', group: KNEE, kit: 'Chair', loads: none, view: { az: 2.0, el: 0.05 }, grip: false, still: 'hold', phases: { press: 'Heel to the buttock, then knee back', hold: 'Hold 30 to 60 seconds, back not arched', lower: 'Let go slowly', pause: 'Switch legs' }, muscles: { quads: 1, hipFlexors: 0.4 }, stretch: { quads: [ 1, 'L', 2 ], hipFlexors: [ 0.4, 'L', 2 ] }, form: { bend: deg( 'Knee bend', 146, 150, 150 ) }, rig: seat,

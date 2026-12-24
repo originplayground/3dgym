@@ -66,7 +66,7 @@ export class FootCard {
 	draw( p ) {
 
 		const e = this.e; if ( ! e ) return; const F = [ footing( e, 0 ), footing( e, 1 ) ], a = e.angles?.(); F.forEach( ( f, i ) => f.cells.forEach( ( c, k ) => { const q = Math.round( c.on * 8 ), d = this.dots[ i ][ k ]; if ( d.q !== q ) { d.q = q; d.setAttribute( 'r', ( 0.18 + 0.30 * q / 8 ).toFixed( 2 ) ); d.style.fillOpacity = ( 0.28 + 0.72 * q / 8 ).toFixed( 2 ); d.classList.toggle( 'on', q > 3 ); } } ) );
-		const s = SIDES[ this.near ], put = ( q, t ) => { const n = this.el.querySelector( q ); if ( n.textContent !== t ) n.textContent = t; }, A = a && Math.round( a[ s ].ankle ), M = a && Math.round( a[ s ].mtp ); put( '.say', saying( F[ this.near ] ) ); this.el.querySelector( 'dl' ).hidden = ! a; put( '[data-a]', `${ Math.abs( A ) }° ${ A < - 1 ? 'pointed' : A > 1 ? 'bent up' : '' }`.trim() ); put( '[data-t]', `${ Math.max( 0, M ) }° up` ); if ( this.head ) this.head.style.setProperty( '--p', ( ( p % 1 ) + 1 ) % 1 || 0 );
+		const s = SIDES[ this.near ], put = ( q, t ) => { const n = this.el.querySelector( q ); if ( n.textContent !== t ) n.textContent = t; }, A = a && Math.round( a[ s ].ankle ), M = a && Math.round( a[ s ].mtp ); const word = saying( F[ this.near ] ); put( '.say', `${ this.near ? 'Right' : 'Left' } foot: ${ word[ 0 ].toLowerCase() }${ word.slice( 1 ) }` ); this.el.querySelector( 'dl' ).hidden = ! a; put( '[data-a]', `${ Math.abs( A ) }° ${ A < - 1 ? 'pointed' : A > 1 ? 'bent up' : '' }`.trim() ); put( '[data-t]', `${ Math.max( 0, M ) }° up` ); if ( this.head ) this.head.style.setProperty( '--p', ( ( p % 1 ) + 1 ) % 1 || 0 );
 
 	}
 

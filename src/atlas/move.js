@@ -202,7 +202,7 @@ export class Move extends Exercise {
 
 			}
 			const miss = this.leg( s, target, pole, fq ); slack = Math.max( slack, f.dir ? 0 : miss );
-			const bend = f.pitch > 0 && ! f.stiff ? f.pitch : f.toes; if ( bend ) this.toes( s, i, fq, bend, f.n, f.lay !== false );
+			const bend = f.pitch > 0 && ! f.stiff ? f.pitch : f.toes; if ( bend ) this.toes( s, i, fq, bend, f.n, + ( f.lay ?? 1 ) );
 			( this.tread ??= [] )[ i ] = f.p && ! f.free && ! f.dir ? { p: f.p.clone(), n: ( f.n ?? UP ).clone().normalize() } : null; this.contacts.push( { kind: 'foot', i, miss: f.dir ? 0 : miss, free: !! ( f.dir || f.free ) } );
 
 		} );
@@ -262,9 +262,10 @@ export class Move extends Exercise {
 
 	}
 	/** Lift the toes by `bend` degrees at their knuckles, then let each one down, or up, until its own pad lies on the ground the foot stands on. */
-	toes( s, i, fq, bend, n = UP, lay = true ) {
+	toes( s, i, fq, bend, n = UP, lay = 1 ) {
 
-		const P = this.h.pose, e = this.give( bend ), ground = lay && bend > 0 ? this.under( i, fq, bend, n ) : 0, k0 = ss( bend, 3, 12 );
+		const P = this.h.pose, e = this.give( bend ); if ( this.h.shoe.flex < 1 ) lay = 0; // in a firm shoe the toes go where the toe box goes, together
+		const ground = lay && bend > 0 ? this.under( i, fq, bend, n ) : 0, k0 = ss( bend, 3, 12 ) * lay;
 		for ( let t = 1; t <= 5; t ++ ) { let a = e; if ( lay && bend > 0 ) { let lo = Math.max( - 5, e - 18 ), hi = e + 18; const at = ( x ) => this.under( i, fq, x / this.h.shoe.flex, n, t ) - ground - 0.0006; if ( at( lo ) > 0 ) a = lo; else if ( at( hi ) < 0 ) a = hi; else { for ( let j = 0; j < 9; j ++ ) { const m = ( lo + hi ) / 2; if ( at( m ) < 0 ) lo = m; else hi = m; } a = ( lo + hi ) / 2; } a = lerp( e, a, k0 ); } const b = `toe${ t }-1.${ s }`; P.world( b, fq.clone().multiply( eul( - a, 0, 0 ) ) ); P.fk( b ); }
 
 	}

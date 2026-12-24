@@ -54,6 +54,21 @@ Spotter arms in the squat rack hang at least 2.5 cm below the lowest point the b
 
 Muscle bars are a coaching judgement of relative emphasis, not recordings.
 
+## Feet and shoes
+
+Both athletes wear a thin, flat, flexible barefoot shoe (6 mm of sole). Each toe has its own two bones, and every foot is set down on the real underside of whatever it wears.
+
+The **Feet** view follows the nearer foot, close up. Its card shows both soles from above, lit where they touch, and a timeline from heel to big toe. The shoe can be seen through or taken off. On the treadmill run, **Foot angle at landing** moves the strike from heel to midfoot to forefoot.
+
+| What it shows | Where it comes from |
+| --- | --- |
+| Heel strike over 8°, forefoot strike under −1.6°, midfoot between | Altman and Davis 2012 |
+| Heel, outer ball, inner ball, big toe, and off over the big toe | De Cock and others 2005 |
+| First force peak 3.4 times greater when a drop jump lands heel first | Kovács and others 1999 |
+| The big toe's joint bends less in shoes | Zhang and others 2022 |
+
+Two limits. The lights show where the sole touches in this pose, not how hard it presses. The sideways roll of the foot (6°) is a working value, chosen to give the published order of contact.
+
 ## Add an exercise
 
 Add an entry to the file that fits (`machines.js`, `cables.js`, `standing.js`, `floor.js`, `cardio.js`, `bodyweight.js`, `functional.js`, `rehab.js`, `stretches.js`, `gym.js`, `strength.js`), its claims to `evidence.js`, and a row to `standards.js`. Then run the checks.

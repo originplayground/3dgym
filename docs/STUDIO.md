@@ -41,6 +41,26 @@ Hairstyles and colours follow 2026 stylist and magazine round-ups ([men](https:/
 
 Hair is grown from the athlete's own scalp, so it follows the head sliders. `node tools/studio/thumbs.mjs <url>` redraws the pictures on the buttons.
 
+## Shoes
+
+Clothing > Shoes and socks holds nine choices. Each has its own shape, sole height, bend and note on what the research says. They are kinds of shoe, not products; the sizes are design values.
+
+| Shoe | Heel / ball | Made for |
+| --- | --- | --- |
+| Barefoot shoe (default) | 6 / 6 mm | Showing the foot at work |
+| Bare feet | 0 | Every toe in view |
+| Toe shoe | 6 / 6 mm | A pocket for each toe |
+| Cushioned trainer | 36 / 28 mm | Daily running |
+| Plated racer | 39 / 31 mm | Road racing, inside the 40 mm limit |
+| Lifting shoe | 30 / 10 mm | Squats: a hard, raised heel |
+| Court high-top | 26 / 20 mm | Jumping and cutting |
+| Cross-trainer | 14 / 10 mm | Mixed gym work |
+| Trail shoe | 28 / 22 mm | Loose ground |
+
+Shoe, sole and lace colours are separate, and the agent understands "bare feet", "lifting shoes" or "red laces". The shoes change the movement too: a stiff sole bends less at the ball, and a raised heel lifts the athlete. **Movement > Feet** shows what touches the ground and when, with a see-through shoe.
+
+`src/humans/shoes.js` lists them, and `tools/humans/shoes.py` builds them around each athlete's own foot.
+
 ## Backgrounds
 
 The **Background** button in the top bar changes what stands behind the athlete. The house look, the exercise's name in tall letters, is now one of 18 ready-made backgrounds:
@@ -71,7 +91,7 @@ Tempo defaults to a controlled lowering, within the range [reviewed here](https:
 
 ## Films
 
-The films are path traced on the atlas's coloured sets, from the same solved poses the page shows. The bundled ones show the two starting athletes in the three original lifts; other exercises play live. To film an edited one, download its recipe and run:
+The films are path traced on the atlas's coloured sets, from the same solved poses the page shows. The six made earlier show the athletes in their old shoes, so the Studio does not offer them and every lift plays live; name a film in `CURRENT` (`src/studio/main.js`) once it is rendered again. To film an edited one, download its recipe and run:
 
 ```bash
 node tools/film/film.mjs athlete.recipe.json athlete.mp4 --blender-python .venv/bin/python --url http://localhost:5173/

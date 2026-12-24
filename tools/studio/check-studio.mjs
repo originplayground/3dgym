@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Holds the studio to its promises, in a real browser.   node tools/studio/check-studio.mjs http://localhost:5173/ [chromium] [language|bodies|motion|claude|film|flow|library|styles|typing|people|backgrounds|backdrop]
+// Holds the studio to its promises, in a real browser.   node tools/studio/check-studio.mjs http://localhost:5173/ [chromium] [language|bodies|motion|claude|film|flow|library|styles|typing|people|backgrounds|backdrop|shoes]
 //   library   every atlas exercise in the studio, on both people, passes its form checks; on a far-changed body it must solve, and any standard that body cannot meet on that equipment is listed as a note, as the form card shows it (SHARD=1/4 takes every fourth)
 //   styles    every ready-made hairstyle grows from the scalp and leaves the face free; every preset is recognised, and undone in one step
+//   shoes     every shoe, on both people: stands on the ground, passes the form checks, rolls from heel to big toe in the run, is asked for in words, undone and saved
 //   typing    words with spaces in them can be typed everywhere, and pick an exercise
 //   backgrounds  every ready-made background builds, stands clear of the athlete and the equipment of every exercise from both angles, is undone in one step, saved, reopened and
 //             sends nothing back for review (SHARD=1/4 takes every fourth exercise)
@@ -42,7 +43,7 @@ const jobs = {
 		const S = ( e ) => p.evaluate( `JSON.stringify( window.__studio.S.${ e } )` ), pick = async ( kind, to ) => { await p.evaluate( ( q ) => document.querySelector( q ).click(), `[data-set="${ kind }"][data-to="${ to }"]` ); await idle( p ); };
 		await p.click( '#w-new' ); await p.waitForTimeout( 600 ); await p.evaluate( () => window.__studio.load( { who: 'male', exercise: 'squat' } ) ); await idle( p ); t( await S( 'recipe.set' ) === '{}', 'a recipe from before keeps the usual background' );
 		await p.evaluate( () => document.querySelector( '[data-do=start]' ).click() ); await p.waitForFunction( () => window.__studio.S.status.previews === 'review', null, { timeout: 90000 } ); await p.evaluate( () => window.__studio.approve( 'previews' ) ); await idle( p ); await p.evaluate( () => window.__studio.approve( 'body' ) ); await idle( p );
-		t( await p.evaluate( () => !! document.querySelector( '[data-id=form] figure video' ) ), 'the film stands beside the movement at first' ); const was = await S( 'status' );
+		t( await p.evaluate( () => !! document.querySelector( '[data-id=form] [data-ref] :is( video, canvas )' ) ), 'the approved view stands beside the movement at first' ); const was = await S( 'status' );
 		await p.evaluate( () => document.querySelector( '#tools [data-do=backdrop]' ).click() ); await pick( 'all', 'roof' ); t( await S( 'recipe.set' ) === '{"colour":"midnight","scene":"roof"}' && await S( 'approved.set' ) === await S( 'recipe.set' ), 'one tap sets the rooftop on both sides' ); t( await p.evaluate( () => document.querySelector( '[data-set=all][data-to=roof]' ).getAttribute( 'aria-pressed' ) === 'true' ), 'the chosen one is marked' );
 		await pick( 'scene', 'arches' ); await pick( 'colour', 'lilac' ); t( await S( 'recipe.set' ) === '{"colour":"lilac","scene":"arches"}', 'scene and colour apart' ); await pick( 'scene', 'word' ); await pick( 'word', 'own' ); await p.focus( '#setword' ); await p.keyboard.type( 'go! 4 big', { delay: 30 } ); await idle( p ); t( JSON.parse( await S( 'recipe.set' ) ).text === 'GO BIG', `own word: ${ await S( 'recipe.set' ) }` );
 		await p.evaluate( () => document.querySelector( '#dialog [data-x]' ).click() ); await p.waitForTimeout( 1500 ); await idle( p ); t( await S( 'status' ) === was, 'a background sends nothing back for review' ); t( await p.evaluate( () => ! document.querySelector( '[data-id=form] figure video' ) ), 'the film gives way to the chosen background' );
@@ -50,6 +51,36 @@ const jobs = {
 		const saved = await p.evaluate( () => localStorage.getItem( 'gym3d-studio' ) ); await p.evaluate( ( j ) => window.__studio.load( JSON.parse( j ) ), saved ); await idle( p ); t( JSON.parse( await S( 'recipe.set' ) ).colour === 'lilac', 'reopened with its background' );
 		await p.evaluate( () => window.__studio.load( { who: 'male', exercise: 'squat', set: { colour: '__proto__', scene: 'moon', word: 'own', text: '<b>é 9' } } ) ); await idle( p ); t( await S( 'recipe.set' ) === '{"word":"own","text":"BE"}', `unknown parts are dropped: ${ await S( 'recipe.set' ) }` );
 		await p.evaluate( () => window.__studio.think( 'body', 'put him on a rooftop at night, broader shoulders' ) ); await idle( p ); t( JSON.parse( await S( 'recipe.set' ) ).scene === 'roof' && JSON.parse( await S( 'recipe.shape' ) ).shoulders > 0, 'asked for in words, with an edit beside it' ); await p.close();
+
+	},
+	async shoes() {
+
+		await Promise.all( [ 'male', 'female' ].map( async ( who ) => {
+
+			const p = await open(), r = await p.evaluate( async ( who ) => {
+
+				const v = window.__studio.viewer, { SHOES } = await import( '/src/humans/shoes.js' ), { footing, through } = await import( '/src/atlas/footing.js' ), out = [];
+				for ( const shoeCut of Object.keys( SHOES ) ) for ( const exercise of [ 'airsquat', 'heelraise', 'squatjump', 'run' ] ) {
+
+					await v.apply( { who, exercise, look: { shoeCut }, shape: {} } ); const e = v.a.lift, T = through( e, 0, exercise === 'run' ? 40 : 10 ), bad = v.a.report.list.filter( ( q ) => ! q.ok ).map( ( q ) => `${ q.label ?? q.name } ${ q.value }` ); e.solve( { p: 0, effort: 0 } ); const up = [ 0, 1 ].map( ( i ) => footing( e, i ).up * 1000 );
+					const o = { shoeCut, exercise, bad, up, worn: v.a.editor.shoe ?? v.a.human.shoe, blank: ! T[ 0 ].down }; if ( exercise === 'run' ) for ( const f of T ) { const first = ( j ) => { const n = f.rows[ j ].length, k0 = Math.round( ( f.from ?? 0 ) * n ); for ( let k = 0; k < n; k ++ ) if ( f.rows[ j ][ ( k0 + k ) % n ] > 0.5 ) return k; return 99; }; ( o.roll ??= [] ).push( [ first( 0 ), first( 2 ), first( 4 ), first( 6 ), f.last?.includes( 't1' ) ] ); } out.push( o );
+
+				}
+				return out;
+
+			}, who );
+			for ( const o of r ) { const id = `${ who } ${ o.shoeCut } ${ o.exercise }`; t( ! o.bad.length, `${ id }: ${ o.bad.join( ', ' ) }` ); if ( o.exercise !== 'run' ) t( o.up.every( ( y ) => Math.abs( y ) < 3 ), `${ id }: soles ${ o.up.map( ( y ) => y.toFixed( 1 ) ) } mm from the ground` ); t( ! o.blank, `${ id }: never touches the ground` ); for ( const q of o.roll ?? [] ) t( q[ 0 ] <= q[ 1 ] && q[ 1 ] <= q[ 2 ] && q[ 2 ] <= q[ 3 ] && q[ 4 ], `${ id }: heel, outer ball, inner ball, big toe down at steps ${ q.slice( 0, 4 ) }; big toe last off: ${ q[ 4 ] }` ); }
+			if ( who === 'male' ) {
+
+				for ( const [ words, k ] of Object.entries( { 'barefoot shoes': 'barefoot', 'bare feet': 'bare', 'toe shoes': 'toes', 'cushioned running shoes': 'trainer', 'carbon racers': 'racer', 'lifting shoes': 'lifter', 'basketball shoes': 'court', 'gym shoes': 'cross', 'trail shoes': 'trail' } ) ) { const o = await p.evaluate( ( w ) => window.__studio.read( w, 'kit', window.__studio.S.recipe ), words ); t( o?.look?.shoeCut === k, `“${ words }” gives ${ JSON.stringify( o?.look ) }` ); }
+				const laces = await p.evaluate( () => window.__studio.read( 'red laces', 'kit', window.__studio.S.recipe ) ); t( laces?.look?.lace && ! laces.look.shoe, `“red laces” gives ${ JSON.stringify( laces?.look ) }` );
+				await p.evaluate( () => window.__studio.load( { who: 'male', exercise: 'squat', look: { shoeCut: 'racer', lace: '#d8622a' } } ) ); await idle( p ); await p.evaluate( () => window.__studio.think( 'kit', 'blue racing shoes' ) ); await idle( p ); await p.waitForTimeout( 1200 ); const saved = await p.evaluate( () => localStorage.getItem( 'gym3d-studio' ) ); await p.evaluate( ( j ) => window.__studio.load( JSON.parse( j ) ), saved ); await idle( p ); t( await p.evaluate( () => window.__studio.S.recipe.look.shoeCut ) === 'racer', 'reopened in the same shoes' );
+				await p.evaluate( () => window.__studio.load( { who: 'male', exercise: 'squat', look: { shoeCut: 'clogs' } } ) ); await idle( p ); t( await p.evaluate( () => window.__studio.S.recipe.look.shoeCut ) === 'barefoot', 'an unknown shoe becomes the usual one' );
+
+			}
+			await p.close();
+
+		} ) );
 
 	},
 	async language() {

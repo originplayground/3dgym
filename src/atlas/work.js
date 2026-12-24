@@ -5,6 +5,7 @@
 // arms in the second (Shaharudin and others 2014, https://pmc.ncbi.nlm.nih.gov/articles/PMC4234948). Everything else here is coaching judgement: where in the
 // range the load has the longest lever on the muscle, and the usual textbook order in walking, running and cycling. It shows timing, not a measurement of anybody.
 import { MOVES } from './catalogue.js';
+import { pullOf } from './stretch.js';
 
 /** Share of the lifting effort while lowering. */
 export const LOWER = 0.55;
@@ -29,6 +30,7 @@ const SHAPE = {
 };
 // one-sided work: which side a muscle works on as the exercise is shown. L: left only, R: right only, a pair: [ left, right ]
 const L = [ 1, 0 ], R = [ 0, 1 ], SIDE = {
+	copenhagen: { adductors: [ 0.45, 1 ], obliques: [ 1, 0.3 ], gluteMed: [ 1, 0.4 ] }, suitcase: { obliques: [ 0.35, 1 ], quadratus: [ 0.35, 1 ], forearms: L, traps: [ 1, 0.35 ] },
 	onearmrow: { lats: L, rhomboids: L, traps: L, rearDelts: L, biceps: L }, cablerow: { lats: L, rhomboids: L, traps: L, rearDelts: L, biceps: L, obliques: [ 0.7, 1 ] }, cableer: { all: L }, cableir: { all: L }, sideer: { all: R }, sidelift: { all: R }, slr: { quads: L, hipFlexors: L },
 	reverselunge: { quads: [ 1, 0.5 ], glutes: [ 1, 0.3 ], hams: [ 1, 0.3 ], adductors: [ 1, 0.5 ], calves: [ 0.6, 1 ] }, sidelunge: { quads: [ 1, 0.35 ], glutes: [ 1, 0.35 ], hams: [ 1, 0.4 ], gluteMed: [ 1, 0.5 ] }, onelegsquat: { all: [ 1, 0.2 ], abs: FLAT, erectors: FLAT, hipFlexors: R }, rfess: { quads: [ 1, 0.25 ], glutes: [ 1, 0.15 ], hams: [ 1, 0.15 ], adductors: [ 1, 0.3 ], calves: [ 1, 0.2 ], gluteMed: [ 1, 0.3 ] }, onelegrdl: { hams: [ 1, 0.25 ], glutes: [ 1, 0.4 ], gluteMed: [ 1, 0.3 ], calves: [ 1, 0.15 ], forearms: R }, onelegbridge: { glutes: [ 1, 0.25 ], hams: [ 1, 0.15 ], gluteMed: [ 1, 0.3 ] }, clam: { all: R }, landminepress: { pecs: R, frontDelts: R, triceps: R, serratus: R, forearms: R }, kbpress: { delts: L, frontDelts: L, sideDelts: L, triceps: L, serratus: L, traps: [ 1, 0.4 ], forearms: L, obliques: [ 0.4, 1 ] }, chop: { obliques: [ 1, 0.8 ] },
 	splitsquat: { quads: [ 1, 0.55 ], glutes: [ 1, 0.3 ], hams: [ 1, 0.3 ], adductors: [ 1, 0.5 ], calves: [ 0.6, 1 ] }, stepup: { quads: L, glutes: L, hams: L, calves: [ 0.6, 1 ] }, singleleg: { gluteMed: L, calves: L, quads: L }, sideplank: { obliques: [ 1, 0.25 ], quadratus: [ 1, 0.25 ], gluteMed: [ 1, 0.3 ] }, birddog: { glutes: [ 0.35, 1 ], rearDelts: L, obliques: [ 1, 0.7 ] }, deadbug: { hipFlexors: [ 0.6, 1 ], obliques: [ 0.8, 1 ] },
@@ -49,6 +51,7 @@ const CYCLE = {
 	onelegstretch: { hipFlexors: [ [ 0.65, 0.25, 1 ], [ 0.15, 0.2, 0.4 ] ], quads: [ [ 0.65, 0.25, 1 ] ], hams: [ [ 0.1, 0.2, 0.7 ] ], ...STEADY( 'abs obliques' ) },
 	mountainclimber: { hipFlexors: [ [ 0.2, 0.16, 1 ] ], quads: [ [ 0.62, 0.3, 0.8 ] ], ...STEADY( 'abs obliques serratus triceps pecs frontDelts' ) },
 	farmer: { hipFlexors: [ [ 0.22, 0.14, 1 ] ], gluteMed: [ [ 0.75, 0.2, 1 ] ], glutes: [ [ 0.75, 0.2, 1 ] ], calves: [ [ 0.75, 0.2, 1 ] ], quads: [ [ 0.75, 0.2, 1 ] ], ...STEADY( 'forearms traps abs obliques erectors quadratus' ) },
+	suitcase: { hipFlexors: [ [ 0.22, 0.14, 1 ] ], gluteMed: [ [ 0.75, 0.2, 1 ] ], glutes: [ [ 0.75, 0.2, 1 ] ], calves: [ [ 0.75, 0.2, 1 ] ], quads: [ [ 0.75, 0.2, 1 ] ], ...STEADY( 'forearms traps abs obliques erectors quadratus' ) },
 	walk: { quads: [ [ 0.07, 0.10, 1 ] ], glutes: [ [ 0.06, 0.11, 1 ] ], hams: [ [ 0.95, 0.10, 1 ] ], calves: [ [ 0.38, 0.13, 1 ] ], shins: [ [ 0.02, 0.07, 1 ], [ 0.70, 0.13, 0.7 ] ] },
 	run: { quads: [ [ 0.07, 0.11, 1 ] ], glutes: [ [ 0.05, 0.11, 1 ] ], hams: [ [ 0.92, 0.11, 1 ], [ 0.08, 0.10, 0.6 ] ], calves: [ [ 0.15, 0.11, 1 ] ], hipFlexors: [ [ 0.48, 0.14, 1 ] ], shins: [ [ 0.62, 0.16, 0.9 ], [ 0.97, 0.08, 0.8 ] ] },
 	stairs: { quads: [ [ 0.10, 0.13, 1 ] ], glutes: [ [ 0.14, 0.15, 1 ] ], hams: [ [ 0.20, 0.14, 1 ] ], calves: [ [ 0.38, 0.12, 1 ] ] },
@@ -60,7 +63,7 @@ const wave = ( bumps, x, turn ) => { let v = 0; for ( const [ c, w, a ] of bumps
 const along = ( [ a, b, c ], p ) => { const x = Math.min( 1, Math.max( 0, p ) ); return x < 0.5 ? a + ( b - a ) * x * 2 : b + ( c - b ) * ( x - 0.5 ) * 2; };
 
 /** The eight busiest muscles of an exercise: what the body has room to show at once. */
-export const namesOf = ( X ) => Object.entries( X.muscles ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).slice( 0, 8 ).map( ( x ) => x[ 0 ] );
+export const namesOf = ( X ) => Object.entries( { ...X.muscles, ...Object.fromEntries( Object.keys( X.stretch ?? {} ).map( ( k ) => [ k, 2 ] ) ) } ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).slice( 0, 8 ).map( ( x ) => x[ 0 ] );
 
 /** key, e: the standing exercise. Gives ( p, phase ) => { muscle: [ left, right ] }, 0 to 1. */
 export function workOf( key, e ) {
@@ -72,9 +75,10 @@ export function workOf( key, e ) {
 		if ( key === 'rowing' ) finish = Math.max( 0.15, z[ 0 ].indexOf( Math.min( ...z[ 0 ] ) ) / 24 ); else { top = wrap( e.S.bt + 0.5 + ( e.S.flip ? 0.5 : 0 ) ); arms = z.map( ( a ) => { const v = a.map( ( _, k ) => a[ ( k + 1 ) % 24 ] - a[ ( k + 23 ) % 24 ] ), m = Math.max( ...v.map( Math.abs ) ) || 1; return v.map( ( x ) => x / m ); } ); }
 
 	}
+	const pull = X.stretch && pullOf( X, e ), ever = X.stretch ? names.filter( ( k ) => ! X.stretch[ k ] ) : names;
 	return ( p, phase = 'press' ) => {
 
-		const out = {}; for ( const k of names ) {
+		const out = pull ? pull.level( phase === 'rest' ? 0 : p ) : {}; for ( const k of ever ) {
 
 			let v; if ( phase === 'rest' ) v = [ 0.03, 0.03 ]; else if ( key === 'rowing' ) { const x = p < finish ? p / finish : 1 + ( p - finish ) / ( 1 - finish ), a = wave( ROW[ k ] ?? [], x, 2 ); v = [ a, a ]; } else if ( e.cycle ) v = [ 0, 1 ].map( ( i ) => { if ( arms && /^(pecs|triceps|lats|biceps)$/.test( k ) ) { const s = arms[ i ][ Math.floor( wrap( p ) * 24 ) % 24 ]; return Math.max( 0, /pecs|triceps/.test( k ) ? s : - s ); } return wave( CYCLE[ key ]?.[ k ] ?? [], wrap( p - top + ( i && ! BOTH.has( key ) ? 0.5 : 0 ) ), 1 ); } );
 			else { const a = along( SHAPE[ key ]?.[ k ] ?? HOLD, p ) * ( phase === 'lower' ? LOWER : phase === 'pause' ? 0.7 : 1 ), s = SIDE[ key ]?.[ k ] ?? SIDE[ key ]?.all ?? FLAT; v = [ a * s[ 0 ], a * s[ 1 ] ]; }

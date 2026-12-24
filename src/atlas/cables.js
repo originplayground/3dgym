@@ -11,7 +11,7 @@ function stirrup() { const g = new THREE.Group(), add = ( geo, m, p, q ) => { co
 /** A short straight bar with a swivel eye. */
 function shortBar() { const g = new THREE.Group(), m = new THREE.Mesh( new THREE.CylinderGeometry( 0.0145, 0.0145, 0.5, 28 ), steel ), r = new THREE.Mesh( new THREE.TorusGeometry( 0.018, 0.004, 10, 28 ), steel ); m.rotation.z = Math.PI / 2; r.position.y = 0.035; g.add( m, r ); g.traverse( ( o ) => { o.castShadow = o.receiveShadow = true; } ); g.name = 'bar'; g.userData.end = V( 0, 0.05, 0 ); return g; }
 /** Rig with one column. at: where the column stands and which way it faces. */
-const column = ( { hole, pos, turn, tool = stirrup } ) => async () => { const m = await K.machine( 'cable-column', { carriageHeight: hole } ), h = tool(), g = K.group( m, h ); m.rotation.y = turn; m.position.copy( pos ); m.userData.k = m; m.traverse( ( o ) => { if ( o.name === 'attachment (D-handle)' ) { o.traverse( ( c ) => { if ( c.isMesh && /handle|grip/i.test( c.name ) ) c.visible = false; } ); } } ); g.userData = { k: m, h, hole }; g.updateMatrixWorld( true ); return g; };
+const column = ( { hole, pos, turn, tool = stirrup } ) => async () => { const m = await K.machine( 'cable-column', { carriageHeight: hole } ), h = tool(), g = K.group( m, h ); m.rotation.y = turn; m.position.copy( pos ); m.userData.k = m; m.traverse( ( o ) => { if ( o.name === 'carabiner' ) o.traverse( ( c ) => { if ( c.isMesh ) c.visible = false; } ); } ); g.userData = { k: m, h, hole }; g.updateMatrixWorld( true ); return g; };
 /** Bring the machine's cable end to a world point: three quick corrections of direction, pitch and length. */
 function reel( m, side, target, hole ) {
 
@@ -58,4 +58,4 @@ export const CABLES = {
 const sagD = ( t ) => V( 0, - Math.cos( t * rad ), Math.sin( t * rad ) );
 /** The carriage hole whose cable leaves nearest to this height. */
 function level( e, y ) { const m = e.m.userData.k; let best = 1, d = 9; for ( let h = 1; h <= 24; h ++ ) { m.userData.setState( { carriageHeight: h, pull: 0.5, pullDirection: 0, pullPitch: 0 } ); const s = m.userData.anchors.cableEnds[ 0 ].point.clone().applyMatrix4( m.matrixWorld ).y, g = Math.abs( s - y ); if ( g < d ) { d = g; best = h; } } return best; }
-export { column, source, rope, level };
+export { column, source, rope, reel, level, stirrup, stand };

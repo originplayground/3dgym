@@ -11,9 +11,9 @@ import * as UI from './ui.js';
 const $ = ( s ) => document.querySelector( s ), all = ( s ) => document.querySelectorAll( s ), q = new URLSearchParams( location.search ), KEY = 'gym3d-atlas', mobile = matchMedia( '(max-width: 860px)' ), narrow = matchMedia( '(max-width: 1280px)' );
 const calm = matchMedia( '(prefers-reduced-motion: reduce)' ).matches, still = q.has( 'still' ), tier = q.get( 'tier' ) ?? ( matchMedia( '(pointer: coarse)' ).matches ? 'mobile' : 'high' );
 const box = ( k ) => { try { return JSON.parse( localStorage.getItem( k ) ) ?? {}; } catch { return {}; } }, was = box( KEY );
-const S = { who: was.who === 'female' ? 'female' : 'male', key: 'pulldown', form: {}, load: undefined, thumb: 'around', world: WORLDS[ was.world ] ? was.world : 'ultramarine', tab: 'form', has: Array.isArray( was.has ) ? was.has.filter( ( k ) => typeof k === 'string' && k in UI.known ) : [], goal: null, days: 3, only: null, glow: false, plain: !! was.plain, find: '' };
+const S = { who: was.who === 'female' ? 'female' : 'male', key: 'pulldown', form: {}, load: undefined, thumb: 'around', world: WORLDS[ was.world ] ? was.world : 'ultramarine', tab: 'form', has: Array.isArray( was.has ) ? was.has.filter( ( k ) => typeof k === 'string' && k in UI.known ) : [], goal: null, days: 3, only: null, glow: false, pull: was.pull !== false, plain: !! was.plain, find: '' };
 if ( MOVES[ was.key ] ) S.key = was.key; { const h = location.hash.slice( 1 ); if ( MOVES[ h ] ) S.key = h; } for ( const k of [ 'who', 'key', 'world', 'tab' ] ) if ( q.get( k ) ) S[ k ] = q.get( k ); if ( ! MOVES[ S.key ] ) S.key = 'pulldown';
-const save = () => { try { localStorage.setItem( KEY, JSON.stringify( { who: S.who, key: S.key, world: S.world, has: S.has, plain: S.plain } ) ); } catch { /* private window */ } };
+const save = () => { try { localStorage.setItem( KEY, JSON.stringify( { who: S.who, key: S.key, world: S.world, has: S.has, plain: S.plain, pull: S.pull } ) ); } catch { /* private window */ } };
 const studio = box( 'gym3d-studio' ), bodyOf = ( who ) => ! S.plain && studio.who === who && studio.shape && ( Object.keys( studio.shape ).length || studio.look ) ? { shape: studio.shape, look: studio.look } : undefined;
 
 let live = null, said = 0, lit = 0, due = 0;
@@ -21,19 +21,21 @@ const free = () => { const w = innerWidth, h = innerHeight; if ( mobile.matches 
 const V = new Scene( $( '#view' ), { tier, still, calm, free, on: { rep: count, phase: cue, view: () => mark(), tick, lost() { note( 'The graphics context was lost. Reload to continue.' ); } } } );
 const note = ( t ) => { $( '#load-note' ).textContent = t; $( '#loading' ).hidden = false; };
 
+/** Muscles light up when asked; a stretch shows what it stretches unless that was switched off. */
+const glows = ( key = S.key ) => MOVES[ key ].stretch ? S.pull : S.glow;
 function cue( p = V.act?.phase ) { const X = MOVES[ S.key ]; $( '#cue' ).textContent = p === 'rest' ? 'Rest' : X.phases?.[ p ] ?? ''; }
 function count() { const a = V.act, X = MOVES[ S.key ]; if ( a ) $( '#rep' ).textContent = X.cycle ? '' : `${ Math.min( a.reps, a.rep + 1 ) } of ${ a.reps }`; }
-function tick( now ) { if ( ! V.act ) return; if ( now - lit > 100 ) { lit = now; UI.lit( $( '#lit' ), $( '#body' ), V.levels, S.only, MOVES[ S.key ].muscles ); } if ( document.activeElement !== $( '#scrub' ) || V.playing ) $( '#scrub' ).value = V.p; if ( now - said > 90 && S.tab === 'form' && live ) { said = now; UI.liveJoints( $( '#body' ), live.joints, V.e.angles() ); } }
+function tick( now ) { if ( ! V.act ) return; if ( now - lit > 100 ) { lit = now; UI.lit( $( '#lit' ), $( '#body' ), V.levels, S.only, MOVES[ S.key ] ); } if ( document.activeElement !== $( '#scrub' ) || V.playing ) $( '#scrub' ).value = V.p; if ( now - said > 90 && S.tab === 'form' && live ) { said = now; UI.liveJoints( $( '#body' ), live.joints, V.e.angles() ); } }
 
 function world( name, cut ) { S.world = name; const w = WORLDS[ name ], css = document.documentElement, day = w.ink !== '#ffffff', hex = '#' + w.set.toString( 16 ).padStart( 6, '0' ); css.style.setProperty( '--set', hex ); css.style.setProperty( '--ink', w.ink ); css.style.setProperty( '--paper', day ? '#ffffff' : '#0b0c0d' ); css.toggleAttribute( 'data-day', day ); $( 'meta[name=theme-color]' ).content = hex; V.world( name, cut ); mark(); }
 function mark() {
 
-	const on = ( s, f ) => { for ( const b of all( s ) ) b.setAttribute( 'aria-pressed', f( b ) ); }; on( '[data-who]', ( b ) => b.dataset.who === S.who ); on( '[data-view]', ( b ) => b.dataset.view === V.view ); on( '[data-world]', ( b ) => b.dataset.world === S.world ); on( '#muscles', () => S.glow ); on( '#slow', () => V.speed < 1 );
+	const on = ( s, f ) => { for ( const b of all( s ) ) b.setAttribute( 'aria-pressed', f( b ) ); }; on( '[data-who]', ( b ) => b.dataset.who === S.who ); on( '[data-view]', ( b ) => b.dataset.view === V.view ); on( '[data-world]', ( b ) => b.dataset.world === S.world ); on( '#muscles', () => glows() ); $( '#muscles' ).textContent = MOVES[ S.key ].stretch ? 'Stretch' : 'Muscles'; on( '#slow', () => V.speed < 1 );
 	for ( const b of all( '[data-tab]' ) ) b.setAttribute( 'aria-selected', b.dataset.tab === S.tab ); for ( const b of all( '#list button' ) ) b.setAttribute( 'aria-current', b.dataset.go === S.key ); $( '#play' ).dataset.on = V.playing; $( '#play' ).setAttribute( 'aria-label', V.playing ? 'Pause' : 'Play' ); $( '[data-view=grip]' ).hidden = MOVES[ S.key ].grip === false; $( '#body' ).setAttribute( 'aria-labelledby', `t-${ S.tab }` );
 
 }
 function title() { const X = MOVES[ S.key ]; $( '#name' ).textContent = X.label; $( '#kit' ).textContent = X.kit ?? ''; document.title = `${ X.label } · GYM3D Movement Atlas`; cue(); count(); if ( ! narrow.matches ) $( '#index' ).style.top = `${ Math.round( $( '#now' ).getBoundingClientRect().bottom + 14 ) }px`; else $( '#index' ).style.top = ''; }
-function list() { const f = S.find.trim().toLowerCase(), hit = ( k ) => { const X = MOVES[ k ]; return ! f || `${ X.label } ${ X.group } ${ Object.keys( SECTIONS ).filter( ( g ) => SECTIONS[ g ].includes( k ) ).join( ' ' ) } ${ X.kit } ${ Object.keys( X.muscles ).map( UI.muscleName ).join( ' ' ) }`.toLowerCase().includes( f ); }; const h = UI.GROUPS.map( ( g ) => { const l = inGroup( g ).filter( hit ); return l.length ? `<section><h2>${ g }</h2>${ l.map( ( k ) => `<button data-go="${ k }">${ UI.esc( MOVES[ k ].label ) }</button>` ).join( '' ) }</section>` : ''; } ).join( '' ); $( '#list' ).innerHTML = h && h + '<section class="more"><h2>More</h2><button data-studio>Athlete studio</button></section>' || '<p class="none">Nothing by that name. Try a muscle, such as glutes.</p>'; mark(); }
+function list() { const f = S.find.trim().toLowerCase(), hit = ( k ) => { const X = MOVES[ k ]; return ! f || `${ X.label } ${ X.group } ${ Object.keys( SECTIONS ).filter( ( g ) => SECTIONS[ g ].includes( k ) ).join( ' ' ) } ${ X.kit } ${ Object.keys( { ...X.muscles, ...X.stretch } ).map( UI.muscleName ).join( ' ' ) }`.toLowerCase().includes( f ); }; const h = UI.GROUPS.map( ( g ) => { const l = inGroup( g ).filter( hit ); return l.length ? `<section><h2>${ g }</h2>${ l.map( ( k ) => `<button data-go="${ k }">${ UI.esc( MOVES[ k ].label ) }</button>` ).join( '' ) }</section>` : ''; } ).join( '' ); $( '#list' ).innerHTML = h && h + '<section class="more"><h2>More</h2><button data-studio>Athlete studio</button></section>' || '<p class="none">Nothing by that name. Try a muscle, such as glutes.</p>'; mark(); }
 function panel( top = false ) { const b = $( '#body' ), y = b.scrollTop; S.custom = bodyOf( S.who ) ? studio.name ?? 'custom' : null; b.innerHTML = S.tab === 'form' ? UI.formTab( S, live ) : S.tab === 'why' ? UI.whyTab( S ) : UI.coachTab( S ); b.scrollTop = top ? 0 : y; mark(); }
 
 /** Bring the picture in line with the state. Latest call wins. */
@@ -48,7 +50,7 @@ async function apply( progress ) {
 const fail = ( e ) => { console.error( e ); $( '#cue' ).textContent = 'This did not load. Check the connection and choose it again.'; };
 function go( key ) {
 
-	S.key = key; S.form = {}; S.load = undefined; S.thumb = 'around'; S.only = null; live = null; V.only = null; V.view ??= 'main'; if ( V.view === 'grip' && MOVES[ key ].grip === false ) V.view = 'main'; $( '#index' ).classList.remove( 'open' ); $( '#browse' ).setAttribute( 'aria-expanded', 'false' );
+	S.key = key; S.form = {}; S.load = undefined; S.thumb = 'around'; S.only = null; live = null; V.muscles( glows( key ), null ); V.view ??= 'main'; if ( V.view === 'grip' && MOVES[ key ].grip === false ) V.view = 'main'; $( '#index' ).classList.remove( 'open' ); $( '#browse' ).setAttribute( 'aria-expanded', 'false' );
 	try { history.replaceState( null, '', `#${ key }` ); } catch { /* sandboxed frame */ } title(); panel( S.tab !== 'coach' ); save(); return apply().catch( fail );
 
 }
@@ -62,11 +64,11 @@ document.addEventListener( 'click', ( ev ) => {
 	else if ( d.tab ) { if ( document.body.classList.contains( 'fold' ) ) fold( false ); S.tab = d.tab; panel( true ); }
 	else if ( d.load ) { const X = MOVES[ S.key ], i = X.loads.indexOf( S.load ?? X.start[ S.who ] ) + Number( d.load ); if ( X.loads[ i ] === undefined ) return; S.load = X.loads[ i ]; panel(); $( `[data-load="${ d.load }"]:not(:disabled)` )?.focus(); apply().catch( fail ); }
 	else if ( d.thumb ) { S.thumb = d.thumb; panel(); $( `[data-thumb=${ d.thumb }]` ).focus(); if ( V.view !== 'grip' ) V.frame( 'grip' ); mark(); apply().catch( fail ); }
-	else if ( d.muscle ) { S.only = S.only === d.muscle ? null : d.muscle; V.muscles( S.glow, S.only ); panel(); $( `[data-muscle=${ d.muscle }]` ).focus(); }
+	else if ( d.muscle ) { S.only = S.only === d.muscle ? null : d.muscle; V.muscles( glows(), S.only ); panel(); $( `[data-muscle=${ d.muscle }]` ).focus(); }
 	else if ( d.has ) { S.has = S.has.includes( d.has ) ? S.has.filter( ( k ) => k !== d.has ) : [ ...S.has, d.has ]; save(); panel(); $( `[data-has=${ d.has }]` ).focus(); }
 	else if ( d.goal ) { S.goal = S.goal === d.goal ? null : d.goal; panel(); $( `[data-goal=${ d.goal }]` ).focus(); } else if ( d.days ) { S.days = Number( d.days ); panel(); $( `[data-days="${ d.days }"]` ).focus(); }
 	else if ( d.try ) question( d.try ); else if ( 'studio' in d ) openStudio();
-	else ( { play() { V.play( ! V.playing ); mark(); }, slow() { V.speed = V.speed < 1 ? 1 : 0.3; mark(); }, muscles() { S.glow = ! S.glow; if ( ! S.glow ) S.only = null; V.muscles( S.glow, S.only ); if ( S.tab === 'why' ) panel(); mark(); }, browse() { $( '#index' ).classList.add( 'open' ); b.setAttribute( 'aria-expanded', 'true' ); $( '#shut' ).focus(); }, shut() { $( '#index' ).classList.remove( 'open' ); $( '#browse' ).setAttribute( 'aria-expanded', 'false' ); $( '#browse' ).focus(); }, fold: () => fold(), plain() { S.plain = true; save(); panel(); apply().catch( fail ); }, 'to-studio': openStudio } )[ b.id ]?.();
+	else ( { play() { V.play( ! V.playing ); mark(); }, slow() { V.speed = V.speed < 1 ? 1 : 0.3; mark(); }, muscles() { if ( MOVES[ S.key ].stretch ) { S.pull = ! S.pull; save(); } else S.glow = ! S.glow; if ( ! glows() ) S.only = null; V.muscles( glows(), S.only ); if ( S.tab === 'why' ) panel(); mark(); }, browse() { $( '#index' ).classList.add( 'open' ); b.setAttribute( 'aria-expanded', 'true' ); $( '#shut' ).focus(); }, shut() { $( '#index' ).classList.remove( 'open' ); $( '#browse' ).setAttribute( 'aria-expanded', 'false' ); $( '#browse' ).focus(); }, fold: () => fold(), plain() { S.plain = true; save(); panel(); apply().catch( fail ); }, 'to-studio': openStudio } )[ b.id ]?.();
 
 } );
 function fold( on = ! document.body.classList.contains( 'fold' ) ) { document.body.classList.toggle( 'fold', on ); $( '#fold' ).setAttribute( 'aria-label', on ? 'Show details' : 'Hide details' ); V.resize(); if ( V.view ) V.frame( V.view ); }
@@ -88,7 +90,7 @@ window.gym3d = { V, S, Ray: Raycaster, go, apply, world, question, panel, live: 
 	if ( location.hash === '#studio' ) { await openStudio(); return; }
 	try {
 
-		V.resize(); list(); title(); world( S.world, true ); panel( true ); await document.fonts?.ready; title();
+		V.resize(); V.muscles( glows(), null ); list(); title(); world( S.world, true ); panel( true ); await document.fonts?.ready; title();
 		await apply( ( e ) => { if ( e.loaded ) $( '#load-note' ).textContent = `Loading athlete, ${ ( e.loaded / 1e6 ).toFixed( 0 ) } MB`; } ); V.draw(); $( '#loading' ).hidden = true; if ( ! still ) { V.start(); V.settling.finally( () => V.stock() ); } else await V.settling; window.__ready = true;
 
 	} catch ( e ) { console.error( e ); note( 'The athlete could not be loaded. Check the connection and reload.' ); }

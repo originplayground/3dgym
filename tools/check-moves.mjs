@@ -13,6 +13,7 @@ await Promise.all( [ 'male', 'female' ].flatMap( ( who ) => Array.from( { length
 	for ( const k of ( only ?? await page.evaluate( () => window.__keys ) ).filter( ( _, i ) => i % of === shard - 1 ).filter( ( _, i ) => i % PARTS === part ) ) try {
 
 		const r = await page.evaluate( ( k ) => window.__check( k ), k ), g = r.grip, out = [ ...r.bad.slice( 0, 6 ), ...r.hit.slice( 0, 5 ), ...r.touch.slice( 0, 6 ) ]; if ( g && ( Math.max( ...g.gaps ) > 0.6 || Math.min( ...g.gaps ) < - 2.5 || g.thumbGap > 1.5 || Math.max( ...g.touch ) > 1 ) ) out.push( `grip ${ JSON.stringify( g ) }` );
+		for ( const [ m, v ] of Object.entries( r.pull ) ) if ( Math.min( ...v ) < 6 ) out.push( `${ m } shown as stretched but lengthens only ${ v.map( ( x ) => x.toFixed( 0 ) ).join( ' and ' ) }°` );
 		for ( const s of r.std ) { std ++; if ( ! s.ok ) out.push( `${ s.label }: ${ s.value }, want ${ s.target }` ); }
 		const d = await page.evaluate( ( k ) => window.__reuse( k ), k ); if ( d > 0.002 ) out.push( `slider on standing equipment is off by ${ ( d * 1000 ).toFixed( 1 ) } mm` );
 		const x = await page.evaluate( ( k ) => window.__ends( k ), k ); ends += x.n; out.push( ...x.out );

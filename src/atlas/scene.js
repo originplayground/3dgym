@@ -78,7 +78,7 @@ export class Scene {
 	/** Muscle, creases and cloth for this movement, worked out beside the picture and eased in when they are ready. */
 	async settle( P, e, id, stop ) {
 
-		await P.edited; if ( stop() ) return; const names = namesOf( this.X ), job = P.shape.run( id, e, { muscles: this.X.muscles, names, stop, lit: ( ch ) => { if ( ! stop() ) { P.glow.lay( names, ch ); this.rested = 0; } } } ); if ( ! this.playing ) this.pose( this.p );
+		await P.edited; if ( stop() ) return; const names = namesOf( this.X ), job = P.shape.run( id, e, { muscles: this.X.muscles, names, stop, lit: ( ch ) => { if ( ! stop() ) { P.glow.lay( names, ch, Object.keys( this.X.stretch ?? {} ) ); this.rested = 0; } } } ); if ( ! this.playing ) this.pose( this.p );
 		if ( await job && ! stop() ) { P.ease = 1; if ( this.calm || this.still ) P.h.ease = 1; if ( ! this.playing ) this.pose( this.p ); this.rested = 0; return true; }
 
 	}

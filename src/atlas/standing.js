@@ -155,4 +155,4 @@ export const STANDING = {
 	},
 };
 void over; void UP;
-export { midfoot, barRig, pair, setBar, both, width, deg, hang, hung, reachDown, mixed, thighFront, clearHips };
+export { midfoot, barRig, pair, setBar, both, width, deg, hang, hung, reachDown, mixed, thighFront, clearHips, clearThighs };

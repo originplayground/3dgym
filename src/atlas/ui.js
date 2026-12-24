@@ -1,6 +1,7 @@
 // Panels: Form, Why, Coach. Text about training only ever comes from the checked claims in src/coach.
 import { MOVES, formOf, thumbsOf } from './catalogue.js'; export { GROUPS } from './catalogue.js';
 import { LIMITS } from './move.js';
+import { pullsOf } from './stretch.js';
 import { THUMBS } from '../humans/grip.js';
 import { byId, source, forMove, MUSCLES, CONDITIONS, GOALS, advise, plan, ask } from '../coach/coach.js';
 
@@ -45,8 +46,9 @@ export const checks = ( live ) => live?.list?.length ? `<ul class="rows">${ live
 
 export function whyTab( S ) {
 
-	const X = MOVES[ S.key ], L = forMove( S.key ), mus = Object.entries( X.muscles ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] );
-	return `<h2>Muscles at work</h2><p class="soft" style="margin-bottom:8px">Bars show each muscle’s relative emphasis; with Muscles on, they follow the movement as it happens. The timing is a coaching judgement guided by published measurements, not a recording. Choose one to see it alone on the body.</p>${ mus.map( ( [ k, v ] ) => { const m = MUSCLES[ k ]; return `<button class="muscle" data-muscle="${ k }" aria-expanded="${ S.only === k }"><b>${ esc( m?.[ 0 ] ?? k ) }</b><i style="transform:scaleX(${ v })"></i></button>${ S.only === k && m ? `<p>${ esc( m[ 1 ] ) }</p>${ cite( { src: m[ 2 ], quote: m[ 3 ] } ) }` : '' }`; } ).join( '' ) }`
+	const X = MOVES[ S.key ], L = forMove( S.key ), pulls = pullsOf( X ), work = Object.entries( X.muscles ).filter( ( [ k ] ) => ! pulls[ k ] ), pull = Object.entries( pulls ).map( ( [ k, v ] ) => [ k, v.much ] );
+	return ( pull.length ? `<h2>Being stretched</h2><p class="soft" style="margin-bottom:8px">Shown in ice blue. The bands on the body spread and brighten as the muscle lengthens, worked out from this athlete’s own joint angles. It is a guide to where to feel it, not a measurement of the muscle. Choose one to see it alone.</p>${ bars( S, pull, true ) }` : '' )
+		+ ( work.length ? `<h2>Muscles at work</h2><p class="soft" style="margin-bottom:8px">${ pull.length ? 'Shown in orange. These hold the position.' : 'Bars show each muscle’s relative emphasis; with Muscles on, they follow the movement as it happens. The timing is a coaching judgement guided by published measurements, not a recording. Choose one to see it alone on the body.' }</p>${ bars( S, work ) }` : '' )
 		+ [ [ 'How to do it', [ 'technique', 'grip' ] ], [ 'Stay safe', [ 'safety' ] ], [ 'What the research measured', [ 'mechanics', 'anatomy', 'motor', 'strength', 'athletic' ] ], [ 'In rehab', [ 'physio', 'cardiac', 'ot', 'ergo' ] ] ].map( ( [ t, k ] ) => { const l = L.filter( ( c ) => k.includes( c.topic ) ); return l.length ? `<h2>${ t }</h2>${ rows( l ) }` : ''; } ).join( '' );
 
 }
@@ -71,10 +73,14 @@ export function coachTab( S ) {
 }
 export { ask, CONDITIONS as known };
 /** What is burning at this moment, in words and in the bars. */
-export function lit( line, body, levels, only, use ) {
+export function lit( line, body, levels, only, X ) {
 
-	const now = levels ? Object.entries( levels ).map( ( [ k, v ] ) => [ k, Math.max( ...v ) ] ).filter( ( x ) => ! only || x[ 0 ] === only ) : [], t = now.filter( ( x ) => x[ 1 ] > 0.5 ).sort( ( a, b ) => use[ b[ 0 ] ] - use[ a[ 0 ] ] ).slice( 0, innerWidth < 600 ? 2 : 4 ).map( ( x ) => muscleName( x[ 0 ] ) ).join( ', ' ); if ( line.textContent !== t ) line.textContent = t;
+	const pulls = Object.fromEntries( Object.entries( pullsOf( X ) ).map( ( [ k, v ] ) => [ k, v.much ] ) ), use = { ...X.muscles, ...pulls }, name = ( l ) => l.map( ( x ) => muscleName( x[ 0 ] ) ).join( ', ' );
+
+	const now = levels ? Object.entries( levels ).map( ( [ k, v ] ) => [ k, Math.max( ...v ) ] ).filter( ( x ) => ! only || x[ 0 ] === only ) : [], t = now.filter( ( x ) => x[ 1 ] > 0.5 ).sort( ( a, b ) => use[ b[ 0 ] ] - use[ a[ 0 ] ] ).slice( 0, innerWidth < 600 ? 2 : 4 ); const pull = t.filter( ( x ) => pulls[ x[ 0 ] ] ), text = pull.length ? `Stretching: ${ name( pull ) }` : name( t ); if ( line.textContent !== text ) { line.textContent = text; line.classList.toggle( 'pull', !! pull.length ); }
 	for ( const b of body.querySelectorAll( '[data-muscle]' ) ) { const v = levels?.[ b.dataset.muscle ], x = v ? Math.max( ...v ) : use[ b.dataset.muscle ]; b.lastElementChild.style.transform = `scaleX(${ ( x ?? 0 ).toFixed( 2 ) })`; }
 
 }
+/** A bar per muscle, longest first. */
+const bars = ( S, l, pull ) => l.sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).map( ( [ k, v ] ) => { const m = MUSCLES[ k ]; return `<button class="muscle${ pull ? ' pull' : '' }" data-muscle="${ k }" aria-expanded="${ S.only === k }"><b>${ esc( m?.[ 0 ] ?? k ) }</b><i style="transform:scaleX(${ v })"></i></button>${ S.only === k && m ? `<p>${ esc( m[ 1 ] ) }</p>${ cite( { src: m[ 2 ], quote: m[ 3 ] } ) }` : '' }`; } ).join( '' );
 export const muscleName = ( k ) => MUSCLES[ k ]?.[ 0 ] ?? k;

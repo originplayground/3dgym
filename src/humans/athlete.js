@@ -6,7 +6,11 @@ import { LOOK, lookOf } from './wardrobe.js';
 import { Performance } from './performance.js';
 import { EXERCISES, assess, defaults, limits, tempoOf } from './library.js';
 import { Shaper } from '../atlas/shaper.js';
-import { namesOf } from '../atlas/work.js';
+import { namesOf, workOf } from '../atlas/work.js';
+import { Glow } from '../atlas/glow.js';
+import { Correctives } from '../atlas/correct.js';
+import { MuscleMap } from '../atlas/muscles.js';
+import { MOVES } from '../atlas/catalogue.js';
 
 export { LOOK };
 
@@ -35,7 +39,7 @@ export class Athlete {
 
 		const r = this.recipe = complete( { ...recipe, who: this.human.who } ), H = this.human, X = EXERCISES[ r.exercise ], key = `${ r.exercise }-${ r.load }`, rig = this.rigs[ key ] ??= await X.rig( H, r.load ), late = () => this.recipe !== r;
 		if ( late() ) return this.recipe; // a newer edit overtook this one
-		const dressed = this.editor.dress( r.look ), live = X.move || this.editor.tailored; if ( dressed ) { this.stop?.(); this.shaper?.w?.terminate(); this.shaper = null; this.sig = null; }
+		const dressed = this.editor.dress( r.look ), live = X.move || this.editor.tailored; if ( dressed ) { this.stop?.(); this.shaper?.w?.terminate(); this.shaper = null; this.sig = null; this.glow?.refit(); this.map = this.ch = this.laid = null; }
 		if ( ! live ) { await this.editor.exercise( r.exercise ); H.ease = 1; this.stop?.(); if ( late() ) return this.recipe; }
 		const moved = this.editor.set( r.shape ), sig = JSON.stringify( [ key, r.form ] ); H.adorn( r.look, JSON.stringify( this.editor.values ) );
 		if ( moved || sig !== this.sig ) {
@@ -55,7 +59,21 @@ export class Athlete {
 	flesh( X, id ) {
 
 		this.stop?.(); let off = false; this.stop = () => { off = true; }; const H = this.human, move = this.lift; if ( ! this.shaper || this.editor.ex ) { this.shaper?.w?.terminate(); this.editor.bare(); this.shaper = new Shaper( H, this.editor ); this.shaper.edit( this.editor ); H.ease = 0; }
-		this.shaped = ( async () => { await new Promise( ( f ) => setTimeout( f, 160 ) ); if ( off ) return; if ( await this.shaper.run( id, move, { muscles: X.muscles, names: namesOf( X ), stop: () => off } ) && ! off ) { H.ease = 1; this.onflesh?.(); } } )().catch( ( e ) => console.warn( e ) );
+		this.shaped = ( async () => { await new Promise( ( f ) => setTimeout( f, 160 ) ); if ( off ) return; if ( await this.shaper.run( id, move, { muscles: X.muscles, names: namesOf( X ), stop: () => off, lit: ( ch ) => { if ( ! off ) { this.ch = { of: X.key, ch }; this.onflesh?.(); } } } ) && ! off ) { H.ease = 1; this.onflesh?.(); } } )().catch( ( e ) => console.warn( e ) );
+
+	}
+
+	/** Muscles at work in orange, muscles being stretched in ice blue, as in the atlas. dt below 0: at once. */
+	light( on, dt ) {
+
+		if ( ! on && ! this.glow ) return; const key = this.doing, X = MOVES[ key ], g = this.glow ??= new Glow( this.human );
+		if ( on && this.laid !== this.sig ) {
+
+			const ch = this.ch?.of === key ? this.ch.ch : EXERCISES[ key ].move || this.editor.tailored ? null : ( this.ch = { of: key, ch: ( this.map ??= new MuscleMap( new Correctives( this.editor ) ) ).channels( namesOf( X ) ) } ).ch; if ( ! ch ) { if ( this.lay !== key ) g.clear(); return; }
+			g.lay( namesOf( X ), ch, Object.keys( X.stretch ?? {} ) ); this.lay = key; this.laid = this.sig; this.work = workOf( key, this.lift );
+
+		}
+		g.want = on ? 1 : 0; g.set( on ? this.work( this.perf?.p ?? 0, this.perf?.phase ) : {}, dt < 0 ? 9 : dt );
 
 	}
 

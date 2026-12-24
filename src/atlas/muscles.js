@@ -5,6 +5,9 @@ import * as THREE from 'three';
 
 const ss = THREE.MathUtils.smoothstep, SIDE = { front: [ 0, 0, 1 ], back: [ 0, 0.25, - 1 ], side: [ 1, 0, 0 ] };
 
+/** The way the left palm faces on the standing body: square to the hand, on the side the thumb lies. */
+const palmar = ( r ) => { const w = r( 'wrist.L' ), a = r( 'finger2-1.L' ).clone().sub( w ), b = r( 'finger5-1.L' ).clone().sub( w ), n = a.cross( b ).normalize(); return n.multiplyScalar( Math.sign( r( 'finger1-3.L' ).clone().sub( w ).dot( n ) ) || 1 ).toArray(); };
+
 export class MuscleMap {
 
 	/** fix: a Correctives instance (it knows the bare surface and what lies on it). */
@@ -24,6 +27,8 @@ export class MuscleMap {
 			pecs() { for ( const t of [ 0.62, 0.7, 0.8 ] ) strip( 'front', [ X * 0.16, Y( t ) ], [ X * 0.92, Y( 0.86 ) ], 0.034 ); strip( 'front', [ X * 0.4, Y( 0.93 ) ], [ X * 0.95, Y( 0.88 ) ], 0.03 ); },
 			lats() { strip( 'back', [ X * 0.3, Y( 0.22 ) ], [ X * 0.88, Y( 0.7 ) ], 0.045 ); strip( 'back', [ X * 0.35, Y( 0.45 ) ], [ X * 0.9, Y( 0.72 ) ], 0.05 ); strip( [ 1, 0, - 0.6 ], [ sh.z - 0.05 * H, Y( 0.35 ) ], [ sh.z - 0.03 * H, Y( 0.7 ) ], 0.045 ); },
 			traps() { strip( [ 0, 0.8, - 1 ], [ X * 0.1, r( 'neck01' ).y + 0.03 ], [ X * 0.78, Y( 1.0 ) ], 0.034 ); strip( 'back', [ X * 0.08, Y( 0.9 ) ], [ X * 0.62, Y( 0.94 ) ], 0.045 ); strip( 'back', [ X * 0.08, Y( 0.62 ) ], [ X * 0.12, r( 'neck01' ).y ], 0.036 ); strip( [ 0, 0.5, - 1 ], [ X * 0.1, Y( 1.02 ) ], [ X * 0.5, Y( 1.0 ) ], 0.04 ); strip( 'back', [ X * 0.06, Y( 0.5 ) ], [ X * 0.35, Y( 0.82 ) ], 0.03 ); },
+			upperTraps() { const nk = r( 'neck01' ).y; strip( [ 0.3, 0.8, - 0.9 ], [ X * 0.12, nk + 0.05 * H ], [ X * 0.3, Y( 1.03 ) ], 0.028 ); strip( [ 0, 0.9, - 0.7 ], [ X * 0.26, Y( 1.04 ) ], [ X * 0.8, Y( 1.0 ) ], 0.03 ); },
+			levator() { const nk = r( 'neck01' ).y; strip( [ 0.6, 0.35, - 0.8 ], [ X * 0.17, nk + 0.055 * H ], [ X * 0.36, Y( 0.96 ) ], 0.02 ); },
 			neckTurn() { const hd = r( 'head' ), nk = r( 'neck01' ); strip( [ 0.7, 0, 0.8 ], [ 0.018 * H, nk.y + 0.005 * H ], [ 0.052 * H, hd.y + 0.012 * H ], 0.017 ); },
 			neckFlexors() { const hd = r( 'head' ), nk = r( 'neck01' ); strip( 'front', [ 0.016 * H, nk.y + 0.012 * H ], [ 0.02 * H, hd.y - 0.02 * H ], 0.022 ); },
 			rhomboids() { strip( 'back', [ X * 0.12, Y( 0.88 ) ], [ X * 0.4, Y( 0.7 ) ], 0.036 ); strip( 'back', [ X * 0.12, Y( 0.78 ) ], [ X * 0.38, Y( 0.64 ) ], 0.03 ); },
@@ -33,12 +38,14 @@ export class MuscleMap {
 			obliques() { strip( [ 1, 0, 0.45 ], [ hip.z + 0.03 * H, Y( 0.1 ) ], [ hip.z + 0.05 * H, Y( 0.42 ) ], 0.055 ); },
 			serratus() { strip( [ 1, 0, 0.35 ], [ sh.z + 0.045 * H, Y( 0.5 ) ], [ sh.z + 0.01 * H, Y( 0.72 ) ], 0.04 ); },
 			glutes() { strip( 'back', [ HX * 0.55, hip.y + 0.045 * H ], [ HX * 1.15, hip.y - 0.04 * H ], 0.07 ); },
+			piriformis() { strip( 'back', [ HX * 0.3, hip.y + 0.055 * H ], [ HX * 1.4, hip.y + 0.012 * H ], 0.021 ); },
 			gluteMed() { strip( [ 1, 0, - 0.35 ], [ hip.z - 0.025 * H, hip.y + 0.095 * H ], [ hip.z - 0.005 * H, hip.y + 0.03 * H ], 0.045 ); },
 			tfl() { strip( [ 1, 0, 0.7 ], [ hip.z + 0.05 * H, hip.y + 0.07 * H ], [ hip.z + 0.04 * H, hip.y - 0.04 * H ], 0.03 ); },
 			hipFlexors() { strip( 'front', [ HX * 0.75, hip.y + 0.07 * H ], [ HX * 0.85, hip.y - 0.04 * H ], 0.035 ); },
 			rotatorCuff() { strip( 'back', [ X * 0.42, Y( 0.74 ) ], [ X * 0.95, Y( 0.88 ) ], 0.036 ); strip( [ 0, 0.8, - 1 ], [ X * 0.45, Y( 0.97 ) ], [ X * 0.95, Y( 0.95 ) ], 0.025 ); },
 			frontDelts() { belly( A, E, - 0.1, 0.38, [ 0, 0.35, 1 ], 0.45, arm ); }, sideDelts() { belly( A, E, - 0.12, 0.42, [ 1, 0.9, 0 ], 0.5, arm ); }, rearDelts() { belly( A, E, - 0.1, 0.36, [ 0, 0.35, - 1 ], 0.45, arm ); }, delts() { belly( A, E, - 0.12, 0.4, [ 1, 1, 0 ], - 0.05, arm ); },
 			biceps() { belly( A, E, 0.3, 0.92, [ 0, 0, 1 ], 0.3, arm ); }, triceps() { belly( A, E, 0.15, 0.92, [ 0, 0, - 1 ], 0.15, arm ); }, forearms() { belly( E, W, 0.02, 0.62, [ 0, 0, 1 ], - 1, arm ); },
+			wristFlexors() { const d = palmar( r ); belly( E, W, 0.02, 0.66, d, - 0.1, arm ); }, wristExtensors() { const d = palmar( r ); belly( E, W, 0.0, 0.62, d.map( ( v ) => - v ), - 0.1, arm ); },
 			quads() { belly( T, K, 0.1, 0.93, [ 0.25, 0, 1 ], 0.05, leg ); }, hams() { belly( T, K, 0.16, 0.93, [ 0, 0, - 1 ], 0.35, leg ); }, adductors() { belly( T, K, 0.08, 0.6, [ - 1, 0, 0.1 ], 0.45, leg ); },
 			calves() { belly( K, F, 0.06, 0.48, [ 0, 0, - 1 ], 0.2, limbs ); }, soleus() { belly( K, F, 0.36, 0.76, [ 0, 0, - 1 ], - 0.1, limbs ); }, shins() { belly( K, F, 0.1, 0.62, [ 0.35, 0, 1 ], 0.45, limbs ); },
 		} )[ name ]?.(); return f;

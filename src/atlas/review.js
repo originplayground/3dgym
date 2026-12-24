@@ -9,6 +9,10 @@ import { MOVES, makeMove, thumbsOf } from './catalogue.js';
 import { measure } from './standards.js';
 import { contacts, clashes } from './contact.js';
 import { judge } from './rests.js';
+import { Glow } from './glow.js';
+import { MuscleMap } from './muscles.js';
+import { workOf, namesOf } from './work.js';
+import { pullOf } from './stretch.js';
 
 const q = new URLSearchParams( location.search ), who = q.get( 'who' ) ?? 'male', renderer = new THREE.WebGLRenderer( { antialias: true, preserveDrawingBuffer: true } );
 renderer.setSize( innerWidth, innerHeight ); document.body.append( renderer.domElement ); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -25,7 +29,7 @@ window.__show = async ( key, p, { az, el, dist, at, on, form } = {} ) => {
 const f1 = ( o ) => Object.fromEntries( Object.entries( o ).map( ( [ k, v ] ) => [ k, typeof v === 'number' ? + v.toFixed( k === 'kneeLine' ? 3 : 0 ) : f1( v ) ] ) );
 /** Skin against equipment: what should rest rests, what holds holds, nothing sinks in further than flesh and foam give. */
 const touch = ( key, e ) => ( e.X.quick ? Array.from( { length: 16 }, ( _, i ) => i / 16 ) : e.cycle ? [ 0, 0.25, 0.5, 0.75 ] : [ 0, 0.5, 1 ] ).flatMap( ( p ) => judge( key, e, contacts( e, p ), p ) );
-window.__check = async ( key, o ) => { const e = await window.__use( key, o ), bad = [ ...e.audit( e.X.quick ? Array.from( { length: 24 }, ( _, i ) => i / 24 ) : undefined ), ...clashes( e ) ], hit = [ ...e.collide(), ...e.pierce?.() ?? [] ], an = [ 0, 1 ].map( ( p ) => { e.solve( { p } ); return f1( e.angles() ); } ); return { bad, hit, an, touch: touch( key, e ), std: measure( key, e ).list, grip: e.grip && { gaps: e.grip.gaps, thumbGap: e.grip.thumbGap, touch: e.grip.touch, thumbIn: e.grip.thumbIn } }; };
+window.__check = async ( key, o ) => { const e = await window.__use( key, o ), bad = [ ...e.audit( e.X.quick ? Array.from( { length: 24 }, ( _, i ) => i / 24 ) : undefined ), ...clashes( e ) ], hit = [ ...e.collide(), ...e.pierce?.() ?? [] ], an = [ 0, 1 ].map( ( p ) => { e.solve( { p } ); return f1( e.angles() ); } ); return { bad, hit, an, touch: touch( key, e ), pull: MOVES[ key ].stretch ? pullOf( MOVES[ key ], e ).gain : {}, std: measure( key, e ).list, grip: e.grip && { gaps: e.grip.gaps, thumbGap: e.grip.thumbGap, touch: e.grip.touch, thumbIn: e.grip.thumbIn } }; };
 /** Changing a slider on standing equipment must give the same pose as setting it up afresh. */
 window.__reuse = async ( key ) => { const X = MOVES[ key ], f = Object.fromEntries( Object.entries( X.form ).map( ( [ k, v ] ) => [ k, v.max ] ) ), at = ( e ) => [ 0, 0.5, 1 ].flatMap( ( p ) => { e.solve( { p } ); return human.pose.p.map( ( v ) => v.clone() ); } ), a = await makeMove( key, human ), b = at( await makeMove( key, human, { form: f, rig: a.m } ) ), c = at( await makeMove( key, human, { form: f } ) ); return Math.max( ...b.map( ( v, i ) => v.distanceTo( c[ i ] ) ) ); };
 /** Both ends of every slider, the lightest and heaviest load, every thumb position on offer. */
@@ -35,6 +39,10 @@ window.__ends = async ( key, skin = true ) => {
 	for ( const [ name, o ] of sets ) { const e = await makeMove( key, human, o ), bad = [ ...e.audit(), ...clashes( e, [ 0, 0.5, 1 ] ) ]; if ( e.grip && Math.max( ...e.grip.gaps ) > 0.6 ) bad.push( `finger gap ${ Math.max( ...e.grip.gaps ) } mm` ); if ( skin ) bad.push( ...touch( key, e ) ); if ( bad.length ) out.push( `${ name }: ${ bad.slice( 0, 4 ).join( ', ' ) }` ); e.m.traverse( ( q ) => q.geometry?.dispose() ); } return { n: sets.length, out };
 
 };
+/** The same picture with its muscles lit: orange for work, ice blue for stretch. */
+window.__lit = async ( key, p, o = {} ) => { const e = await window.__use( key ), g = human.glow ??= new Glow( human ), X = MOVES[ key ]; if ( g.on !== key ) { human.map ??= new MuscleMap( new Correctives( ed ) ); const n = namesOf( X ); g.lay( n, human.map.channels( n ), Object.keys( X.stretch ?? {} ) ); g.on = key; g.work = workOf( key, e ); } g.want = 1; g.set( g.work( p, 'press' ), 9 ); return window.__show( key, p, o ); };
+/** How far every lit muscle lengthens, in degrees of joint travel. */
+window.__pull = async ( key ) => { const e = await window.__use( key ); return MOVES[ key ].stretch ? pullOf( MOVES[ key ], e ).gain : {}; };
 window.__ready = true;
 /** Record the contact readings of a default setup, or compare a setup from the record with a measured one. */
 window.__fit = async ( key, check ) => {

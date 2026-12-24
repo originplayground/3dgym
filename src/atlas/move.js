@@ -302,13 +302,14 @@ export class Move extends Exercise {
 			o.hipFlex = ( Math.atan2( t.z, - t.y ) - Math.atan2( t0.z, - t0.y ) ) / rad; if ( o.hipFlex < - 90 ) o.hipFlex += 360; o.hipAbd = ( Math.asin( clamp( sg * t.x, - 1, 1 ) ) - Math.asin( sg * t0.x ) ) / rad;
 			const th = P.at( n( 'lowerleg01' ) ).clone().sub( P.at( n( 'upperleg01' ) ) ), sh = P.at( n( 'foot' ) ).clone().sub( P.at( n( 'lowerleg01' ) ) ); o.knee = th.angleTo( sh ) / rad; o.kneeSag = ( Math.atan2( k0.z, - k0.y ) - Math.atan2( k.z, - k.y ) ) / rad;
 			const f = dir( n( 'foot' ), n( 'lowerleg01' ), n( 'foot' ) ), f0 = r0( n( 'foot' ), n( 'lowerleg01' ) ); o.ankle = ( Math.atan2( f.z, f.y ) - Math.atan2( f0.z, f0.y ) ) / rad; o.kneeLine = this.kneeLine( s, sg );
+			{ const back = X.clone().cross( t ), out = t.clone().cross( back ), z = k.clone().applyQuaternion( P.rot( n( 'upperleg02' ) ) ).applyQuaternion( inv( 'root' ) ); o.hipRot = o.knee > 25 ? Math.atan2( - sg * z.dot( out ), z.dot( back ) ) / rad : 0; } /* + = turned out; read from the bent shin, so only with a bent knee */
 			const u = dir( n( 'upperarm01' ), n( 'lowerarm01' ), 'spine01' ), hu = P.at( n( 'lowerarm01' ) ).clone().sub( P.at( n( 'upperarm01' ) ) ), fo = P.at( n( 'wrist' ) ).clone().sub( P.at( n( 'lowerarm01' ) ) );
 			o.elev = Math.acos( clamp( - u.y, - 1, 1 ) ) / rad; o.plane = Math.atan2( u.z, sg * u.x ) / rad; o.elbow = hu.angleTo( fo ) / rad;
 			const H = this.hand[ i ], q = P.rot( n( 'wrist' ) ), d = H.d.clone().applyQuaternion( q ), nn = H.n.clone().applyQuaternion( q ), aa = H.a.clone().applyQuaternion( q ), ff = fo.clone().normalize(); o.wristExt = Math.asin( clamp( ff.dot( nn ), - 1, 1 ) ) / rad; o.wristDev = Math.asin( clamp( - ff.dot( aa ), - 1, 1 ) ) / rad; void d; // + = extension, + = toward the little finger
 			o.shank = Math.atan2( - sh.z, - sh.y ) / rad; o.thigh = Math.asin( clamp( - th.normalize().y, - 1, 1 ) ) / rad; o.humerus = Math.acos( clamp( - hu.normalize().y, - 1, 1 ) ) / rad; o.fore = Math.acos( clamp( ff.y, - 1, 1 ) ) / rad;
 
 		} );
-		const pel = P.rot( 'root' ), e = new THREE.Euler().setFromQuaternion( inv( 'root' ).multiply( P.rot( 'spine02' ) ) ); out.lumbar = e.x / rad; out.bend = e.z / rad; out.twist = e.y / rad; const up = V( 0, 1, 0 ).applyQuaternion( P.rot( 'spine03' ) ); out.trunk = Math.atan2( up.z, up.y ) / rad; out.level = Math.asin( clamp( X.clone().applyQuaternion( pel ).y, - 1, 1 ) ) / rad; return out;
+		const pel = P.rot( 'root' ), e = new THREE.Euler().setFromQuaternion( inv( 'root' ).multiply( P.rot( 'spine02' ) ) ); out.lumbar = e.x / rad; out.bend = e.z / rad; out.twist = e.y / rad; { const h = new THREE.Euler().setFromQuaternion( inv( 'spine01' ).multiply( P.rot( 'head' ) ) ); out.neck = [ h.x / rad, h.y / rad, h.z / rad ]; } const up = V( 0, 1, 0 ).applyQuaternion( P.rot( 'spine03' ) ); out.trunk = Math.atan2( up.z, up.y ) / rad; out.level = Math.asin( clamp( X.clone().applyQuaternion( pel ).y, - 1, 1 ) ) / rad; return out;
 
 	}
 

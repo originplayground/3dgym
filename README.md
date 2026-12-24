@@ -41,7 +41,7 @@ Lever arms swing, carriages slide and weight stacks follow their cables. You can
 
 Two real-time people, Kai and Nova, train on the shoulder press: `npm run dev`, then open `/humans.html`. [How they are made, the research behind them, and the iOS wrapper](docs/HUMANS.md).
 
-The athlete studio lets you shape a person step by step, pick any of the 201 exercises, start from ready-made builds, faces, hairstyles and outfits, choose from 18 backgrounds, and check the movement against exercise science: open `/studio.html`. [How it works](docs/STUDIO.md).
+The athlete studio lets you shape a person step by step, pick any of the 201 exercises, start from ready-made builds, faces, hairstyles, outfits and nine kinds of footwear, choose from 18 backgrounds, and check the movement against exercise science: open `/studio.html`. [How it works](docs/STUDIO.md).
 
 ## Colour presets
 

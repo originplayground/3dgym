@@ -140,7 +140,7 @@ export class Scene {
 		const P = this.P.h.pose, i = Math.sin( ( this.X.view?.az ?? 0.6 ) ) < 0 ? 1 : 0, s = 'LR'[ i ], W = P.at( `wrist.${ s }` ).clone(), T = P.at( `finger1-3.${ s }` ), K = P.at( `finger3-1.${ s }` ), t = W.clone().lerp( K, 0.8 ), out = t.clone().sub( P.at( 'spine02' ) ).setY( 0 ).normalize(), thumb = T.clone().sub( K ).normalize(), ray = new THREE.Raycaster(); let best, score = - 9; const elbow = P.at( `lowerarm01.${ s }` ), head = P.at( 'head' );
 		const near = ( a, dir, r ) => { const v = a.clone().sub( t ), k = v.dot( dir ); return k > 0 && v.addScaledVector( dir, - k ).length() < r; };
 		for ( let a = 0; a < 24; a ++ ) for ( const el of [ - 0.05, 0.2, 0.45 ] ) { const az = a / 24 * Math.PI * 2, dir = V( Math.sin( az ) * Math.cos( el ), Math.sin( el ), Math.cos( az ) * Math.cos( el ) ); if ( t.y + dir.y * 1.5 < 0.05 ) continue; ray.set( t.clone().addScaledVector( dir, 0.07 ), dir ); ray.far = 1.6; const blocked = ray.intersectObject( this.e.m, true ).length || near( elbow, dir, 0.1 ) || near( head, dir, 0.18 ) || near( P.at( 'spine02' ), dir, 0.24 ); const q = dir.dot( thumb ) * 0.8 + dir.dot( out ) * 0.35 - Math.abs( el - 0.2 ) * 0.3 - ( blocked ? 3 : 0 ); if ( q > score ) { score = q; best = { t, az, el }; } }
-		return { ...best, d: Math.max( 0.95, dist( 0.36, 0.36 ) ) };
+		this.palm = `finger3-1.${ s }`; this.step = K.clone(); return { ...best, d: Math.max( 0.95, dist( 0.36, 0.36 ) ) };
 
 	}
 	/** Both feet from the side, low, from where nothing stands in front of them. The camera then goes along with the nearer foot. */
@@ -151,8 +151,8 @@ export class Scene {
 		return { ...best, d: Math.max( 1.15, dist( 0.42, 0.52 ) ) };
 
 	}
-	/** Go with the foot, so that landing and push-off are both in the picture. */
-	follow( dt ) { const a = this.footcard && this.along && ! this.fly && this.P?.h.pose.at( this.along ); if ( ! a ) return; const k = this.playing ? 1 - Math.exp( - dt * 14 ) : 1, d = a.clone().sub( this.step ).multiplyScalar( k ); this.step.add( d ); this.orbit.target.add( d ); this.cam.position.add( d ); }
+	/** Go with the foot, so that landing and push-off are both in the picture, or with the hand, so that it never leaves it. */
+	follow( dt ) { const n = this.view === 'grip' ? this.palm : this.footcard && this.along, a = n && ! this.fly && this.P?.h.pose.at( n ); if ( ! a ) return; const k = this.playing ? 1 - Math.exp( - dt * 14 ) : 1, d = a.clone().sub( this.step ).multiplyScalar( k ); this.step.add( d ); this.orbit.target.add( d ); this.cam.position.add( d ); }
 	frame( view, cut = false ) {
 
 		if ( ! this.e ) return; this.view = view; const s = this.spot( view ), to = V( Math.sin( s.az ) * Math.cos( s.el ), Math.sin( s.el ), Math.cos( s.az ) * Math.cos( s.el ) ).multiplyScalar( s.d ).add( s.t ); if ( view !== 'grip' && view !== 'feet' ) { this.dist = s.d; this.stage.room( Math.max( 9, s.d * 1.2 ) ); } this.orbit.maxDistance = Math.max( 9, s.d * 1.2 ); this.letter( s.az, cut || this.calm || this.still );

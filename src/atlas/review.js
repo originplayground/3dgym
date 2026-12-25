@@ -29,9 +29,30 @@ window.__show = async ( key, p, { az, el, dist, at, on, form } = {} ) => {
 /** Other footwear from here on. Everything set up so far was fitted to the last pair. */
 window.__wear = async ( shoe, look = {} ) => { const r = { ...LOOK[ who ], ...look, shoeCut: shoe }; human.see( look.glass ); await ed.wear( shoe ); ed.dress( r ); human.paint( r ); for ( const k in cache ) { cache[ k ].m.removeFromParent(); delete cache[ k ]; } cur = null; return { h: human.pose.r( 'foot.L' ).y, shoe: human.shoe.key }; };
 const f1 = ( o ) => Object.fromEntries( Object.entries( o ).map( ( [ k, v ] ) => [ k, typeof v === 'number' ? + v.toFixed( k === 'kneeLine' ? 3 : 0 ) : f1( v ) ] ) );
+/** Is the drawn skin the skin this pose should have? The shapes are worked out for a few moments and blended in between: here they are worked out afresh
+ *  at n moments in between and compared. Gives the worst spot of each piece (all but 1 in 1000 points) in mm, and when. even: the way it was done before, evenly in time. */
+window.__skin = async ( key, { n = 12, even = 0 } = {} ) => {
+
+	const e = await window.__use( key ); fix ??= new Correctives( ed ); const t0 = performance.now(), T = Correctives.task( e, e.X.muscles ), ms = performance.now() - t0, L = T.at.length; let row = ( p ) => { const N = T.marks.table.length - 1, x = p * N, i = Math.min( N - 1, Math.floor( x ) ); return T.marks.table[ i ] + ( T.marks.table[ i + 1 ] - T.marks.table[ i ] ) * ( x - i ); };
+	if ( even ) { T.at = Array.from( { length: even }, ( _, s ) => s / ( T.cyc ? even : even - 1 ) ); T.frames = T.at.map( ( p ) => { e.solve( { p } ); return Correctives.bones( human.pose ); } ); row = ( p ) => p * ( T.cyc ? even : even - 1 ); }
+	const at = Array.from( { length: n }, ( _, i ) => ( i + 0.5 ) / n ), K = T.frames.length, out = await fix.work( { ...T, at: [ ...T.at, ...at ], frames: [ ...T.frames, ...at.map( ( p ) => { e.solve( { p } ); return Correctives.bones( human.pose ); } ) ] } ); const per = {};
+	fix.pieces.forEach( ( q, k ) => at.forEach( ( p, i ) => { const c = row( p ), a = Math.floor( c ), w = c - a, A = out[ k ][ a % K ][ 0 ], B = out[ k ][ ( a + 1 ) % K ][ 0 ], C = out[ k ][ K + i ][ 0 ], d = new Float32Array( q.count ); for ( let j = 0; j < q.count; j ++ ) d[ j ] = Math.hypot( ...[ 0, 1, 2 ].map( ( x ) => A[ j * 3 + x ] * ( 1 - w ) + ( w ? B[ j * 3 + x ] * w : 0 ) - C[ j * 3 + x ] ) ); d.sort(); const v = d[ Math.floor( q.count * 0.999 ) - 1 ] * 1000; if ( v > ( per[ q.k ]?.[ 0 ] ?? 0 ) ) per[ q.k ] = [ + v.toFixed( 1 ), + p.toFixed( 2 ) ]; } ) );
+	return { per, at: T.at.map( ( x ) => + x.toFixed( 3 ) ), ms, quick: !! e.X.quick, L };
+
+};
+/** Does any joint turn faster than a person's can? Followed frame by frame at 60 a second, at the speed it plays: a leg that snaps straight or a hand that flips shows here
+ *  and in no still picture. Degrees a second; working limits, a little above what the fastest jumps, sprints and throws ask for. */
+const FAST = { foot: 1400, lowerleg01: 1150, upperleg01: 900, lowerarm01: 1450, upperarm01: 1100, wrist: 1100, lowerarm02: 900, upperarm02: 900, clavicle: 500, spine: 400, neck: 500, head: 500 };
+window.__fast = async ( key ) => {
+
+	const e = await window.__use( key ), P = human.pose, cyc = !! e.cycle, T = e.period ?? e.X.period ?? 2.5, n = Math.round( T * 60 ), top = {}; let prev;
+	for ( let i = 0; i <= n; i ++ ) { e.solve( { p: cyc ? i % n / n : i / n } ); const R = P.names.map( ( _, j ) => P.parent[ j ] < 0 ? null : P.q[ P.parent[ j ] ].clone().conjugate().multiply( P.q[ j ] ) ); if ( prev ) P.names.forEach( ( m, j ) => { if ( ! R[ j ] || /finger|meta|toe|jaw|eye|tongue|oris/.test( m ) ) return; const k = m.replace( /\.[LR]$/, '' ), d = prev[ j ].angleTo( R[ j ] ) * 180 / Math.PI * n / T; if ( d > ( top[ k ]?.[ 0 ] ?? 0 ) ) top[ k ] = [ Math.round( d ), + ( i / n ).toFixed( 3 ) ]; } ); prev = R; }
+	return { T, top, out: Object.entries( top ).filter( ( [ k, v ] ) => v[ 0 ] > ( FAST[ k ] ?? FAST[ k.replace( /\d+$/, '' ) ] ?? 900 ) ).map( ( [ k, v ] ) => `${ k } turns at ${ v[ 0 ] }° a second at ${ v[ 1 ] }` ) };
+
+};
 /** Skin against equipment: what should rest rests, what holds holds, nothing sinks in further than flesh and foam give. */
 const touch = ( key, e ) => ( e.X.quick ? Array.from( { length: 16 }, ( _, i ) => i / 16 ) : e.cycle ? [ 0, 0.25, 0.5, 0.75 ] : [ 0, 0.5, 1 ] ).flatMap( ( p ) => judge( key, e, contacts( e, p ), p ) );
-window.__check = async ( key, o ) => { const e = await window.__use( key, o ), bad = [ ...e.audit( e.X.quick ? Array.from( { length: 24 }, ( _, i ) => i / 24 ) : undefined ), ...clashes( e ) ], hit = [ ...e.collide(), ...e.pierce?.() ?? [], ...armsInside( e ) ], an = [ 0, 1 ].map( ( p ) => { e.solve( { p } ); return f1( e.angles() ); } ); return { bad, hit, an, touch: touch( key, e ), pull: MOVES[ key ].stretch ? pullOf( MOVES[ key ], e ).gain : {}, std: measure( key, e ).list, grip: e.grip && { gaps: e.grip.gaps, thumbGap: e.grip.thumbGap, touch: e.grip.touch, thumbIn: e.grip.thumbIn } }; };
+window.__check = async ( key, o ) => { const e = await window.__use( key, o ), bad = [ ...e.audit( e.X.quick ? Array.from( { length: 24 }, ( _, i ) => i / 24 ) : undefined ), ...clashes( e ) ], hit = [ ...e.collide(), ...e.pierce?.() ?? [], ...armsInside( e ) ], an = [ 0, 1 ].map( ( p ) => { e.solve( { p } ); return f1( e.angles() ); } ); return { quick: !! e.X.quick, bad, hit, an, touch: touch( key, e ), pull: MOVES[ key ].stretch ? pullOf( MOVES[ key ], e ).gain : {}, std: measure( key, e ).list, grip: e.grip && { gaps: e.grip.gaps, thumbGap: e.grip.thumbGap, touch: e.grip.touch, thumbIn: e.grip.thumbIn } }; };
 /** Changing a slider on standing equipment must give the same pose as setting it up afresh. */
 window.__reuse = async ( key ) => { const X = MOVES[ key ], f = Object.fromEntries( Object.entries( X.form ).map( ( [ k, v ] ) => [ k, v.max ] ) ), at = ( e ) => [ 0, 0.5, 1 ].flatMap( ( p ) => { e.solve( { p } ); return human.pose.p.map( ( v ) => v.clone() ); } ), a = await makeMove( key, human ), b = at( await makeMove( key, human, { form: f, rig: a.m } ) ), c = at( await makeMove( key, human, { form: f } ) ); return Math.max( ...b.map( ( v, i ) => v.distanceTo( c[ i ] ) ) ); };
 /** Both ends of every slider, the lightest and heaviest load, every thumb position on offer. */

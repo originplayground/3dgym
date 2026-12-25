@@ -14,7 +14,7 @@ const wrap = ( x ) => ( ( x % 1 ) + 1 ) % 1;
 /** Work out one gait cycle for this leg length: where the ankles are, how high the hips ride, how fast the belt runs. */
 function stride( e, G, run ) {
 
-	const D = e.D, tilt = ( x ) => G.tilt ? curve( G.tilt, x ) : 5.5, N = 100, ank = [], base = e.footQ( 'L', run ? 3 : 7 );
+	const D = e.D, tilt = ( x ) => G.tilt ? curve( G.tilt, x ) : 11, /* not in the running data: walking in the same kind of laboratory gives 10 */ N = 100, ank = [], base = e.footQ( 'L', run ? 3 : 7 );
 	// a sole with a curved, stiff front rolls over its rocker: the ball bends less, and the last of the stance is on the tip of the shoe
 	const { spring = 0, flex = 1 } = e.h.shoe, roll = ( x, ft, t ) => spring > 0 ? lerp( t, clamp( ( - ft - spring - 12 ) / flex, 0, t ), smooth( x, off * 0.72, off * 0.95 ) ) : t;
 	const toe = ( x, ft ) => roll( x, ft, clamp( - ft, 0, 46 ) ) * ( 1 - smooth( x, off - 0.02, off + 0.16 ) );
@@ -24,34 +24,37 @@ function stride( e, G, run ) {
 	const at = ( x ) => { const th = curve( G.hip, x ) - tilt( x ), sh = th - curve( G.knee, x ), ft = sh + curve( G.ankle, x ) + lands( x ), a = V( 0, - Math.cos( th * rad ) * D.thigh - Math.cos( sh * rad ) * D.shank, Math.sin( th * rad ) * D.thigh + Math.sin( sh * rad ) * D.shank ), t = toe( x, ft ), under = e.under( 0, base.clone().multiply( eul( - ft, 0, - tip( x, off, run ) ) ), t ); return { a, ft, t, under, low: a.y + under, th, sh }; };
 	for ( let k = 0; k < N; k ++ ) ank.push( at( k / N ) );
 	let sx = 0, sy = 0, sxx = 0, sxy = 0, n = 0; const a0 = run ? 0.04 : 0.08, a1 = run ? 0.27 : 0.42; for ( let x = a0; x < a1; x += 0.01 ) { const z = at( x ).a.z; sx += x; sy += z; sxx += x * x; sxy += x * z; n ++; } const v = ( n * sxy - sx * sy ) / ( n * sxx - sx * sx ), z0 = ( sy - v * sx ) / n; // metres per cycle under the standing foot
-	const hip = ( x ) => { const l = at( x ).low, r = at( x + 0.5 ).low; if ( ! run ) return - Math.min( l, r ); return - Math.min( l, r ); };
+	// the pelvis drops a few degrees on the side whose foot is leaving the ground and stands highest on the side that has just taken the weight; side: how much higher that makes this leg's hip
+	const list = ( p ) => ( run ? 3 : 4 ) * Math.sin( ( p + ( run ? 0.06 : 0.10 ) ) * 2 * Math.PI ), side = ( x ) => D.hipX * Math.sin( list( x ) * rad );
+	const hip = ( x ) => - Math.min( at( x ).low + side( x ), at( x + 0.5 ).low + side( x + 0.5 ) );
 	const soft = ( a, w ) => a.map( ( _, k ) => { let s = 0, t = 0; for ( let j = - 9; j <= 9; j ++ ) { const g = Math.exp( - j * j / ( 2 * w * w ) ); s += a[ ( k + j + N ) % N ] * g; t += g; } return s / t; } );
-	// never higher than the standing leg can reach
-	const plan = ( x ) => { const st = smooth( x, 0, 0.08 ) * ( 1 - smooth( x, off * 0.72, off + 0.04 ) ); return lerp( at( x ).a.z, z0 + v * x, st ); }, cap = ( a ) => a.map( ( h, k ) => { for ( const d of [ 0, 0.5 ] ) { const x = wrap( k / N + d ); if ( x < off * 0.92 ) h = Math.min( h, - at( x ).under + Math.sqrt( ( D.leg * 0.996 ) ** 2 - plan( x ) ** 2 - 0.0012 ) ); } return h; } );
+	// never higher than the standing leg can reach with its knee no more than a few degrees straighter than in the laboratory
+	const plan = ( x ) => { const st = smooth( x, 0, 0.08 ) * ( 1 - smooth( x, off * 0.72, off + 0.02 ) ); return lerp( at( x ).a.z, z0 + v * x, st ); }, cap = ( a ) => a.map( ( h, k ) => { for ( const d of [ 0, 0.5 ] ) { const x = wrap( k / N + d ); if ( x < off * 0.97 || x > 0.955 ) h = Math.min( h, - side( x ) - at( x ).under + Math.sqrt( reach( x ) - plan( x ) ** 2 - 0.0012 ) ); } return h; } );
+	const reach = ( x ) => D.thigh ** 2 + D.shank ** 2 + 2 * D.thigh * D.shank * Math.cos( Math.max( run ? 14 : 5, curve( G.knee, x ) - 6 ) * rad );
 	let H = cap( soft( Array.from( { length: N }, ( _, k ) => hip( k / N ) ), 3 ) );
 	if ( run ) { // flight: both feet are off, the body follows a ballistic arc between toe-off and the next landing
 
 		const T = - v / G.speed, fl = ( 0.5 - off ) * T, h0 = H.slice(); for ( let k = 0; k < N; k ++ ) { const x = ( k / N ) % 0.5, t = ( x - off ) / ( 0.5 - off ); if ( t > 0 ) H[ k ] = lerp( h0[ Math.round( off * N ) ], h0[ 0 ], t ) + 9.81 * fl * fl / 2 * t * ( 1 - t ); }
 
 	}
-	H = cap( soft( cap( soft( H, 1.6 ) ), 1.2 ) );
-	return { at, v: - v, z0, H, off, T: - v / G.speed };
+	H = cap( soft( H, 1.6 ) ); for ( let n = 0; n < 8; n ++ ) H = cap( soft( H, 0.8 ) ); // smooth, and still within reach where the foot lands
+	return { at, v: - v, z0, H, off, list, side, T: - v / G.speed };
 
 }
 /** Degrees the outer ( + ) or the inner ( - ) edge of the foot is lower. The laboratory curves are in the side view only; this small roll gives the order pressure plates report: heel, then the outer ball before the inner one, and off over the big toe ( De Cock 2005 ). Its size is a working value. */
-const tip = ( u, off, run ) => { const x = wrap( u ); return x > 0.6 && x > off + 0.1 ? 6 * smooth( x, 0.8, 0.98 ) : 6 * ( 1 - smooth( x, off * 0.05, off * ( run ? 0.24 : 0.18 ) ) ) - 6 * smooth( x, off * 0.72, off * 0.97 ) * ( 1 - smooth( x, off + 0.02, off + 0.14 ) ); };
+const tip = ( u, off, run ) => { const x = wrap( u ); return x > 0.6 && x > off + 0.1 ? 6 * smooth( x, 0.8, 0.98 ) : 6 * ( 1 - smooth( x, off * 0.05, off * ( run ? 0.24 : 0.18 ) ) ) - 6 * smooth( x, off * 0.72, off * 0.97 ) * ( 1 - smooth( x, off + ( run ? 0.06 : 0.02 ), off + ( run ? 0.2 : 0.14 ) ) ); };
 function gait( e, p, top ) {
 
-	const S = e.S, R = S.R, D = e.D, run = S.run, G = S.G, hy = top + curve( R.H, p ), sway = run ? 0.008 : 0.018, shift = Math.sin( ( p + 0.02 ) * 2 * Math.PI ) * sway * ( run ? 1 : 1 ), turn = Math.sin( ( p - 0.02 ) * 2 * Math.PI ) * ( run ? 5 : 4 );
+	const S = e.S, R = S.R, D = e.D, run = S.run, G = S.G, hy = top + curve( R.H, p ), sway = run ? 0.008 : 0.018, shift = Math.sin( ( p + 0.02 ) * 2 * Math.PI ) * sway * ( run ? 1 : 1 ), turn = run ? Math.sin( ( p - 0.02 ) * 2 * Math.PI ) * 5 : - Math.cos( ( p - 0.02 ) * 2 * Math.PI ) * 4, list = R.list( p ); // walking, the pelvis goes forward with the landing leg and drops a little on the side that leaves the ground
 	const foot = SIDES.map( ( s, i ) => {
 
-		const x = wrap( p + ( i ? 0.5 : 0 ) ), g = R.at( x ), st = smooth( x, 0, 0.08 ) * ( 1 - smooth( x, R.off * 0.72, R.off + 0.04 ) ), plan = R.z0 - R.v * ( x > 0.9 ? x - 1 : x ), a = g.a.clone(); a.z = lerp( a.z, plan, clamp( st, 0, 1 ) );
-		const q = e.footQ( s, run ? 3 : 7 ).multiply( eul( - g.ft, 0, - sg( i ) * tip( x, R.off, run ) ) ), y = hy + a.y; const lo = y + g.under, clear = top + 0.0008 + 0.012 * smooth( x, R.off * 0.97, R.off + 0.08 ) * ( 1 - smooth( x, 0.93, 1 ) ), fix = lo < clear || x < R.off * 0.97 ? clear - lo : ( clear - lo ) * ( 1 - smooth( x, R.off * 0.97, R.off + 0.06 ) );
+		const x = wrap( p + ( i ? 0.5 : 0 ) ), g = R.at( x ), st = smooth( x, 0, 0.08 ) * ( 1 - smooth( x, R.off * 0.72, R.off + 0.02 ) ), plan = R.z0 - R.v * ( x > 0.9 ? x - 1 : x ), a = g.a.clone(); a.z = lerp( a.z, plan, clamp( st, 0, 1 ) );
+		const q = e.footQ( s, run ? 3 : 7 ).multiply( eul( - g.ft, 0, - sg( i ) * tip( x, R.off, run ) ) ), y = hy + R.side( x ) + a.y; const lo = y + g.under, clear = top + 0.0008 + 0.012 * smooth( x, R.off * 0.97, R.off + 0.2 ) * ( 1 - smooth( x, 0.93, 1 ) ), fix = lo < clear || x < R.off * 0.97 ? clear - lo : ( clear - lo ) * ( 1 - smooth( x, R.off * 0.97, R.off + 0.06 ) );
 		return { at: V( sg( i ) * ( run ? 0.035 : 0.062 ), y + fix, S.z + a.z ), q, pole: V( sg( i ) * 0.08, 0.1, 1.4 ), toes: g.t };
 
 	} );
 	const swing = Math.cos( ( p - 0.0 ) * 2 * Math.PI ); // arms swing against the legs
-	return { hips: V( shift, hy, S.z ), q: eul( run ? 7 : 3, turn, 0 ), spine: [ run ? 2 : 0, 0, - turn * 1.9 ], neck: [ run ? - 6 : - 2, turn * 0.9, 0 ], foot, hand: () => SIDES.map( ( s, i ) => { const w = ( i ? 1 : - 1 ) * swing, f = run ? 0 + w * 34 : 4 + w * 19; return { u: V( sg( i ) * 0.14, - Math.cos( f * rad ), Math.sin( f * rad ) ), w: V( - sg( i ) * ( run ? 0.28 : 0.12 ), 0.1, 1 ), elbow: run ? 92 + w * 14 : 20 + w * 12, palm: V( - sg( i ), 0, run ? 0 : - 0.25 ), rest: true, scap: [ 0, w * 3 ] }; } ) };
+	return { hips: V( shift, hy, S.z ), q: eul( run ? 7 : 3, turn, list ), spine: [ run ? 2 : 0, 0, - turn * ( run ? 1.9 : 1.6 ) ], neck: [ run ? - 6 : - 2, turn * 0.9, 0 ], foot, hand: () => SIDES.map( ( s, i ) => { const w = ( i ? 1 : - 1 ) * swing, f = run ? 0 + w * 34 : 4 + w * 19; return { u: V( sg( i ) * 0.14, - Math.cos( f * rad ), Math.sin( f * rad ) ), w: V( - sg( i ) * ( run ? 0.28 : 0.12 ), 0.1, 1 ), elbow: run ? 92 + w * 14 : 20 + w * 12, palm: V( - sg( i ), 0, run ? 0 : - 0.25 ), rest: true, scap: [ 0, w * 3 ] }; } ) };
 
 }
 const tread = ( key, run, o ) => ( {

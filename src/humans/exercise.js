@@ -107,6 +107,12 @@ export class Exercise {
 		const miss = ( x ) => { this.stride( s, target.clone().addScaledVector( d, x ), pole, fq, target ); return P.p[ K ].distanceTo( target ) - len; };
 		let a = 0, fa = miss( 0 ), b = 0.012, fb = miss( b );
 		for ( let k = 0; k < 8 && Math.abs( fb ) > 1e-4 && Math.abs( fb - fa ) > 1e-7; k ++ ) { const c = clamp( b - fb * ( b - a ) / ( fb - fa ), - 0.2, 0.2 ); a = b; fa = fb; b = c; fb = miss( c ); }
+		if ( Math.abs( fb ) > 2e-4 ) { // stepped past a straight leg, where nothing changes any more: close in between a bent leg and a straight one instead
+
+			let lo = - 0.06, hi = Math.min( 0.2, ( P.r( `lowerleg01.${ s }` ).distanceTo( P.r( `upperleg01.${ s }` ) ) + len ) * 0.9995 - target.distanceTo( S ) ); const fl = miss( lo ), fh = miss( hi );
+			if ( hi > lo && fl * fh < 0 ) for ( let k = 0; k < 14; k ++ ) { const m = ( lo + hi ) / 2; if ( miss( m ) * fl > 0 ) lo = m; else hi = m; } else if ( Math.abs( fl ) < Math.abs( fh ) ) miss( lo );
+
+		}
 		return P.p[ foot ].distanceTo( target );
 
 	}

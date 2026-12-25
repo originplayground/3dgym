@@ -23,8 +23,8 @@ It is an education tool. It does not diagnose, treat or clear anyone to exercise
 |---|---|
 | Exercises | **249**, 47 of them stretches |
 | Sections | 23 |
-| Cited claims | **705**, from 394 sources |
-| Technique lines measured on the athlete | 263 |
+| Cited claims | **707**, from 396 sources |
+| Technique lines measured on the athlete | 265 |
 | Health conditions the coach adapts to | 28 |
 | Training goals for the week builder | 13 |
 | Ready-made builds, faces, outfits | 17, 7, 19 |
@@ -105,7 +105,7 @@ npm run dev
 | Check | What fails it |
 |---|---|
 | `npm run check:evidence` | A quote that is not in its source word for word, a retracted paper, or an exercise with fewer than two cited claims |
-| `npm run check:moves` | On either athlete: a joint past its limit, skin through equipment or floor, a hand off the bar, a jump between frames, or a missed technique standard. Tested at both ends of every slider and load |
+| `npm run check:moves` | On either athlete: a joint past its limit, skin through equipment or floor, a hand off the bar, a jump between frames, a joint moving faster than a person's can, skin out of place in a fast movement, or a missed technique standard. Tested at both ends of every slider and load |
 | `npm run check:coach` | An answer without a source, or an emergency sign that is not answered first |
 | `npm run check:fits` | A stored body position that differs from a fresh measurement |
 | `npm run check:app`, `check:studio` | A broken control in a real browser, at desktop and phone sizes |
@@ -123,7 +123,7 @@ Sources include clinical guidelines and systematic reviews, studies on PubMed, t
 ## Limits
 
 - No clinician has reviewed the content.
-- The plyometric jumps and the footwork drills were compared with demonstration films by eye, frame by frame. Nothing was motion-captured.
+- The plyometric jumps, the medicine-ball slam and the footwork drills were compared with demonstration films by eye, frame by frame. Nothing was motion-captured.
 - The speed and agility drills are shown over a few steps each way. The US Army runs its drills over about 25 metres. Sprinting, cutting and braking are left out because they need running room.
 - The hand rehab sources name each hand position. The exact joint angles chosen for it are working values.
 - Muscle colours show timing and relative emphasis. They are not measurements of a person.

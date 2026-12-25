@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Every exercise, both athletes: joints inside published limits, hands and feet where they belong, no bone through steel, no jumps, fingers
-// closed side by side, skin touching what it rests on or holds and not sinking into it, and the cited technique standards (src/atlas/standards.js) met. Also: moving a slider on standing equipment changes nothing else.
+// closed side by side, skin touching what it rests on or holds and not sinking into it, and the cited technique standards (src/atlas/standards.js) met, no joint turning faster than a person's can, and in quick exercises the drawn skin within 8 mm of the skin the pose should have. Also: moving a slider on standing equipment changes nothing else.
 //   node tools/check-moves.mjs [keys,comma,separated] [-v]     SHARD=1/4 checks every fourth exercise
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
@@ -16,6 +16,8 @@ await Promise.all( [ 'male', 'female' ].flatMap( ( who ) => Array.from( { length
 		for ( const [ m, v ] of Object.entries( r.pull ) ) if ( Math.min( ...v ) < 6 ) out.push( `${ m } shown as stretched but lengthens only ${ v.map( ( x ) => x.toFixed( 0 ) ).join( ' and ' ) }°` );
 		for ( const s of r.std ) { std ++; if ( ! s.ok ) out.push( `${ s.label }: ${ s.value }, want ${ s.target }` ); }
 		const d = await page.evaluate( ( k ) => window.__reuse( k ), k ); if ( d > 0.002 ) out.push( `slider on standing equipment is off by ${ ( d * 1000 ).toFixed( 1 ) } mm` );
+		const v = await page.evaluate( ( k ) => window.__fast( k ), k ); out.push( ...v.out );
+		if ( r.quick ) { const w = ( await page.evaluate( ( k ) => window.__skin( k, { n: 8 } ), k ) ).per.body; if ( w[ 0 ] > 8 ) out.push( `skin drawn ${ w[ 0 ] } mm from where it should be at ${ w[ 1 ] }` ); }
 		const x = await page.evaluate( ( k ) => window.__ends( k ), k ); ends += x.n; out.push( ...x.out );
 		if ( out.length ) { bad ++; console.log( `FAIL ${ who } ${ k }: ${ out.join( '; ' ) }` ); } else ok ++; if ( loud ) console.log( `     ${ who } ${ k }: ${ r.std.map( ( s ) => `${ s.label } ${ s.value }` ).join( ', ' ) }` );
 

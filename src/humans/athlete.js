@@ -86,7 +86,7 @@ export class Athlete {
 
 		this.rig.visible = ! on; if ( ! on ) return; const P = this.human.pose; this.human.restPose();
 		for ( const s of 'LR' ) { const g = s === 'L' ? 1 : - 1, q = new THREE.Quaternion().setFromAxisAngle( new THREE.Vector3( 0, 0, 1 ), - g * 0.50 ); P.world( `upperarm01.${ s }`, q ); P.world( `upperarm02.${ s }`, q ); P.world( `lowerarm01.${ s }`, q ); P.world( `lowerarm02.${ s }`, q ); P.world( `wrist.${ s }`, q ); P.fk( `upperarm01.${ s }` ); }
-		for ( let k = 0; k < 6; k ++ ) this.human.setMorph( `c${ k }`, 0 ); this.human.commit( 0, 0 );
+		for ( let k = 0; k < 10; k ++ ) this.human.setMorph( `c${ k }`, 0 ); this.human.commit( 0, 0 );
 
 	}
 

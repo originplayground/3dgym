@@ -29,15 +29,15 @@ export class Shaper {
 	/** Shapes for a movement. lit( channels ) as soon as the muscles are laid out. Resolves true once the shapes are on. */
 	async run( id, move, { muscles, names, stop, lit } ) {
 
-		const at = JSON.stringify( this.ed.values ), key = `${ id }|${ at }`, had = this.memo.get( key ); let ch, out;
-		if ( had ) { ( { ch, out } = had ); lit?.( ch ); } else {
+		const at = JSON.stringify( this.ed.values ), key = `${ id }|${ at }`, had = this.memo.get( key ); let ch, out, marks;
+		if ( had ) { ( { ch, out, marks } = had ); lit?.( ch ); } else {
 
 			const task = Correctives.task( move, muscles ), body = at !== this.sig ? this.body() : undefined; const got = this.w && await this.ask( { task, names, body }, lit ); if ( stop() ) return false;
 			if ( got && ! got.error ) ( { ch, out } = got ); else { if ( ! this.fix ) { this.fix = new Correctives( stand( { ...this.set, body: this.body() } ) ); this.map = new MuscleMap( this.fix ); } else dress( this.fix.e, this.body() ); await nap(); ch = this.sort( this.map.channels( names ) ); lit?.( ch ); out = this.sort( await this.fix.work( task, stop ) ); }
-			if ( ! out || stop() ) return false; this.memo.set( key, { ch, out } ); if ( this.memo.size > 5 ) this.memo.delete( this.memo.keys().next().value );
+			if ( ! out || stop() ) return false; marks = task.marks; this.memo.set( key, { ch, out, marks } ); if ( this.memo.size > 5 ) this.memo.delete( this.memo.keys().next().value );
 
 		}
-		for ( let i = 0; i < this.pieces.length; i ++ ) { if ( stop() ) return false; Correctives.install( this.ed, this.pieces, out.map( ( o, k ) => k === i ? o : null ) ); await nap(); } return true;
+		this.h.marks = marks; for ( let i = 0; i < this.pieces.length; i ++ ) { if ( stop() ) return false; Correctives.install( this.ed, this.pieces, out.map( ( o, k ) => k === i ? o : null ) ); await nap(); } return true;
 
 	}
 	/** In the order of this.pieces. */

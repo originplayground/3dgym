@@ -306,7 +306,7 @@ export class Move extends Exercise {
 
 	}
 
-	solve( o ) { const T = this.X.pose( this, o.p, o ); const r = this.settle( T, o ); Correctives.blend( this.h, o.p, this.cycle ); return { ...r, hands: this.held }; }
+	solve( o ) { const T = this.X.pose( this, o.p, o ); const r = this.settle( T, o ); Correctives.blend( this.h, o.p ); return { ...r, hands: this.held }; }
 
 	// ------------------------------------------------------------------ what a motion lab would report
 	angles() {

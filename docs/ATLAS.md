@@ -47,6 +47,9 @@ The **Plyometrics** section holds 17 jumps, hops and throws. `src/atlas/plyo.js`
 
 - **Text and film.** Six follow US Marine Corps demonstration films with their written steps, four follow the US Army's ATP 7-22.02 with its step-by-step photographs, and the push-up follows a movement study, with a film watched for its shape. The hurdle hops rest on a watched film, the Human Kinetics excerpt on hurdles and the Army's landing notes. The films were compared with the athletes by eye, frame by frame. Nothing was motion-captured, and no film is copied here.
 - **Real flight.** Once the feet leave the floor the hips follow gravity. The jump height sets the take-off speed, the time in the air, and how long the push and the landing last.
+- **Push-off and landing.** Hip, knee and ankle open together (`drive()` in `src/atlas/power.js`). The knee follows one smooth curve and is still opening when the toes leave; the heel lift is solved from what is left.
+- **Skin at speed.** The repaired skin is solved at 8 poses of a movement, 10 of a quick one. They are chosen where the body changes shape, not evenly in time, so a slam gets as many as it needs.
+- **Walking and running** stay near the laboratory joint curves (`gait.json`). The pelvis drops a little on the side that leaves the belt; how much, and the running tilt, are working values.
 - **Getting back to the start.** The broad jump and the depth jump end somewhere else than they begin, so the athlete walks back, or turns and steps up onto the box. No source describes that part. It is there so the movement can repeat.
 - **What was left out.** The power skip needs about 25 metres of running room, more than the set has.
 
@@ -64,7 +67,7 @@ Stretches and the newer gym exercises follow the open exercise pages of the Amer
 
 Hands close joint by joint until each finger rests on the bar and its neighbour. The thumb wraps the bar by default. The open thumb is offered only on pin-loaded machines, and the hook grip only on pulls from the floor, as the Army manual sets out.
 
-`npm run check:moves` solves every exercise on both athletes, at both ends of every slider, the lightest and heaviest load and every thumb position. It fails on a joint past its limit, a limb through a machine or the body, a hand off the bar, fingers apart, a jump between frames, or a missed standard.
+`npm run check:moves` solves every exercise on both athletes, at both ends of every slider, the lightest and heaviest load and every thumb position. It fails on a joint past its limit, a limb through a machine or the body, a hand off the bar, fingers apart, a jump between frames, a joint turning faster than a person's can (working limits in `FAST`, `src/atlas/review.js`), skin of a quick exercise drawn more than 8 mm from where that pose should have it, or a missed standard.
 
 No arm may pass through the body: from the middle of the upper arm to the wrist, the bone has to stay outside the shirt.
 
@@ -123,3 +126,14 @@ npm run check:fits         # the recordings still give the same stance as measur
 npm run pack:humans        # squeeze the athletes (.glb, .bin) into the .pk files the site loads; run after tools/humans/build.py
 npm run build:app && npm run check:app     # the built site in a real browser, desktop and phone sizes
 ```
+
+## Real people to compare with
+
+| Source | What it has | Use here |
+|---|---|---|
+| [US Marine Corps fitness films, DVIDS](https://www.dvidshub.net/video/638228/med-ball-slam) | Official demonstration films, most with written steps and common mistakes; public domain | Compared frame by frame, cited in `src/coach/pages.js` |
+| [ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/) | Steps and pictures or film from a certifying body | Cited for technique |
+| [Fit3D](https://fit3d.imar.ro/fit3d) | Motion capture of 47 gym exercises, with instructor recordings | Not used: needs an account and a signed licence |
+| [AddBiomechanics](https://addbiomechanics.org/download_data.html) | Motion capture with force plates, 273 people, CC BY 4.0 | Not used yet: open, large download |
+
+Walking and running already follow measured joint angles (`src/atlas/gait.json`).

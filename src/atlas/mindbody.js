@@ -24,10 +24,10 @@ export const MINDBODY = {
 	},
 	downdog: {
 		label: 'Downward-facing dog', group: 'Mind-body', kit: 'Mat', loads: none, view: { az: 1.1, el: 0.08 }, grip: false, still: 'hold', phases: { press: 'Straighten the legs, heels reach down', hold: 'Back long, head between the arms', lower: 'Soften the knees', pause: 'Push the floor away' }, muscles: { hams: 0.9, calves: 0.9, delts: 0.8, triceps: 0.6, serratus: 0.7, lats: 0.4, quads: 0.5 }, stretch: { hams: [ 0.9, 'LR', 2 ], calves: 0.9 }, form: { knee: deg( 'Start knee bend', 12, 26, 20 ) }, rig: async () => { const m = K.mat( { l: 2.0 } ), g = K.group( m ); g.userData.top = MAT; return g; },
-		setup( e, f ) { const S = e.S, D = e.D; S.k = f.knee; S.u = e.probe( 172, 60 ); S.R = S.u.S.y + D.arm * 0.985; const s = 27 * rad; S.fz = - 0.52; S.top = V( 0, MAT + D.ankle + D.leg * 0.998 * Math.cos( s ), S.fz + D.leg * 0.998 * Math.sin( s ) ); S.hz = S.top.z + Math.sqrt( S.R ** 2 - ( S.top.y - MAT - D.palm ) ** 2 ); S.x = D.hipX * 1.05; },
+		setup( e, f ) { const S = e.S, D = e.D; S.k = f.knee; S.u = e.probe( 172, 60 ); S.R = S.u.S.y + D.arm * 0.985; const s = 27 * rad; S.fz = - 0.52; S.top = V( 0, MAT + D.ankle + D.leg * 1.0006 * Math.cos( s ), S.fz + D.leg * 1.0006 * Math.sin( s ) ); S.hz = S.top.z + Math.sqrt( S.R ** 2 - ( S.top.y - MAT - D.palm ) ** 2 ); S.x = D.hipX * 1.05; },
 		pose( e, p ) { // hands and feet stay put: the hips travel on an arc about the hands, arms and back in one line
 
-			const D = e.D, S = e.S, H = V( 0, MAT + D.palm, S.hz ), t = 1 - p, y = S.top.y - 0.014 * t * S.k / 20, a = Math.asin( clamp( ( y - H.y ) / S.R, - 1, 1 ) ), hips = V( 0, y, H.z - S.R * Math.cos( a ) ), pitch = 90 + a / rad - 5;
+			const D = e.D, S = e.S, H = V( 0, MAT + D.palm, S.hz ), t = 1 - p, y = S.top.y - 0.014 * t * t * S.k / 20, /* squared: the last degrees of a knee hardly lift the hips */ a = Math.asin( clamp( ( y - H.y ) / S.R, - 1, 1 ) ), hips = V( 0, y, H.z - S.R * Math.cos( a ) ), pitch = 90 + a / rad - 5;
 			return { hips, q: eul( pitch, 0, 0 ), spine: [ 2 ], neck: [ 4 ], foot: SIDES.map( ( s, i ) => ( { p: V( sg( i ) * S.x, MAT, S.fz ), out: 0, pitch: 20 * smooth( t, 0, 0.6 ), free: t > 0.02, pole: V( sg( i ) * 0.02, - 0.2, 1 ) } ) ), hand: () => SIDES.map( ( s, i ) => ( { p: V( sg( i ) * D.shX * 1.02, MAT, S.hz + 0.03 ), flat: UP, d: V( sg( i ) * 0.03, 0, 1 ), pole: V( sg( i ) * 1, 0.2, - 0.3 ), scap: [ 4, 4 ], reach: 0.999 } ) ) };
 
 		},

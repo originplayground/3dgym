@@ -107,9 +107,9 @@ npm run dev
 |---|---|
 | `npm run check:evidence` | A quote that is not in its source word for word, a retracted paper, or an exercise with fewer than two cited claims |
 | `npm run check:moves` | On either athlete: a joint past its limit, skin through equipment or floor, a hand off the bar, a grip that does not match the bar's real thickness, fingers closed on air, a raised or bent-back thumb, a finger off the surface the hand lies on, a bent arm where the source says straight, a set that freezes at the top, a jump between frames, a joint moving faster than a person's can, skin out of place in a fast movement, or a missed technique standard. Tested at both ends of every slider and load |
-| `npm run check:hands` | On either athlete, in every exercise: skin of a hand left inside a bar, floor or bench, skin torn or bulging where it is pressed, or a jump in the skin between two moments |
+| `npm run check:hands` | On either athlete, in every exercise: skin of a hand left inside a bar, floor or bench, skin torn or bulging where it is pressed, or fingers that jump while they tighten or settle |
 | `npm run check:lab` | An angle that no recorded person showed, in 10 exercises and in walking and running, compared with open motion-capture recordings |
-| `npm run check:coach` | An answer without a source, an emergency sign that is not answered first, or a progression level with no claim behind it |
+| `npm run check:coach` | An answer without a source, a claim whose source the site has no record of, an emergency sign that is not answered first, or a progression level with no claim behind it |
 | `npm run check:fits` | A stored body position that differs from a fresh measurement |
 | `npm run check:app`, `check:studio` | A broken control in a real browser, at desktop and phone sizes |
 | `npm run check:readme` | A number on this page that no longer matches the project |
@@ -129,7 +129,7 @@ Sources include clinical guidelines and systematic reviews, studies on PubMed, t
 - Ten exercises, walking and running are measured against [open motion-capture recordings](docs/ATLAS.md#real-people-to-compare-with) of 6 to 42 people. Those people are volunteers, not models of perfect form. The jumps, the medicine-ball slam, the footwork drills, the main lifts, the barbell and crossover lunges and the lateral squat were compared with demonstration films by eye. The other exercises rest on their cited text.
 - The speed and agility drills are shown over a few steps each way. The US Army runs its drills over about 25 metres. Sprinting, cutting and braking are left out because they need running room.
 - The hand rehab, yoga and Pilates sources name each position. Most of the exact joint angles chosen for it are working values.
-- Hands flatten and bulge where they press on something, and grip a little tighter with effort. How far the skin gives is a working value, chosen by eye within what published finger-pad studies describe. It is not a pressure reading.
+- Hands flatten and bulge where they press on something, and grip a little tighter with effort. How far the skin gives is a working value chosen by eye, not a pressure reading.
 - Muscle colours show timing and relative emphasis. They are not measurements of a person.
 - Foot contact shows where the sole touches, not how hard it presses.
 - Only open pages, abstracts and free full texts were read, not whole books.

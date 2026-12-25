@@ -106,6 +106,7 @@ npm run dev
 |---|---|
 | `npm run check:evidence` | A quote that is not in its source word for word, a retracted paper, or an exercise with fewer than two cited claims |
 | `npm run check:moves` | On either athlete: a joint past its limit, skin through equipment or floor, a hand off the bar, a jump between frames, a joint moving faster than a person's can, skin out of place in a fast movement, or a missed technique standard. Tested at both ends of every slider and load |
+| `npm run check:lab` | An angle that no recorded person showed, in 10 exercises and in walking and running, compared with open motion-capture recordings |
 | `npm run check:coach` | An answer without a source, or an emergency sign that is not answered first |
 | `npm run check:fits` | A stored body position that differs from a fresh measurement |
 | `npm run check:app`, `check:studio` | A broken control in a real browser, at desktop and phone sizes |
@@ -123,7 +124,7 @@ Sources include clinical guidelines and systematic reviews, studies on PubMed, t
 ## Limits
 
 - No clinician has reviewed the content.
-- The plyometric jumps, the medicine-ball slam and the footwork drills were compared with demonstration films by eye, frame by frame. Nothing was motion-captured.
+- Ten exercises, walking and running are measured against [open motion-capture recordings](docs/ATLAS.md#real-people-to-compare-with) of 6 to 42 people. Those people are volunteers, not models of perfect form. The jumps, the medicine-ball slam, the footwork drills and the main lifts were compared with demonstration films by eye. The other exercises rest on their cited text.
 - The speed and agility drills are shown over a few steps each way. The US Army runs its drills over about 25 metres. Sprinting, cutting and braking are left out because they need running room.
 - The hand rehab sources name each hand position. The exact joint angles chosen for it are working values.
 - Muscle colours show timing and relative emphasis. They are not measurements of a person.

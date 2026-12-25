@@ -1,0 +1,23 @@
+{
+	"about": "What real people did in open motion-capture recordings, in degrees between joint centres. low and high: the lowest and highest person ( rehab: the 10th and 90th of 100 ), mid: the median person. All sources CC BY 4.0. known: our athlete differs on purpose or for a stated reason; shown, not failed. These are ordinary volunteers, not models of perfect form.",
+	"sources": {
+		"uhlrich": "Uhlrich et al. 2023, OpenCap laboratory data, from AddBiomechanics 1.0 (addbiomechanics.org)",
+		"falisse": "Uhlrich et al. 2023 and Falisse et al. 2017, from AddBiomechanics 1.0 (addbiomechanics.org)",
+		"han": "Han et al. 2023, GroundLink, from AddBiomechanics 1.0 (addbiomechanics.org)",
+		"dumbbell": "Dumbbell squat recordings, Zenodo record 23979972",
+		"uco": "UCOPhyRehab++, Zenodo record 17935737; only repetitions physiotherapists scored 4 or 5 of 5"
+	},
+	"moves": {
+		"airsquat": { "source": "uhlrich", "people": 10, "is": { "knee": [ 91, 107, 120 ], "thigh": [ 72, 76, 87 ], "shin": [ 21, 31, 33 ], "trunkMost": [ 37, 47, 64 ] }, "known": { "trunkMost": "a little more upright than anyone recorded: the arms reach forward as a counterweight" } },
+		"goblet": { "source": "dumbbell", "people": 11, "is": { "knee": [ 96, 109, 130 ], "shin": [ 23, 29, 46 ], "trunk": [ 24, 26, 53 ] }, "known": { "trunk": "at the upright end: the weight is held in front of the chest" } },
+		"sitstand": { "source": "falisse", "people": 20, "is": { "knee": [ 80, 94, 114 ], "trunkMost": [ 24, 40, 55 ] } },
+		"depthjump": { "source": "uhlrich", "people": 9, "is": { "knee": [ 85, 106, 118 ], "trunk": [ 25, 38, 56 ] } },
+		"chairpose": { "source": "han", "people": 6, "is": { "knee": [ 102, 114, 120 ], "thigh": [ 66, 80, 87 ], "shin": [ 29, 33, 44 ], "trunk": [ 22, 33, 41 ] } },
+		"warrior2": { "source": "han", "people": 6, "is": { "kneeMost": [ 61, 72, 91 ] } },
+		"heelslide": { "source": "uco", "people": 27, "is": { "left.kneeLeast": [ 7, 12, 17 ], "left.kneeMost": [ 105, 113, 118 ] } },
+		"kneeext": { "source": "uco", "people": 27, "is": { "left.kneeLeast": [ 2, 4, 9 ], "left.kneeMost": [ 72, 82, 88 ] } },
+		"slr": { "source": "uco", "people": 27, "is": { "left.thighSweep": [ 50, 67, 80 ] }, "known": { "left.thighSweep": "stops level with the bent knee, as the cited steps say" } },
+		"codman": { "source": "uco", "people": 27, "is": { "left.armSweep": [ 13, 27, 40 ] } }
+	},
+	"curves": { "walk": { "knee": 10, "ankle": 10 }, "run": { "knee": 12, "ankle": 16 } }
+}

@@ -31,6 +31,8 @@ const backPose = ( e, left ) => { const S = e.S, T = S.T; return { hips: T.hips,
 function sidePillow( e ) { const S = e.S, k = { o: O, side: 'L' }, pil = e.m.userData.pillow; S.head = 0; for ( let n = 0; n < 3; n ++ ) { S.hy = e.press( ( x ) => { S.hy = x; }, 0.08, 0.30, 'seat thigh', { ...k, sink: 0.012 } ); S.tilt = e.press( ( x ) => { S.tilt = x; }, - 14, 26, 'back upper', { ...k, sink: 0.012 } ); S.abd = e.root( ( x ) => { S.abd = x; e.solve( { p: 0 } ); return - e.low( 'foot shin', UP, O, 'L' ) - 0.004; }, - 20, 20 ); }
 	e.solve( { p: 0 } ); const h = Math.max( 0.04, e.low( 'head', UP, O ) + 0.006 ), P = e.h.pose.at( 'head' ); pil.scale.y = h / pil.userData.h; pil.position.set( P.x + 0.145, MAT + h / 2, P.z + 0.02 ); }
 
+/** Smooth curve through values fitted at even steps of the movement. */
+const between = ( a, p ) => { const t = clamp( p, 0, 1 ) * ( a.length - 1 ), k = Math.min( a.length - 2, Math.floor( t ) ), f = t - k, g = ( j ) => a[ clamp( k + j, 0, a.length - 1 ) ]; return 0.5 * ( 2 * g( 0 ) + ( g( 1 ) - g( - 1 ) ) * f + ( 2 * g( - 1 ) - 5 * g( 0 ) + 4 * g( 1 ) - g( 2 ) ) * f * f + ( 3 * g( 0 ) - g( - 1 ) - 3 * g( 1 ) + g( 2 ) ) * f * f * f ); };
 export const REHAB = {
 	// ---- shoulder and arm
 	codman: {
@@ -122,10 +124,11 @@ export const REHAB = {
 	},
 	heelslide: {
 		label: 'Heel slide', group: KNEE, kit: 'Mat', loads: none, view: { az: 1.15, el: 0.14 }, grip: false, time: { up: 2, hold: 5, down: 2, pause: 0.6 }, phases: { press: 'Slide the heel towards you', hold: 'Bend as far as you can, 5 to 10 seconds', lower: 'Slide back out', pause: 'Knee straight' }, muscles: { hams: 1, hipFlexors: 0.6 }, form: { bend: deg( 'Knee bend', 60, 125, 115 ) }, rig: matRig,
-		setup( e, f ) { const S = e.S; S.a = f.bend; S.k0 = 5; S.y = [ 0, 0, 0 ]; backSetup( e ); },
-		ready( e ) { const S = e.S; for ( const j of [ 0, 1, 2 ] ) S.y[ j ] = e.press( ( x ) => { S.y[ j ] = x; }, - 0.02, 0.06, 'foot', { p: j / 2, o: O, side: 'L', sink: 0.003 } ); },
+		setup( e, f ) { const S = e.S; S.a = f.bend; S.k0 = 10; S.y = [ 0, 0, 0 ]; S.dz = [ 0, 0, 0, 0, 0 ]; backSetup( e ); },
+		// the foot leans back on its heel, so the ankle is not above the spot the foot stands on: how far out the heel must be for the knee to be as straight as asked
+		ready( e ) { const S = e.S; for ( let n = 0; n < 2; n ++ ) { for ( const j of [ 0, 1, 2, 3, 4 ] ) S.dz[ j ] = e.root( ( x ) => { S.dz[ j ] = x; e.solve( { p: j / 4 } ); return e.angles().L.knee - lerp( S.k0, S.a, j / 4 ); }, - 0.05, 0.25 ); for ( const j of [ 0, 1, 2 ] ) S.y[ j ] = e.press( ( x ) => { S.y[ j ] = x; }, - 0.02, 0.06, 'foot', { p: j / 2, o: O, side: 'L', sink: 0.003 } ); } },
 		pose( e, p ) { const S = e.S, D = e.D, T = S.T, k = lerp( S.k0, S.a, p ), z = T.hips.z + hook( e, T.hips.y, k, MAT ), h = T.hips.y - MAT - D.ankle, L = Math.hypot( z - T.hips.z, h ), c = ( D.shank ** 2 + L * L - D.thigh ** 2 ) / ( 2 * D.shank * L ), shin = Math.acos( clamp( c, - 1, 1 ) ) / rad + Math.asin( h / L ) / rad, foot = Math.min( 0, - ( 90 - shin ) + lerp( 14, 22, p ) ); // how far the toes point up: the ankle stays relaxed
-			return backPose( e, { p: V( D.hipX, MAT + through( S.y, p ), z ), pitch: foot, out: 2, pole: V( 0.03, 1.6, 0.5 ), free: true } ); },
+			return backPose( e, { p: V( D.hipX, MAT + through( S.y, p ), z + between( S.dz, p ) ), pitch: foot, out: 2, pole: V( 0.03, 1.6, 0.5 ), free: true } ); },
 	},
 	kneeext: {
 		label: 'Seated knee extension', group: KNEE, kit: 'Chair', loads: none, view: { az: 1.15, el: 0.07, dist: 3.8, at: [ 0, 0.7, 0.35 ] }, grip: false, time: { up: 1.6, hold: 5, down: 2.4, pause: 0.6 }, phases: { press: 'Tighten the thigh, straighten slowly', hold: 'Squeeze, 5 seconds, no swing', lower: 'Lower slowly', pause: 'Foot down' }, muscles: { quads: 1, hipFlexors: 0.3 }, form: {}, rig: seat,

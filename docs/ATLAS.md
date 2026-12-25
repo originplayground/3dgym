@@ -117,6 +117,7 @@ On a software renderer with a 20 Mbit connection, the time until the page is rea
 
 ```bash
 npm run check:moves         # movement and standards. Add exercise keys to narrow it: -- squat,row
+npm run check:lab           # next to real people recorded in motion laboratories
 npm run check:evidence      # quotes against their sources. Needs the internet
 npm run check:coach         # answers, emergencies first, honest gaps
 npm run readme              # recount the exercises, claims and sources in README.md and the page text
@@ -134,6 +135,15 @@ npm run build:app && npm run check:app     # the built site in a real browser, d
 | [US Marine Corps fitness films, DVIDS](https://www.dvidshub.net/video/638228/med-ball-slam) | Official demonstration films, most with written steps and common mistakes; public domain | Compared frame by frame, cited in `src/coach/pages.js` |
 | [ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/) | Steps and pictures or film from a certifying body | Cited for technique |
 | [Fit3D](https://fit3d.imar.ro/fit3d) | Motion capture of 47 gym exercises, with instructor recordings | Not used: needs an account and a signed licence |
-| [AddBiomechanics](https://addbiomechanics.org/download_data.html) | Motion capture with force plates, 273 people, CC BY 4.0 | Not used yet: open, large download |
+| [AddBiomechanics 1.0](https://addbiomechanics.org/download_data.html) | Motion capture with force plates, 273 people, CC BY 4.0 | Measured: body-weight squat, sit to stand, depth jump, yoga poses, running |
+| [UCOPhyRehab++](https://doi.org/10.5281/zenodo.17935737) | Rehab exercises by 27 people, each repetition scored by physiotherapists, CC BY 4.0 | Measured: heel slide, knee extension, straight-leg raise, pendulum. Only repetitions scored 4 or more |
+| [Michaud, repeated dumbbell squats](https://doi.org/10.5281/zenodo.23979972) | Motion capture of 11 people, CC BY 4.0 | Measured: goblet squat |
 
-Walking and running already follow measured joint angles (`src/atlas/gait.json`).
+`npm run check:lab` compares both athletes with those recordings. `tools/lab.json` holds the lowest, median and highest person for each angle; the recordings themselves are not in the project. Angles are taken between joint centres on both sides. A measure outside the recorded range fails, unless `lab.json` gives a reason; those are printed as `known`.
+
+- **What it does not show.** The people are ordinary volunteers, not models of perfect form, and some groups are small (6 people for the yoga poses). Being inside the range means a person moves like that, not that it is the best technique.
+- **Known differences.** The body-weight and goblet squats are more upright than most people. The straight-leg raise stops level with the other knee, as its cited steps say. The downward dog is steeper than the only two people recorded, too few for a limit.
+- **Not compared.** Arms overhead and jumping jacks: the shoulder tracking in the recordings is not reliable there.
+- **By eye.** Squats, deadlift, Romanian deadlift, kettlebell swing, lunges, rows, presses, side plank, crunch and hanging knee raise were set next to stills from the Marine Corps films. That finds a wrong shape, not a few degrees.
+
+Walking and running follow measured joint angles (`src/atlas/gait.json`). Running also follows the measured rise and fall of the hips of ten runners (Hamner and Delp 2013, in AddBiomechanics). The knee stays within 10° of the laboratory curve walking and 12° running at every moment, the ankle within 10° and 16°; the largest gaps are around push-off.

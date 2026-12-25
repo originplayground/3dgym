@@ -17,7 +17,7 @@ await Promise.all( [ 'male', 'female' ].flatMap( ( who ) => Array.from( { length
 		for ( const s of r.std ) { std ++; if ( ! s.ok ) out.push( `${ s.label }: ${ s.value }, want ${ s.target }` ); }
 		const d = await page.evaluate( ( k ) => window.__reuse( k ), k ); if ( d > 0.002 ) out.push( `slider on standing equipment is off by ${ ( d * 1000 ).toFixed( 1 ) } mm` );
 		const v = await page.evaluate( ( k ) => window.__fast( k ), k ); out.push( ...v.out );
-		if ( r.quick ) { const w = ( await page.evaluate( ( k ) => window.__skin( k, { n: 8 } ), k ) ).per.body; if ( w[ 0 ] > 8 ) out.push( `skin drawn ${ w[ 0 ] } mm from where it should be at ${ w[ 1 ] }` ); }
+		if ( r.quick ) { const w = ( await page.evaluate( ( k ) => window.__skin( k, { n: 11 } ), k ) ).per.body; if ( ! ( w?.[ 0 ] <= 8 ) ) out.push( `skin drawn ${ w[ 0 ] } mm from where it should be at ${ w[ 1 ] }` ); }
 		const x = await page.evaluate( ( k ) => window.__ends( k ), k ); ends += x.n; out.push( ...x.out );
 		if ( out.length ) { bad ++; console.log( `FAIL ${ who } ${ k }: ${ out.join( '; ' ) }` ); } else ok ++; if ( loud ) console.log( `     ${ who } ${ k }: ${ r.std.map( ( s ) => `${ s.label } ${ s.value }` ).join( ', ' ) }` );
 

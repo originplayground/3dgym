@@ -1,11 +1,11 @@
 // Muscle, joint creases and cloth for any movement on any body, worked out in the browser when an exercise is chosen.
-// Same method as the film pipeline (tools/humans/correctives.py): skin the undressed surface at eight moments ( ten in quick exercises ) of the movement, repair it with
+// Same method as the film pipeline (tools/humans/correctives.py): skin the undressed surface at eight moments ( sixteen in quick exercises ) of the movement, repair it with
 // delta mush, swell the working muscles, let the clothes slide and buckle over it, and store the difference to plain skinning as morph targets.
 // The arithmetic runs in a worker (shape.worker.js, spoken to by shaper.js) so that the picture never waits for it; here is the arithmetic itself.
 import * as THREE from 'three';
 import { moulded, carrier, BLUR } from '../humans/tailor.js';
 
-const LOOSE = { top: 0.8, base: 0.45, socks: 0.5, crew: 1.35, short: 1.2, tank: 0.55, tights: 0.4 }, KEEP = /^(head|jaw|eye|finger|metacarpal|toe)/, STEPS = 10;
+const LOOSE = { top: 0.8, base: 0.45, socks: 0.5, crew: 1.35, short: 1.2, tank: 0.55, tights: 0.4 }, KEEP = /^(head|jaw|eye|finger|metacarpal|toe)/, STEPS = 16;
 const nap = () => new Promise( ( r ) => setTimeout( r ) );
 
 /** Unique edges and neighbour lists of a triangle list. */
@@ -72,35 +72,41 @@ export class Correctives {
 
 	/** Bone matrices (3 x 4) of the pose as it stands. */
 	static bones( pose ) { const m = new Float32Array( pose.names.length * 12 ), R = new THREE.Matrix4(), t = new THREE.Vector3(); pose.names.forEach( ( _, i ) => { const q = pose.q[ i ], r = pose.rest[ i ], e = R.makeRotationFromQuaternion( q ).elements; t.copy( r ).applyQuaternion( q ); const p = pose.p[ i ]; m.set( [ e[ 0 ], e[ 4 ], e[ 8 ], p.x - t.x, e[ 1 ], e[ 5 ], e[ 9 ], p.y - t.y, e[ 2 ], e[ 6 ], e[ 10 ], p.z - t.z ], i * 12 ); } ); return m; }
-	/** Eight moments of a movement ( ten of a quick one ), and what else the arithmetic needs to know about it. The moments are not even in time: they are the poses between which
+	/** Eight moments of a movement ( sixteen of a quick one ), and what else the arithmetic needs to know about it. The moments are not even in time: they are the poses between which
 	 *  the body moves most nearly straight, so a throw that takes a tenth of the cycle gets as many of them as it needs. marks: what blend() reads. */
-	static task( move, muscles = {} ) {
+	static task( move, muscles = {} ) { const r = Correctives.raw( move, muscles ); for ( let i = 0; i <= r.n; i ++ ) Correctives.look( move, r, i ); return Correctives.pick( r ); }
+	/** The same, a few moments at a time so that the picture keeps moving; the choosing is left to whoever solves the shapes. */
+	static async gather( move, muscles, stop, nap ) {
 
-		const cyc = !! move.cycle || !! move.X?.cycle, frames = [], F = [], A = move.h.pose, FINE = move.X?.quick ? 96 : 48; for ( let i = 0; i <= FINE; i ++ ) { move.solve( { p: cyc && i === FINE ? 0 : i / FINE } ); frames.push( Correctives.bones( A ) ); F.push( Correctives.shape( A ) ); }
-		const { keys, table } = Correctives.choose( F, cyc, move.X?.quick ? STEPS : 8 ); return { cyc, muscles, startsTop: !! move.startsTop, at: keys.map( ( i ) => i / FINE ), frames: keys.map( ( i ) => frames[ i ] ), marks: { cyc, table, n: keys.length } };
+		const r = Correctives.raw( move, muscles ); for ( let i = 0; i <= r.n; ) { if ( stop() ) return null; const was = move.now; for ( let k = 0; k < 10 && i <= r.n; k ++, i ++ ) Correctives.look( move, r, i ); if ( was ) move.solve( was ); await nap(); } return r;
 
 	}
+	/** How finely a movement is looked through: every 45 ms of a quick one. */
+	static raw( move, muscles = {} ) { const quick = !! move.X?.quick; return { cyc: !! move.cycle || !! move.X?.cycle, muscles, startsTop: !! move.startsTop, many: quick ? STEPS : 8, n: quick ? Math.round( Math.min( 176, Math.max( 96, ( move.period ?? 0 ) / 0.045 ) ) ) : 48, all: [], F: [] }; }
+	static look( move, r, i ) { move.solve( { p: r.cyc && i === r.n ? 0 : i / r.n } ); r.all.push( Correctives.bones( move.h.pose ) ); r.F.push( Correctives.shape( move.h.pose ) ); }
+	static pick( { cyc, muscles, startsTop, many, n, all, F } ) { const { keys, table } = Correctives.choose( F, cyc, many ); return { cyc, muscles, startsTop, at: keys.map( ( i ) => i / n ), frames: keys.map( ( i ) => all[ i ] ), marks: { cyc, table, n: keys.length } }; }
 	/** A pose as the skin feels it: every joint's turn against its parent, weighed by how much flesh and cloth hangs on it, and more the deeper it is bent: a joint well closed folds more flesh with every further degree. */
 	static shape( pose ) {
 
-		const out = [], c = new THREE.Quaternion(); pose.names.forEach( ( n, i ) => { const w = /^(upperarm01|shoulder01|clavicle|upperleg01|pelvis)/.test( n ) ? 1.6 : /^(spine|upperarm|upperleg|lowerarm|lowerleg|neck01)/.test( n ) ? 1 : /^(wrist|foot)/.test( n ) ? 0.35 : 0, u = pose.parent[ i ]; if ( ! w || u < 0 ) return; c.copy( pose.q[ u ] ).conjugate().multiply( pose.q[ i ] ); const s = ( c.w < 0 ? - 2 : 2 ) * w * ( 1 + 5 * ( 1 - c.w * c.w ) ); out.push( c.x * s, c.y * s, c.z * s ); } ); return Float32Array.from( out );
+		const out = [], c = new THREE.Quaternion(); pose.names.forEach( ( n, i ) => { const w = /^(upperarm01|shoulder01|clavicle)/.test( n ) ? 2.2 : /^(upperleg01|pelvis)/.test( n ) ? 2.2 : /^(spine|upperarm|upperleg|lowerarm|lowerleg|neck01)/.test( n ) ? 1 : /^(wrist|foot)/.test( n ) ? 0.35 : 0, u = pose.parent[ i ]; if ( ! w || u < 0 ) return; c.copy( pose.q[ u ] ).conjugate().multiply( pose.q[ i ] ); const { x, y, z, w: r } = c, s = w * ( 1 + 5 * ( 1 - r * r ) ); out.push( - 2 * ( y * y + z * z ) * s, 2 * ( x * y + z * r ) * s, 2 * ( x * z - y * r ) * s, 2 * ( x * y - z * r ) * s, - 2 * ( x * x + z * z ) * s, 2 * ( y * z + x * r ) * s ); /* two axes of the turned bone, less where they rest: unlike a quaternion they never change sign near half a turn */ } ); return Float32Array.from( out );
 
 	}
-	/** Which of the fine moments to keep, so that what lies in between is as little off as it can be; and for every fine moment, how far it lies between which two. */
+	/** Which of the fine moments to keep, so that what lies in between is, at its worst moment, as little off as it can be; and for every fine moment, how far it lies between which two. */
 	static choose( F, cyc, many ) {
 
 		const n = F.length, d = F[ 0 ].length, sub = ( a, b ) => { const o = new Float32Array( d ); for ( let k = 0; k < d; k ++ ) o[ k ] = F[ b ][ k ] - F[ a ][ k ]; return o; };
 		const along = ( a, b, i, v, L ) => { let s = 0; for ( let k = 0; k < d; k ++ ) s += ( F[ i ][ k ] - F[ a ][ k ] ) * v[ k ]; return L > 1e-9 ? Math.min( 1, Math.max( 0, s / L ) ) : 0; };
-		const cost = ( a, b ) => { const v = sub( a, b ); let L = 0, worst = 0; for ( const x of v ) L += x * x; for ( let i = a + 1; i < b; i ++ ) { const t = along( a, b, i, v, L ); let e = 0; for ( let k = 0; k < d; k ++ ) e += ( F[ i ][ k ] - F[ a ][ k ] - v[ k ] * t ) ** 2; if ( e > worst ) worst = e; } return worst * worst + 1e-9 * ( b - a ) ** 2; };
-		const C = Array.from( { length: n }, ( _, a ) => Array.from( { length: n }, ( _, b ) => b > a ? cost( a, b ) : 0 ) ), legs = cyc ? many : many - 1; // a cycle ends where it began: its last fine moment is moment 0
-		let best = C[ 0 ].slice(); const from = []; for ( let l = 1; l < legs; l ++ ) { const next = new Array( n ).fill( Infinity ), f = new Array( n ).fill( 0 ); for ( let b = l + 1; b < n; b ++ ) for ( let a = l; a < b; a ++ ) { const c = best[ a ] + C[ a ][ b ]; if ( c < next[ b ] ) { next[ b ] = c; f[ b ] = a; } } best = next; from.push( f ); }
+		let enough = Infinity; const cost = ( a, b ) => { const v = sub( a, b ); let L = 0, worst = 0; for ( const x of v ) L += x * x; for ( let j = 1, m = ( a + b ) >> 1; j < b - a; j ++ ) { const i = m + ( j & 1 ? - ( j >> 1 ) : j >> 1 ), t = along( a, b, i, v, L ); let e = 0; /* from the middle outwards: that is where a stretch goes wrong first */ for ( let k = 0; k < d; k ++ ) e += ( F[ i ][ k ] - F[ a ][ k ] - v[ k ] * t ) ** 2; if ( e > worst ) { worst = e; if ( e > enough ) break; } } return worst + 1e-7 * ( b - a ) ** 2; };
+		{ const N = cyc ? many : many - 1; let w = 0; for ( let k = 0; k < N; k ++ ) w = Math.max( w, cost( Math.round( k * ( n - 1 ) / N ), Math.round( ( k + 1 ) * ( n - 1 ) / N ) ) ); enough = w; } // evenly spaced is the least to expect: a stretch already worse than that need not be measured further
+		const C = Array.from( { length: n }, ( _, a ) => { const row = new Array( n ).fill( 1e9 ); for ( let b = a + 1, over = 0; b < n && over < 8; b ++ ) { row[ b ] = cost( a, b ); over = row[ b ] > enough ? over + 1 : 0; } return row; } ), legs = cyc ? many : many - 1; // a cycle ends where it began: its last fine moment is moment 0
+		let best = C[ 0 ].slice(); const from = []; for ( let l = 1; l < legs; l ++ ) { const next = new Array( n ).fill( Infinity ), f = new Array( n ).fill( 0 ); for ( let b = l + 1; b < n; b ++ ) for ( let a = l; a < b; a ++ ) { const c = Math.max( best[ a ], C[ a ][ b ] ) + 1e-3 * C[ a ][ b ]; if ( c < next[ b ] ) { next[ b ] = c; f[ b ] = a; } } best = next; from.push( f ); }
 		const keys = [ n - 1 ]; for ( let l = legs - 2; l >= 0; l -- ) keys.unshift( from[ l ][ keys[ 0 ] ] ); keys.unshift( 0 ); const table = new Float32Array( n );
 		for ( let s = 0; s < legs; s ++ ) { const a = keys[ s ], b = keys[ s + 1 ], v = sub( a, b ); let L = 0; for ( const x of v ) L += x * x; for ( let i = a; i <= b; i ++ ) table[ i ] = s + ( i === a ? 0 : i === b ? 1 : along( a, b, i, v, L ) ); }
 		if ( cyc ) keys.pop(); return { keys, table };
 
 	}
 
-	/** Solve the moments of this movement and install them as morphs c0..c9. */
+	/** Solve the moments of this movement and install them as morphs c0..c15. */
 	async run( move, { muscles = {}, stop = () => false } = {} ) { const t = Correctives.task( move, muscles ), out = await this.work( t, stop ); if ( ! out || stop() ) return false; this.h.marks = t.marks; this.install( out ); return true; }
 
 	/** task: what task() returned. Gives [ position, normal ] offsets per piece and moment. */
@@ -150,7 +156,7 @@ export class Correctives {
 
 	install( out ) { Correctives.install( this.e, this.pieces, out ); }
 	/** Room for the moments on every piece from the start, so that no shader has to be built again when they arrive. */
-	static blank( pieces ) { return pieces.map( ( p ) => Array.from( { length: STEPS }, () => [ new Float32Array( p.count * 3 ), new Float32Array( p.count * 3 ) ] ) ); }
+	static blank( pieces ) { return pieces.map( ( p ) => { const z = p.nil ??= new Float32Array( p.count * 3 ); return Array.from( { length: STEPS }, () => [ z, z ] ); } ); }
 	/** pieces: [ { k, m: mesh, g: geometry, count } ] */
 	static install( E, pieces, out ) {
 

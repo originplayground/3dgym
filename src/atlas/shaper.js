@@ -32,9 +32,9 @@ export class Shaper {
 		const at = JSON.stringify( this.ed.values ), key = `${ id }|${ at }`, had = this.memo.get( key ); let ch, out, marks;
 		if ( had ) { ( { ch, out, marks } = had ); lit?.( ch ); } else {
 
-			const task = Correctives.task( move, muscles ), body = at !== this.sig ? this.body() : undefined; const got = this.w && await this.ask( { task, names, body }, lit ); if ( stop() ) return false;
-			if ( got && ! got.error ) ( { ch, out } = got ); else { if ( ! this.fix ) { this.fix = new Correctives( stand( { ...this.set, body: this.body() } ) ); this.map = new MuscleMap( this.fix ); } else dress( this.fix.e, this.body() ); await nap(); ch = this.sort( this.map.channels( names ) ); lit?.( ch ); out = this.sort( await this.fix.work( task, stop ) ); }
-			if ( ! out || stop() ) return false; marks = task.marks; this.memo.set( key, { ch, out, marks } ); if ( this.memo.size > 5 ) this.memo.delete( this.memo.keys().next().value );
+			const raw = await Correctives.gather( move, muscles, stop, nap ); if ( ! raw ) return false; const body = at !== this.sig ? this.body() : undefined; const got = this.w && await this.ask( { raw, names, body }, lit ); if ( stop() ) return false;
+			if ( got && ! got.error ) ( { ch, out, marks } = got ); else { const task = Correctives.pick( raw ); marks = task.marks; if ( ! this.fix ) { this.fix = new Correctives( stand( { ...this.set, body: this.body() } ) ); this.map = new MuscleMap( this.fix ); } else dress( this.fix.e, this.body() ); await nap(); ch = this.sort( this.map.channels( names ) ); lit?.( ch ); out = this.sort( await this.fix.work( task, stop ) ); }
+			if ( ! out || stop() ) return false; this.memo.set( key, { ch, out, marks } ); if ( this.memo.size > 5 ) this.memo.delete( this.memo.keys().next().value );
 
 		}
 		this.h.marks = marks; for ( let i = 0; i < this.pieces.length; i ++ ) { if ( stop() ) return false; Correctives.install( this.ed, this.pieces, out.map( ( o, k ) => k === i ? o : null ) ); await nap(); } return true;
@@ -42,6 +42,6 @@ export class Shaper {
 	}
 	/** In the order of this.pieces. */
 	sort( list ) { return list && this.pieces.map( ( p ) => list[ this.order.indexOf( p.k ) ] ); }
-	ask( msg, lit ) { const id = ++ this.n; return new Promise( ( done ) => { let ch; this.wait.set( id, ( d ) => { if ( d.channels ) { ch = this.sort( d.channels ); lit?.( ch ); return; } this.wait.delete( id ); done( { ch, out: this.sort( d.out ), error: d.error } ); } ); this.w.postMessage( { id, ...msg } ); } ); }
+	ask( msg, lit ) { const id = ++ this.n; return new Promise( ( done ) => { let ch; this.wait.set( id, ( d ) => { if ( d.channels ) { ch = this.sort( d.channels ); lit?.( ch ); return; } this.wait.delete( id ); done( { ch, out: this.sort( d.out ), marks: d.marks, error: d.error } ); } ); this.w.postMessage( { id, ...msg } ); } ); }
 
 }

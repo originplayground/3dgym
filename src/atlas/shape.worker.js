@@ -21,7 +21,7 @@ if ( typeof DedicatedWorkerGlobalScope !== 'undefined' ) onmessage = async ( { d
 
 		if ( d.stand ) { fix = new Correctives( stand( d.stand ) ); map = new MuscleMap( fix ); postMessage( { id: d.id } ); return; }
 		newest = d.id; if ( d.body ) dress( fix.e, d.body ); if ( d.names ) { const ch = map.channels( d.names ); postMessage( { id: d.id, channels: ch }, ch.flat().map( ( a ) => a.buffer ) ); }
-		const out = await fix.work( d.task, () => newest !== d.id ); postMessage( { id: d.id, out }, out ? out.flat( 2 ).map( ( a ) => a.buffer ) : [] );
+		const task = Correctives.pick( d.raw ), out = await fix.work( task, () => newest !== d.id ); postMessage( { id: d.id, out, marks: task.marks }, out ? out.flat( 2 ).map( ( a ) => a.buffer ) : [] );
 
 	} catch ( e ) { postMessage( { id: d.id, error: e.message } ); }
 

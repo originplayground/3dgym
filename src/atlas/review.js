@@ -5,7 +5,8 @@ import { loadHuman } from '../humans/human.js';
 import { Editor } from '../humans/editor.js';
 import { LOOK } from '../humans/athlete.js';
 import { Correctives } from './correct.js';
-import { touchOf } from './flesh.js';
+import { touchOf, FLESH } from './flesh.js';
+import { HandLife, LIMIT } from '../humans/handlife.js';
 import { handsWrong, armsWrong, tempoWrong, heldRadius, under, airWrong } from './rules.js';
 import { MOVES, makeMove, thumbsOf } from './catalogue.js';
 import { measure } from './standards.js';
@@ -84,3 +85,13 @@ window.__bars = async ( key ) => { const e = await window.__use( key ); return [
 /** What lies under each flat hand. */
 window.__under = async ( key ) => { const e = await window.__use( key ); return [ 0, 0.5, 1 ].map( ( p ) => { e.solve( { p } ); e.m.updateMatrixWorld( true ); return [ 0, 1 ].map( ( i ) => under( e, i ) ); } ); };
 window.__air = async ( key ) => ( await window.__under( key ) ).flatMap( ( both, p ) => both.flatMap( ( u, i ) => airWrong( u ).map( ( t ) => `${ i ? 'right' : 'left' } hand: ${ t }, at ${ p / 2 }` ) ) );
+/** The soft hand, measured ( tools/check-hands.mjs ): for each hand at three moments how deep the bare pose had it inside what it touches, how deep the drawn skin still is, and how far flesh bulges beside, in mm. */
+window.__felt = async ( key ) => { const e = await window.__use( key ), out = []; fix ??= new Correctives( ed ); fix.watch = true; for ( const p of [ 0, 0.5, 1 ] ) { e.solve( { p } ); const touch = [ touchOf( e ) ]; await fix.work( { frames: [ Correctives.bones( human.pose ) ], touch, at: [ p ], muscles: {} } ); out.push( fix.felt.map( ( f, i ) => f && { deep: f.deep * 1000, far: f.far * 1000, left: f.left * 1000, tear: f.tear * 1000, flat: !! touch[ 0 ][ i ].n } ) ); } return { out, most: FLESH.most * 1000 }; };
+/** The living hand: a minute of it at 60 frames a second. Furthest any finger goes from its pose, the largest step from one frame to the next, and whether a still is left alone. */
+window.__life = async ( key ) => {
+
+	const e = await window.__use( key ), P = human.pose, F = [ 1, 2, 3, 4, 5 ].flatMap( ( k ) => [ 1, 2, 3 ].flatMap( ( j ) => [ 'L', 'R' ].map( ( s ) => `finger${ k }-${ j }.${ s }` ) ) ), rot = () => F.map( ( n ) => P.rot( `wrist.${ n.slice( - 1 ) }` ).clone().invert().multiply( P.rot( n ) ) ), L = new HandLife( 1 ), top = { hold: 0, free: 0 }; let jump = 0, was;
+	e.life = null; e.solve( { p: 0.4 } ); const still = rot(); for ( let f = 0; f < 3600; f ++ ) { const t = f / 60, x = t % 2 / 2, name = [ 'pause', 'press', 'hold', 'lower' ][ Math.floor( t / 2 ) % 4 ]; if ( f % 40 === 0 ) e.solve( { p: name === 'press' ? x : name === 'lower' ? 1 - x : name === 'hold' ? 1 : 0 } ); const r = L.step( 1 / 60, t, { name, x, effort: name === 'pause' ? 0 : 0.7 }, e ); for ( const k of [ 'hold', 'free' ] ) for ( const h of r[ k ] ) for ( const v of h ) top[ k ] = Math.max( top[ k ], Math.abs( v ) ); if ( was ) jump = Math.max( jump, ...r.hold.flat().map( ( v, i ) => Math.abs( v - was[ i ] ) ) ); was = r.hold.flat(); }
+	e.life = L; e.solve( { p: 0.4 } ); const live = rot(); e.life = null; e.solve( { p: 0.4 } ); const after = rot(); return { limit: LIMIT, top, jump, moved: Math.max( ...live.map( ( q, i ) => q.angleTo( still[ i ] ) ) ) * 180 / Math.PI, left: Math.max( ...after.map( ( q, i ) => q.angleTo( still[ i ] ) ) ) * 180 / Math.PI };
+
+};

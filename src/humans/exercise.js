@@ -22,11 +22,11 @@ export class Exercise {
 	constructor( human, machine, { barR = 0.019, palm = 0.86 } = {} ) { this.h = human; this.m = machine; this.barR = barR; this.palm = palm; } // palm: where the bar crosses it, wrist to knuckles
 
 	/** Put the closed hand wrap() found on one side; while it plays, a touch tighter or looser finger by finger ( handlife.js ). bar: what it holds, for exercises that do not keep that themselves. */
-	fingers( s, i, bar ) {
+	fingers( s, i, bar, slant = 0 ) { // slant: how far the bar is from straight across the palm; worked out every 10 degrees and blended
 
-		const P = this.h.pose, G = this.grips[ i ] ?? this.grips[ 0 ];
-		for ( const k in G.meta ) { const n = `metacarpal${ k }.${ s }`; P.local( n, G.meta[ k ][ i ] ); P.fk( n ); }
-		for ( let k = 1; k <= 5; k ++ ) G.fingers[ k ].forEach( ( q, j ) => { const n = `finger${ k }-${ j + 1 }.${ s }`; P.local( n, q[ i ] ); P.fk( n ); } );
+		const P = this.h.pose, n0 = Math.floor( slant / 10 ), t = slant / 10 - n0, own = Math.abs( slant ) < 0.5 || ! this.grasp, G = own ? this.grips[ i ] ?? this.grips[ 0 ] : this.grasp( n0 * 10 ), G1 = own || t < 0.02 ? null : this.grasp( n0 * 10 + 10 ), mix = ( a, b ) => b ? a.clone().slerp( b, t ) : a;
+		for ( const k in G.meta ) { const n = `metacarpal${ k }.${ s }`; P.local( n, mix( G.meta[ k ][ i ], G1?.meta[ k ][ i ] ) ); P.fk( n ); }
+		for ( let k = 1; k <= 5; k ++ ) G.fingers[ k ].forEach( ( q, j ) => { const n = `finger${ k }-${ j + 1 }.${ s }`; P.local( n, mix( q[ i ], G1?.fingers[ k ][ j ][ i ] ) ); P.fk( n ); } );
 		if ( bar ) { ( this.held ??= [] )[ i ] = bar; ( this.gripping ??= [] )[ i ] = true; this.h.doing = this; } if ( this.life ) this.liven( s, i, this.life.hold[ i ], true );
 
 	}
@@ -91,8 +91,9 @@ export class Exercise {
 	/** Close both hands on this bar. thumb: around, hook or same (see grip.js). */
 	wrap( { thumb = this.thumb ?? 'around', barR = this.barR, palm = this.palm } = {} ) {
 
-		this.thumb = thumb; const P = this.h.pose, H = { ...this.hand[ 0 ] }, G = closeHand( P, H, fingerSizes( this.h ), { barR, palm, thumb } ), both = ( q ) => [ q, mirrorQ( q ) ];
-		this.grips = [ { ...G, meta: Object.fromEntries( Object.entries( G.meta ).map( ( [ k, q ] ) => [ k, both( q ) ] ) ), fingers: Object.fromEntries( Object.entries( G.fingers ).map( ( [ k, l ] ) => [ k, l.map( both ) ] ) ) } ]; return this.grip = G.report;
+		this.thumb = thumb; const P = this.h.pose, H = { ...this.hand[ 0 ] }, S = fingerSizes( this.h ), both = ( q ) => [ q, mirrorQ( q ) ], made = {};
+		this.grasp = ( slant ) => made[ slant ] ??= ( () => { const G = closeHand( P, H, S, { barR, palm, thumb, slant } ); return { ...G, meta: Object.fromEntries( Object.entries( G.meta ).map( ( [ k, q ] ) => [ k, both( q ) ] ) ), fingers: Object.fromEntries( Object.entries( G.fingers ).map( ( [ k, l ] ) => [ k, l.map( both ) ] ) ) }; } )();
+		const G = this.grasp( 0 ); this.grips = [ G ]; return this.grip = G.report;
 
 	}
 

@@ -59,6 +59,15 @@ The largest remaining gains, in order: **scanned faces**, **captured motion**, t
 
 **The machine is the only source of truth.** Grip positions are read from the press arm, and the seat and back pad are found by ray cast. The body is solved onto them each frame, so hands cannot drift off the handles. Each finger closes joint by joint until it touches the bar.
 
+**Soft hands.** Four small things make a hand look alive, all worked out in the browser on top of the solved pose:
+
+- *Pads that give* (`src/atlas/flesh.js`). Skin that meets a bar, floor or bench lies flat against it, and the flesh beside it swells a little, 2.8 mm at most.
+- *Grips that follow the handle* (`src/humans/grip.js`). When a handle crosses the palm at a slant, each finger closes on it at that slant instead of straight across.
+- *Effort and rest* (`src/humans/handlife.js`). A closed hand tightens just before the lift and eases after it, by 1.2° at most. A free hand breathes and settles, outer fingers last, by 8° at most.
+- *A contact shadow* (`src/humans/shade.js`) under the fingers and palm, so a hand never seems to hover.
+
+The ideas came from studying [handcraft](https://github.com/kevintngo/handcraft) (MIT, © 2026 Kevin Ngo): soft contact, squeezing before the load moves, a different share for each finger, outer fingers settling last. Its hands are robot shells, so there was no skin to borrow, and no code, models or animation from it are included here. One habit was left out on purpose: its wrists bend under load, and a lifting wrist should stay straight. The sizes are working values chosen by eye.
+
 **Tempo.** About 1.2 s up, 0.3 s hold, 2 s down. Reps slow as the set tires, then the athlete rests, breathes hard and looks around, sometimes at the viewer.
 
 **Quality tiers** (`?tier=high|mobile|low`). Touch devices get `mobile`. Resolution follows the frame time.

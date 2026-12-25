@@ -233,7 +233,7 @@ export class Move extends Exercise {
 
 				} else {
 
-					let a = h.a, d = h.d ? h.d.clone() : run ?? h.p.clone().sub( S ); if ( h.flat ) { const n = h.flat.clone().negate(); d.addScaledVector( n, - d.dot( n ) ).normalize(); a = n.clone().cross( d ).multiplyScalar( Math.sign( H.d.clone().cross( H.a ).dot( H.n ) ) ); hq = between( H.a, H.d, a, d ); wrist = h.p.clone().addScaledVector( h.flat, D.palm ).addScaledVector( d, - H.len * ( h.at ?? 0.35 ) ); } else { let o = this.hold( { p: h.p, a }, i, d ); if ( h.fit || h.diag ) { a = this.slant( o.wrist, a, S, h ); o = this.hold( { p: h.p, a }, i, d ); } wrist = o.wrist; hq = o.q; } g = { p: h.p, a, bar: h.a }; /* a: how the hand lies on it, bar: the way the bar itself runs */ pole = S.clone().add( h.pole ); if ( h.fit ) pole = this.swivel( S, wrist, pole, a, h.fit );
+					let a = h.a, d = h.d ? h.d.clone() : run ?? h.p.clone().sub( S ); if ( h.flat ) { const n = h.flat.clone().negate(); d.addScaledVector( n, - d.dot( n ) ).normalize(); a = n.clone().cross( d ).multiplyScalar( Math.sign( H.d.clone().cross( H.a ).dot( H.n ) ) ); hq = between( H.a, H.d, a, d ); wrist = h.p.clone().addScaledVector( h.flat, D.palm ).addScaledVector( d, - H.len * ( h.at ?? 0.35 ) ); } else { let o = this.hold( { p: h.p, a }, i, d ); if ( h.fit || h.diag ) { a = this.slant( o.wrist, a, S, h ); o = this.hold( { p: h.p, a }, i, d ); } wrist = o.wrist; hq = o.q; } g = { p: h.p, a, bar: h.loose ? null : h.a }; /* a: how the hand lies on it, bar: the way the bar itself runs; loose: a free weight or a towel, which turns with the hand */ pole = S.clone().add( h.pole ); if ( h.fit ) pole = this.swivel( S, wrist, pole, a, h.fit );
 
 				}
 				r = P.limb( ...names, wrist, pole, hq, { twist: 0.35, roll: 0.6, reach: h.reach ?? 0.996 } ); const hu = P.at( names[ 2 ] ).clone().sub( P.at( names[ 0 ] ) ).applyQuaternion( top.clone().invert() ).normalize(); el = Math.acos( clamp( - hu.y, - 1, 1 ) ) / rad; plane = clamp( hu.z / Math.max( 0.2, Math.hypot( hu.x, hu.z ) ), - 0.4, 1 ); this.held[ i ] = g; run = P.at( names[ 4 ] ).clone().sub( P.at( names[ 2 ] ) ).normalize();
@@ -241,7 +241,7 @@ export class Move extends Exercise {
 			}
 			if ( ! h.u ) slack = Math.max( slack, r.err ); this.contacts.push( { kind: 'hand', i, miss: h.u ? 0 : r.err, free: !! h.u } );
 			this.laid[ i ] = !! h.flat && ! h.shape && ! h.ball; this.shaped[ i ] = h.shape ? h.shape.map( ( x ) => x?.name ?? '' ) : null;
-			if ( h.shape ) this.hands.pose( P, s, i, ...h.shape ); else if ( h.ball ) this.openHand( s, h.fl ?? 0.15 ); else if ( h.flat || h.open ) { this.openHand( s, h.flat ? 1 : 0.5, ! h.flat ); if ( h.flat ) { this.pads( i ); if ( h.edge ) this.fold( i, h.edge ); } else if ( this.life && h.u ) this.liven( s, i, this.life.free[ i ] ); } else if ( h.rest || this.X.grip === false ) { this.openHand( s, h.fl ?? 0, !! h.u && ( h.fl ?? 0 ) < 0.4 ); if ( h.fl === 1 ) this.pads( i ); else if ( this.life && h.u ) this.liven( s, i, this.life.free[ i ] ); } else { this.fingers( s, i ); this.gripping[ i ] = true; }
+			if ( h.shape ) this.hands.pose( P, s, i, ...h.shape ); else if ( h.ball ) this.openHand( s, h.fl ?? 0.15 ); else if ( h.flat || h.open ) { this.openHand( s, h.flat ? 1 : 0.5, ! h.flat ); if ( h.flat ) { this.pads( i ); if ( h.edge ) this.fold( i, h.edge ); } else if ( this.life && h.u ) this.liven( s, i, this.life.free[ i ] ); } else if ( h.rest || this.X.grip === false ) { this.openHand( s, h.fl ?? 0, !! h.u && ( h.fl ?? 0 ) < 0.4 ); if ( h.fl === 1 ) this.pads( i ); else if ( this.life && h.u ) this.liven( s, i, this.life.free[ i ] ); } else { this.fingers( s, i, null, this.across( i ) ); this.gripping[ i ] = true; }
 
 		} );
 		this.slack = slack; T.after?.( this ); return { slack };
@@ -311,6 +311,9 @@ export class Move extends Exercise {
 			if ( F.turn[ k ] === undefined ) { let a = - 0.7, c = 0.7; const f = ( x ) => { put( x ); return this.lowNow( part, n, o, s ) + 0.0015; }; const fa = f( a ), fc = f( c ); if ( fa * fc > 0 ) { F.turn[ k ] = Math.abs( fa ) < Math.abs( fc ) ? a : c; } else { for ( let j = 0; j < 14; j ++ ) { const m = ( a + c ) / 2; if ( f( m ) * fa > 0 ) a = m; else c = m; } F.turn[ k ] = ( a + c ) / 2; } } put( F.turn[ k ] ); }
 
 	}
+
+	/** How far, in degrees, the handle in this hand is from lying straight across the palm. */
+	across( i ) { const g = this.held[ i ], H = this.hand[ i ]; if ( ! g?.bar ) return 0; const b = g.bar.clone().applyQuaternion( this.h.pose.rot( `wrist.${ SIDES[ i ] }` ).clone().invert() ); return Math.atan( b.dot( H.d ) / ( b.dot( H.a ) || 1e-6 ) ) / rad; }
 
 	/** The hand grips the edge of a bench: the palm and the thumb stay on top, the four fingers close over the edge, joint by joint, until each part lies against the front. edge: { o: a point on the line where top and front would meet, n: the way the top faces, f: the way it faces, r: how round the corner is }. */
 	fold( i, edge ) {

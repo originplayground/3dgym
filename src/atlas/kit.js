@@ -86,8 +86,8 @@ export function ball( { r = 0.135 } = {} ) { const g = new THREE.Group(), m = ne
 /** A stretching strap ( or a rolled towel ): round the back of a thigh, one end in each hand. set( { p, dir, front } of the thigh, its half width and depth, both ends ). */
 export function strap() {
 
-	const g = new THREE.Group(), m = stuff( 0x3a3d42, 0.92 ), mk = ( geo, n ) => { const o = new THREE.Mesh( geo, m ); o.name = n; o.castShadow = o.receiveShadow = true; o.userData.dye = 'pad'; g.add( o ); return o; }, loop = mk( ( () => { const h = new THREE.Shape(); h.absarc( 0, 0, 1.035, - Math.PI / 2, Math.PI / 2, false ); h.absarc( 0, 0, 0.99, Math.PI / 2, - Math.PI / 2, true ); return new THREE.ExtrudeGeometry( h, { depth: 0.036, bevelEnabled: false, curveSegments: 40 } ).translate( 0, 0, - 0.018 ).rotateX( Math.PI / 2 ); } )(), 'strap' ), ends = [ 0, 1 ].map( () => [ mk( new THREE.BoxGeometry( 0.0035, 0.036, 1 ), 'strap' ), mk( new THREE.CapsuleGeometry( 0.011, 0.11, 6, 20 ), 'strap end' ) ] ), M = new THREE.Matrix4(), Y = new THREE.Vector3( 0, 1, 0 );
-	g.userData = { set( c, r, at ) { const b = c.front.clone().negate(); loop.position.copy( c.p ); loop.quaternion.setFromRotationMatrix( M.makeBasis( b, c.dir, b.clone().cross( c.dir ) ) ); loop.scale.set( r[ 1 ], 1, r[ 0 ] ); at.forEach( ( a, i ) => { const [ band, end ] = ends[ i ], L = a.a.distanceTo( a.h ), z = a.d, s = c.dir.clone().cross( z ).normalize(), y = z.clone().cross( s ); band.position.copy( a.a ).lerp( a.h, 0.5 ); band.quaternion.setFromRotationMatrix( M.makeBasis( s, y, z ) ); band.scale.z = L; end.position.copy( a.h ); end.quaternion.setFromUnitVectors( Y, c.dir ); } ); g.updateMatrixWorld( true ); } }; return g;
+	const g = new THREE.Group(), m = stuff( 0x3a3d42, 0.92 ), mk = ( geo, n ) => { const o = new THREE.Mesh( geo, m ); o.name = n; o.castShadow = o.receiveShadow = true; o.userData.dye = 'pad'; g.add( o ); return o; }, loop = mk( ( () => { const h = new THREE.Shape(); h.absarc( 0, 0, 1.035, - Math.PI / 2, Math.PI / 2, false ); h.absarc( 0, 0, 0.99, Math.PI / 2, - Math.PI / 2, true ); return new THREE.ExtrudeGeometry( h, { depth: 0.036, bevelEnabled: false, curveSegments: 40 } ).translate( 0, 0, - 0.018 ).rotateX( Math.PI / 2 ); } )(), 'strap' ), ends = [ 0, 1 ].map( () => [ mk( new THREE.BoxGeometry( 0.0035, 0.036, 1 ), 'strap' ), mk( new THREE.CapsuleGeometry( 0.0145, 0.11, 6, 20 ), 'strap end' ) ] ), M = new THREE.Matrix4(), Y = new THREE.Vector3( 0, 1, 0 );
+	g.userData = { set( c, r, at ) { const b = c.front.clone().negate(); loop.position.copy( c.p ); loop.quaternion.setFromRotationMatrix( M.makeBasis( b, c.dir, b.clone().cross( c.dir ) ) ); loop.scale.set( r[ 1 ], 1, r[ 0 ] ); at.forEach( ( a, i ) => { const [ band, end ] = ends[ i ], L = a.a.distanceTo( a.h ), z = a.d, s = c.dir.clone().cross( z ).normalize(), y = z.clone().cross( s ); band.position.copy( a.a ).lerp( a.h, 0.5 ); band.quaternion.setFromRotationMatrix( M.makeBasis( s, y, z ) ); band.scale.z = L; end.position.copy( a.h ); end.quaternion.setFromUnitVectors( Y, c.dir ); } ); g.updateMatrixWorld( true ); }, /** The rolled ends are soft: they lie straight across the palms that hold them. */ turn( held ) { ends.forEach( ( [ , end ], i ) => end.quaternion.setFromUnitVectors( Y, held[ i ].a ) ); g.updateMatrixWorld( true ); } }; return g;
 
 }
 /** A firm chair seen from behind: the top rail (a round tube, its middle at x = 0, z = 0) is what the hands rest on, the seat reaches away towards +z. */
@@ -191,7 +191,22 @@ export function gripNear( host, at, { name = /grip|foam|handle/i, half = 0.05 } 
 		let least = 9; const mids = best.filter( ( p, i ) => i % 7 === 0 && p.distanceTo( at ) < 0.09 ); for ( const c of [ at, ...mids ] ) for ( const h of [ half, half * 1.3, half * 1.6 ] ) { const q = best.filter( ( p ) => p.distanceTo( c ) < h + 0.012 ); if ( q.length < 24 ) continue; const g = fit( q ); if ( g.len < g.r * 4.2 ) continue; const v = g.spread + g.p.distanceTo( at ) * 0.08; if ( v < least ) { least = v; f = g; } }
 
 	}
+	settle( best, at, f );
 	const t = clampT( at.clone().sub( f.p ).dot( f.a ), Math.max( 0, f.len / 2 - 0.052 ) ); f.p.addScaledVector( f.a, t ); return f;
+
+}
+/** A handle that curves: its true middle, thickness and direction where the hand is, from round slices under the hand. */
+function settle( pts, at, f ) {
+
+	for ( let round = 0; round < 3; round ++ ) {
+
+		const x = V( 0, 1, 0 ).cross( f.a ).normalize(); if ( x.lengthSq() < 0.5 ) x.set( 1, 0, 0 ); const y = f.a.clone().cross( x ), o = f.p.clone().addScaledVector( f.a, at.clone().sub( f.p ).dot( f.a ) );
+		const slice = ( t0 ) => { // the circle through the points of a slice 24 mm thick
+			let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0, sz = 0, st = 0; for ( const p of pts ) { const d = p.clone().sub( o ), t = d.dot( f.a ); if ( Math.abs( t - t0 ) > 0.012 ) continue; const u = d.dot( x ), v = d.dot( y ); if ( Math.hypot( u, v ) > f.r * 2 ) continue; const z = u * u + v * v; n ++; st += t; sx += u; sy += v; sxx += u * u; syy += v * v; sxy += u * v; sxz += u * z; syz += v * z; sz += z; }
+			if ( n < 12 ) return null; const a = sxx - sx * sx / n, b = sxy - sx * sy / n, c = syy - sy * sy / n, g = ( sxz - sx * sz / n ) / 2, h = ( syz - sy * sz / n ) / 2, k = a * c - b * b; if ( k < 1e-3 * a * c ) return null; const cx = ( g * c - h * b ) / k, cy = ( h * a - g * b ) / k; return { p: o.clone().addScaledVector( f.a, st / n ).addScaledVector( x, cx ).addScaledVector( y, cy ), r: Math.sqrt( Math.max( 0, sz / n - 2 * ( cx * sx + cy * sy ) / n + cx * cx + cy * cy ) ) }; };
+		const l = slice( - 0.03 ), m = slice( 0 ), r = slice( 0.03 ); if ( ! l || ! m || ! r || Math.max( l.r, m.r, r.r ) - Math.min( l.r, m.r, r.r ) > 0.0015 ) return; f.a.copy( r.p ).sub( l.p ).normalize(); f.p.copy( m.p ).add( l.p ).add( r.p ).divideScalar( 3 ); f.r = ( l.r + m.r + r.r ) / 3;
+
+	}
 
 }
 const clampT = ( x, m ) => Math.max( - m, Math.min( m, x ) );

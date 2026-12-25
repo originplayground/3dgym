@@ -138,7 +138,7 @@ export const STRENGTH = {
 		pose( e, p ) { // feet wide, one bell carries the shoulders while the other is rowed: the trunk does not turn
 
 			const S = e.S, D = e.D, base = V( S.x, MAT, - 0.82 ), r = e.line( { p: base, out: 0 }, S.hi, S.u.S ), hz = r.z, dz = ( S.x - D.hipX + 0.03 ) ** 2 / ( 2 * D.leg * 0.95 ) + 0.005, t = smooth( p, 0, 1 ), up = V( D.shX + 0.055, S.hi - 0.10, hz - D.trunk * 0.50 ), from = V( S.gx, S.gy, hz ), P = from.clone().lerp( up, t ); P.y = lerp( from.y, up.y, smooth( p, 0, 0.95 ) ); P.z = lerp( from.z, up.z, smooth( p, 0.08, 1 ) );
-			return { hips: r.hips.clone().add( V( - 0.02 * t, 0, 0 ) ), q: eul( r.a, 0, 0 ), neck: [ - 6 ], foot: SIDES.map( ( s, i ) => ( { ...r.foot, p: V( sg( i ) * S.x, MAT, base.z + dz ), pole: V( 0, - 1, 0.6 ) } ) ), hand: () => [ { p: P, a: V( 0, 0, - 1 ), fit: 0.03, d: V( 0, - 1, lerp( 0, 0.12, p ) ), pole: V( lerp( 0.5, 0.22, t ), lerp( 0.3, 1, t ), - 0.8 ), scap: [ 0, lerp( 8, - 10, p ) ], reach: 0.999 }, { p: V( - S.gx, S.gy, hz ), a: V( 0, 0, - 1 ), d: DOWN, pole: V( - 0.5, 0.3, - 0.8 ), scap: [ 0, 8 ], reach: 0.999 } ], after: both };
+			return { hips: r.hips.clone().add( V( - 0.02 * t, 0, 0 ) ), q: eul( r.a, 0, 0 ), neck: [ - 6 ], foot: SIDES.map( ( s, i ) => ( { ...r.foot, p: V( sg( i ) * S.x, MAT, base.z + dz ), pole: V( 0, - 1, 0.6 ) } ) ), hand: () => [ { p: P, a: V( 0, 0, - 1 ), fit: 0.03, loose: true, d: V( 0, - 1, lerp( 0, 0.12, p ) ), pole: V( lerp( 0.5, 0.22, t ), lerp( 0.3, 1, t ), - 0.8 ), scap: [ 0, lerp( 8, - 10, p ) ], reach: 0.999 }, { p: V( - S.gx, S.gy, hz ), a: V( 0, 0, - 1 ), d: DOWN, pole: V( - 0.5, 0.3, - 0.8 ), scap: [ 0, 8 ], reach: 0.999 } ], after: both };
 
 		},
 	},

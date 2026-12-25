@@ -38,14 +38,15 @@ export function fingerSizes( human ) {
 const segPoint = ( p, a, b, out ) => { const d = V().subVectors( b, a ), t = clamp( V().subVectors( p, a ).dot( d ) / d.lengthSq(), 0, 1 ); return out.copy( a ).addScaledVector( d, t ); };
 
 /**
- * @param H hand frame { w: wrist, a, d, n, k, len } (left, rest pose), S fingerSizes(), bar radius, where the bar crosses the palm, thumb style
+ * @param H hand frame { w: wrist, a, d, n, k, len } (left, rest pose), S fingerSizes(), bar radius, where the bar crosses the palm, thumb style, slant: degrees the bar turns from straight across the palm, towards the fingers at the little finger's end
  * @returns { fingers: { 1..5: [ q1, q2, q3 ] }, meta: { 1..4: q }, flex, report }
  */
-export function closeHand( P, H, S, { barR, palm, thumb = 'around', open = 0 } ) {
+export function closeHand( P, H, S, { barR, palm, thumb = 'around', open = 0, slant = 0 } ) {
 
 	const r = ( n ) => P.r( `${ n }.L` ), w = r( 'wrist' ), lat = ( p ) => p.dot( H.a ), flexQ = ( deg ) => axisQ( H.k.x, H.k.y, H.k.z, deg );
 	const bar = w.clone().addScaledVector( H.d, H.len * palm ).addScaledVector( H.n, barR + H.len * PALM ), v = V();
-	const toBar = ( p ) => { v.copy( p ).sub( bar ); return v.addScaledVector( H.a, - v.dot( H.a ) ).length() - barR; };
+	const axis = H.a.clone().multiplyScalar( Math.cos( slant * rad ) ).addScaledVector( H.d, Math.sin( slant * rad ) ); // a bar that crosses the palm at a slant lies nearer the wrist at one end
+	const toBar = ( p ) => { v.copy( p ).sub( bar ); return v.addScaledVector( axis, - v.dot( axis ) ).length() - barR; }, barAt = ( p ) => bar.clone().addScaledVector( axis, axis.dot( p.clone().sub( bar ) ) );
 	const yaw = ( seg, want ) => { const p = seg.clone().addScaledVector( H.n, - seg.dot( H.n ) ), L = p.length(), x = clamp( want / L, - 0.5, 0.5 ); return Q().setFromUnitVectors( p.normalize(), H.a.clone().multiplyScalar( x ).addScaledVector( H.d, Math.sqrt( 1 - x * x ) ) ); };
 
 	// ---- side by side: centre lines one finger width apart, the whole row placed so that nobody has to bend sideways much
@@ -93,9 +94,9 @@ export function closeHand( P, H, S, { barR, palm, thumb = 'around', open = 0 } )
 			}
 			e += ( Math.max( 0, touch ) * 1000 ) ** 2 * 1.2; // the pad rests on something
 			const tip = t.p[ 3 ], mid2 = m.copy( t.p[ 2 ] ).lerp( tip, 0.6 ); e += ( ( mid2.dot( H.a ) - tipLat ) * 1000 ) ** 2 * ( style === 'same' ? 1 : 0.25 );
-			const up = ( mid2.dot( H.n ) - bar.dot( H.n ) ) * 1000, along = ( mid2.dot( H.d ) - bar.dot( H.d ) ) * 1000;
+			const up = ( mid2.dot( H.n ) - bar.dot( H.n ) ) * 1000, along = ( mid2.dot( H.d ) - barAt( mid2 ).dot( H.d ) ) * 1000;
 			if ( style === 'same' ) { e += Math.max( 0, up + 2 ) ** 2 * 0.4 + Math.max( 0, 6 - along ) ** 2 * 0.4; } else e += Math.max( 0, barR * 700 - up ) ** 2 * 0.5 + ( Math.max( 0, - along - 2 ) ** 2 + Math.max( 0, along - barR * 1000 ) ** 2 ) * 0.4;
-			c.copy( bar ).sub( mid2 ); c.addScaledVector( H.a, - c.dot( H.a ) ).normalize(); e += ( 1 - t.pad.dot( c ) ) * 160; // pad, not side or nail
+			c.copy( bar ).sub( mid2 ); c.addScaledVector( axis, - c.dot( axis ) ).normalize(); e += ( 1 - t.pad.dot( c ) ) * 160; // pad, not side or nail
 			for ( const n of [ 1, 2 ] ) { const under = ( palmN * 0 + t.p[ n ].dot( H.n ) - w.dot( H.n ) ) * 1000; if ( under < - 6 ) e += ( under + 6 ) ** 2; }
 			e += ( x[ 0 ] ** 2 + x[ 1 ] ** 2 + x[ 2 ] ** 2 ) * 0.012 + x[ 3 ] ** 2 * 0.004 + x[ 4 ] ** 2 * 0.002;
 			e += Math.max( 0, - x[ 3 ] - 5 ) ** 2 + Math.max( 0, x[ 3 ] - 55 ) ** 2 + Math.max( 0, - x[ 4 ] - 8 ) ** 2 + Math.max( 0, x[ 4 ] - 75 ) ** 2 + Math.max( 0, Math.hypot( x[ 0 ], x[ 1 ], x[ 2 ] ) - 75 ) ** 2; return e;

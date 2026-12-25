@@ -84,7 +84,7 @@ Hands close joint by joint until each finger rests on the bar and its neighbour.
 
 Three house rules in `src/atlas/rules.js` run with it on every exercise, because each mistake once got past the eye:
 
-- **Hands.** All five digits of a hand that lies on something touch it (3 mm off to 4 mm in). An open hand keeps its thumb level with the fingers. No thumb bends back behind the hand. From the front or from above a raised thumb looks right, so look from the side too.
+- **Hands.** All five digits of a hand that lies on something touch it (3 mm off to 4 mm in). An open hand keeps its thumb level with the fingers. No thumb bends back behind the hand. A closed hand matches the real bar: its thickness is measured with rays and has to agree within 1.2 mm, and the hand has to sit on the bar's middle line. A hand on an edge closes over that edge. No digit lies on air. From the front or from above a raised thumb looks right, so look from the side too.
 - **Straight arms.** Where the source says straight or extended, the elbow keeps no more than 28° of bend at that moment (a relaxed arm on this skeleton already measures about 10°). The rule covers the push-ups, planks, dips, bird dogs and others listed in `LONG`.
 - **Repetitions.** An exercise done in repetitions states in its own `time` how long its source holds the top, and the time matches the words on screen. Only positions, balances and stretches use the long default hold. The app counts a hold down, and says "demo hold" when it shows less than the real one.
 
@@ -136,6 +136,7 @@ On a software renderer with a 20 Mbit connection, the time until the page is rea
 
 ```bash
 npm run check:moves         # movement and standards. Add exercise keys to narrow it: -- squat,row
+npm run check:hands         # soft skin of both hands, pressed on every bar, floor and bench. SHARD=1/2 and SHARD=2/2 split it
 npm run check:lab           # next to real people recorded in motion laboratories
 npm run check:evidence      # quotes against their sources. Needs the internet
 npm run check:coach         # answers, emergencies first, honest gaps

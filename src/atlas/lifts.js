@@ -6,7 +6,7 @@ import { skinOf } from '../humans/skin.js';
 
 const VIEW = { squat: { group: 'Legs', view: { az: 0.72, el: 0.06 } }, pulldown: { group: 'Pull', view: { az: - 2.35, el: 0.10 } }, press: { group: 'Shoulders', view: { az: 0.62, el: 0.05 } } };
 export const LIFTS = Object.fromEntries( Object.entries( EXERCISES ).map( ( [ k, x ] ) => [ k, { ...x, ...VIEW[ k ], lift: k } ] ) );
-const BORROW = [ 'angles', 'kneeLine', 'audit', 'lowest', 'collide', 'frame', 'solid' ];
+const BORROW = [ 'angles', 'kneeLine', 'audit', 'lowest', 'collide', 'frame', 'solid', 'flatHand', 'thumbEnd', 'lowNow' ];
 export function makeLift( X, human, form, m, tape ) {
 
 	const { thumb, ...f } = form, borrow = ( e ) => { for ( const k of BORROW ) e[ k ] = Move.prototype[ k ]; e.skin = skinOf( human ); return e; }; if ( tape?.play ) [ human.perch, human.lay, human.step ] = tape.play.map( ( v ) => v / 1e5 ); else human.perch = human.lay = human.step = 0;

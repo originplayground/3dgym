@@ -31,7 +31,7 @@ export function points( h, most, fitted = false ) {
 export function skinOf( h, most = 170 ) {
 
 	const g = h.meshes.body.geometry.attributes.position, key = `${ g.version }/${ h.body.height }`; if ( h.skin?.key === key ) return h.skin.by; const src = points( h, most, true ), by = {}, v = V();
-	for ( const r in src ) by[ r ] = src[ r ].map( ( [ m, i, g ] ) => { const a = g.attributes, w = []; v.fromBufferAttribute( a.position, i ); for ( let j = 0; j < 4; j ++ ) { const x = a.skinWeight.getComponent( i, j ); if ( x > 0.004 ) { const n = m.skeleton.bones[ a.skinIndex.getComponent( i, j ) ].name, b = h.pose.ix[ n ] ?? a.skinIndex.getComponent( i, j ), r0 = h.pose.r( h.pose.names[ b ] ); w.push( { b, x, v: V().subVectors( v, r0 ) } ); } } return w; } );
+	for ( const r in src ) by[ r ] = src[ r ].map( ( [ m, i, g ] ) => { const a = g.attributes, w = []; v.fromBufferAttribute( a.position, i ); for ( let j = 0; j < 4; j ++ ) { const x = a.skinWeight.getComponent( i, j ); if ( x > 0.004 ) { const n = m.skeleton.bones[ a.skinIndex.getComponent( i, j ) ].name, b = h.pose.ix[ n ] ?? a.skinIndex.getComponent( i, j ), r0 = h.pose.r( h.pose.names[ b ] ); w.push( { b, x, v: V().subVectors( v, r0 ) } ); } } const all = w.reduce( ( s, c ) => s + c.x, 0 ); for ( const c of w ) c.x /= all; return w; } ); // shares too small to matter are dropped, so the rest are made whole again: 0.4 % of a point 1.4 m up is 6 mm
 	h.skin = { key, by }; return by;
 
 }

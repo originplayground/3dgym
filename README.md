@@ -23,8 +23,8 @@ It is an education tool. It does not diagnose, treat or clear anyone to exercise
 |---|---|
 | Exercises | **261**, 47 of them stretches |
 | Sections | 23 |
-| Cited claims | **750**, from 413 sources |
-| Technique lines measured on the athlete | 290 |
+| Cited claims | **756**, from 416 sources |
+| Technique lines measured on the athlete | 295 |
 | Health conditions the coach adapts to | 28 |
 | Training goals for the week builder | 13 |
 | Ready-made builds, faces, outfits | 17, 7, 19 |
@@ -105,7 +105,7 @@ npm run dev
 | Check | What fails it |
 |---|---|
 | `npm run check:evidence` | A quote that is not in its source word for word, a retracted paper, or an exercise with fewer than two cited claims |
-| `npm run check:moves` | On either athlete: a joint past its limit, skin through equipment or floor, a hand off the bar, a jump between frames, a joint moving faster than a person's can, skin out of place in a fast movement, or a missed technique standard. Tested at both ends of every slider and load |
+| `npm run check:moves` | On either athlete: a joint past its limit, skin through equipment or floor, a hand off the bar, a raised or bent-back thumb, a finger off the surface the hand lies on, a set that freezes at the top, a jump between frames, a joint moving faster than a person's can, skin out of place in a fast movement, or a missed technique standard. Tested at both ends of every slider and load |
 | `npm run check:lab` | An angle that no recorded person showed, in 10 exercises and in walking and running, compared with open motion-capture recordings |
 | `npm run check:coach` | An answer without a source, or an emergency sign that is not answered first |
 | `npm run check:fits` | A stored body position that differs from a fresh measurement |

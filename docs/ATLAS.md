@@ -71,6 +71,11 @@ Hands close joint by joint until each finger rests on the bar and its neighbour.
 
 `npm run check:moves` solves every exercise on both athletes, at both ends of every slider, the lightest and heaviest load and every thumb position. It fails on a joint past its limit, a limb through a machine or the body, a hand off the bar, fingers apart, a jump between frames, a joint turning faster than a person's can (working limits in `FAST`, `src/atlas/review.js`), skin of a quick exercise drawn more than 8 mm from where that pose should have it, or a missed standard.
 
+Two house rules in `src/atlas/rules.js` run with it on every exercise, because each mistake once got past the eye:
+
+- **Hands.** All five digits of a hand that lies on something touch it (3 mm off to 4 mm in). An open hand keeps its thumb level with the fingers. No thumb bends back behind the hand. From the front or from above a raised thumb looks right, so look from the side too.
+- **Repetitions.** An exercise done in repetitions states in its own `time` how long its source holds the top, and the time matches the words on screen. Only positions, balances and stretches use the long default hold. The app counts a hold down, and says "demo hold" when it shows less than the real one.
+
 No arm may pass through the body: from the middle of the upper arm to the wrist, the bone has to stay outside the shirt.
 
 It also looks inside the trunk: rays run from the spine out to the shirt at 40 points, and equipment that reaches more than 25 mm under the skin fails. Up to 25 mm is what skin and padding give together (a working limit, not a published one).

@@ -1,4 +1,5 @@
 // GYM3D Movement Atlas: pick any exercise, see it done to its published standard, ask why.
+import { briefer } from './rules.js';
 import { Raycaster } from 'three';
 import { Scene } from './scene.js';
 import { early } from '../humans/pack.js';
@@ -21,11 +22,13 @@ const free = () => { const w = innerWidth, h = innerHeight; if ( mobile.matches 
 const V = new Scene( $( '#view' ), { tier, still, calm, free, on: { rep: count, phase: cue, view: () => mark(), tick, lost() { note( 'The graphics context was lost. Reload to continue.' ); } } } );
 const note = ( t ) => { $( '#loading' ).classList.toggle( 'under', false ); document.body.append( $( '#loading' ) ); $( '#load-note' ).textContent = t; $( '#loading' ).hidden = false; };
 
+let held = 0;
 /** Muscles light up when asked; a stretch shows what it stretches unless that was switched off. */
 const glows = ( key = S.key ) => MOVES[ key ].stretch ? S.pull : S.glow;
 function cue( p = V.act?.phase ) { const X = MOVES[ S.key ]; $( '#cue' ).textContent = p === 'rest' ? 'Rest' : X.phases?.[ p ] ?? ''; }
-function count() { const a = V.act, X = MOVES[ S.key ]; if ( a ) $( '#rep' ).textContent = X.cycle ? '' : `${ Math.min( a.reps, a.rep + 1 ) } of ${ a.reps }`; }
-function tick( now ) { if ( ! V.act ) return; if ( now - lit > 100 ) { lit = now; UI.lit( $( '#lit' ), $( '#body' ), V.levels, S.only, MOVES[ S.key ] ); } if ( document.activeElement !== $( '#scrub' ) || V.playing ) $( '#scrub' ).value = V.p; if ( now - said > 90 && S.tab === 'form' && live ) { said = now; UI.liveJoints( $( '#body' ), live.joints, V.e.angles() ); } }
+function count() { const a = V.act, X = MOVES[ S.key ]; if ( a ) $( '#rep' ).textContent = X.cycle ? '' : `${ Math.min( a.reps, a.rep + 1 ) } of ${ a.reps }${ a.left > 0 && a.time.hold > 2 ? `, ${ briefer( X, a.time.hold ) ? 'demo ' : '' }hold ${ Math.ceil( a.left ) } s` : '' }`; }
+function tick( now ) { if ( ! V.act ) return; { const n = V.act.time.hold > 2 ? Math.ceil( V.act.left ?? 0 ) : 0; if ( n !== held ) { held = n; count(); } }  // a long hold counts down, so that it never looks as if the set had stopped
+	 if ( now - lit > 100 ) { lit = now; UI.lit( $( '#lit' ), $( '#body' ), V.levels, S.only, MOVES[ S.key ] ); } if ( document.activeElement !== $( '#scrub' ) || V.playing ) $( '#scrub' ).value = V.p; if ( now - said > 90 && S.tab === 'form' && live ) { said = now; UI.liveJoints( $( '#body' ), live.joints, V.e.angles() ); } }
 
 function world( name, cut ) { S.world = name; const w = WORLDS[ name ], css = document.documentElement, day = w.ink !== '#ffffff', hex = '#' + w.set.toString( 16 ).padStart( 6, '0' ); css.style.setProperty( '--set', hex ); css.style.setProperty( '--ink', w.ink ); css.style.setProperty( '--paper', day ? '#ffffff' : '#0b0c0d' ); css.toggleAttribute( 'data-day', day ); $( 'meta[name=theme-color]' ).content = hex; V.world( name, cut ); mark(); }
 function mark() {

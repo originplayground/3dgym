@@ -11,6 +11,12 @@ const bends = ( e, s ) => [ 2, 3, 4, 5 ].map( ( k ) => { const P = e.h.pose, i =
 const mean = ( l ) => l.reduce( ( a, b ) => a + b, 0 ) / l.length, round = ( e, f, n = 48 ) => Array.from( { length: n }, ( _, k ) => { e.solve( { p: k / n } ); return f( e.h.pose, k / n ); } ), gapX = ( P ) => P.at( 'foot.L' ).x - P.at( 'foot.R' ).x;
 const yawOf = ( e, bone ) => { const v = V3( e, bone ); return Math.atan2( v.x, v.z ) * 180 / Math.PI; };
 const NEWS = [
+	// ---- how long the top is held
+	[ 'superman', 'Hold', 'supertempo', '2 to 4 seconds', ( { e } ) => [ `${ e.X.time.hold } s`, within( e.X.time.hold, 2, 4 ) ] ],
+	[ 'superman', 'Thumbs', 'superthumb', 'to the sky', ( { e } ) => { e.solve( { p: 1 } ); const P = e.h.pose, v = P.at( 'finger1-3.L' ).clone().sub( P.at( 'finger1-1.L' ) ).normalize(), u = Math.asin( v.y ) * 180 / Math.PI; return [ `${ d( u ) } up`, u > 30 ]; } ],
+	[ 'pallof', 'Hold', 'pallofhold', '2 to 3 seconds', ( { e } ) => [ `${ e.X.time.hold } s`, within( e.X.time.hold, 2, 3 ) ] ],
+	[ 'slr', 'Hold', 'slrhold', '5 seconds', ( { e } ) => [ `${ e.X.time.hold } s`, e.X.time.hold === 5 ] ],
+	[ 'copenhagen', 'Tempo', 'coptempo', '3 seconds up, 3 seconds down', ( { e } ) => [ `${ e.X.time.up } s and ${ e.X.time.down } s`, e.X.time.up === 3 && e.X.time.down === 3 ] ],
 	// ---- standing and floor poses, loaded lunges, a plank on two limbs
 	[ 'warrior1', 'Front knee', 'w1knee', 'not past the toes', ( { e } ) => { e.solve( { p: 1 } ); const P = e.h.pose, z = P.at( 'toe1-1.L' ).z - P.at( 'lowerleg01.L' ).z; return [ `${ cm( Math.abs( z ) ) } ${ z > 0 ? 'behind' : 'past' } the ball of the foot`, z > 0 ]; } ],
 	[ 'warrior1', 'Back foot', 'w1square', '45° to 60° out', ( { e } ) => { e.solve( { p: 1 } ); const P = e.h.pose, f = P.at( 'toe2-1.R' ).clone().sub( P.at( 'foot.R' ) ), v = Math.abs( Math.atan2( f.x, f.z ) ) * 180 / Math.PI; return [ d( v ), within( v, 45, 60 ) ]; } ],

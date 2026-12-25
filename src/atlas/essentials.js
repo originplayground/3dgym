@@ -36,7 +36,7 @@ export const ESSENTIALS = {
 		pose( e, p ) { const T = STRENGTH.curlup.pose( e, p ), t = smooth( p, 0, 1 ); return { ...T, neck: [ lerp( Math.max( e.S.neck ?? 6, 10 ), 14, t ), 0, 0 ], hand: () => SIDES.map( ( s, i ) => ( { u: V( sg( i ) * 0.88, 0.34, lerp( 0.30, 0.36, t ) ), w: V( - sg( i ) * 0.45, 1, - 0.18 ), elbow: 138, palm: V( - sg( i ) * 0.7, - 0.5, 0.2 ), rest: true, fl: 0.4 } ) ) }; },
 	},
 	kneesideplank: {
-		label: 'Side plank from the knees', group: 'Core', kit: 'Mat', loads: none, view: { az: 0.25, el: 0.14 }, grip: false, still: 'hold', phases: { press: 'Lift the hips', hold: 'Straight from knee to ear, 15 seconds', lower: 'Lower the hips', pause: 'Elbow under the shoulder' }, muscles: { obliques: 1, quadratus: 0.85, gluteMed: 0.6, abs: 0.45 }, form: {}, rig: sideMat,
+		label: 'Side plank from the knees', group: 'Core', kit: 'Mat', loads: none, view: { az: 0.25, el: 0.14 }, grip: false, still: 'hold', time: { up: 1.4, hold: 15, down: 1.4, pause: 1.2 }, phases: { press: 'Lift the hips', hold: 'Straight from knee to ear, 15 seconds', lower: 'Lower the hips', pause: 'Elbow under the shoulder' }, muscles: { obliques: 1, quadratus: 0.85, gluteMed: 0.6, abs: 0.45 }, form: {}, rig: sideMat,
 		setup( e ) { Object.assign( e.S, { ey: 0.018 + 0.042 * e.D.H, k0: 0.08, k1: 0.08, low: e.D.hipSide + 0.006, bend: 0, ab: [ 0.1, 0.1, 0.1 ], sh: [ 0, 0, 0 ] } ); },
 		ready( e ) { const S = e.S, k = { o: O, side: 'L' }; for ( let n = 0; n < 3; n ++ ) {
 

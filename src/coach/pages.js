@@ -95,5 +95,7 @@ export const PAGES = {
 	awarrior1: ACE( 'Warrior I', '228/warrior-i' ),
 	acurlstudy: { by: 'American Council on Exercise', year: 2014, title: 'ACE study reveals best biceps exercises', url: 'https://www.acefitness.org/continuing-education/prosource/august-2014/4933/ace-study-reveals-best-biceps-exercises/' },
 	issacurl: { by: 'International Sports Sciences Association', title: 'Biceps curl variations', url: 'https://www.issaonline.com/blogs/performance/12-biceps-curl-variations-to-keep-your-arms-engaged' },
+	issapallof: { by: 'International Sports Sciences Association', title: 'Pallof press', url: 'https://www.issaonline.com/blogs/training-tips/pallof-press' },
+	ucsuper: { by: 'University of Calgary, Sport Injury Prevention Research Centre', title: 'SHRED injuries: superman holds', url: 'https://ucalgary.ca/shred-injuries/all-sports/field-hockey/superman-holds' },
 	dvbarlunge: USMC( 'Barbell reverse lunge', '549287/barbell-reverse-lunge' ), dvcross: USMC( 'Cross-over lunge', '551366/cross-over-lunge' ), dvlatsquat: USMC( 'Dumbbell lateral squat', '548454/dumbbell-lateral-squat' ),
 };

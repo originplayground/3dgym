@@ -60,6 +60,7 @@ export class Performance {
 
 		}
 
+		this.left = r.name === 'hold' ? ( 1 - r.x ) * this.time.hold : 0; // seconds of the hold still to go
 		if ( r.name !== this.phase ) { this.phase = r.name; this.on.phase?.( r.name ); }
 		const f = s.tired.to( this.tempo().f, dt ), up = r.name === 'press', down = r.name === 'lower', rest = r.name === 'rest', calm = s.calm.to( rest ? 1 : 0, dt );
 		// effort peaks just below eye level, where the lift is hardest, and grows with fatigue

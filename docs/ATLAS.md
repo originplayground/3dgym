@@ -37,7 +37,7 @@ The **Speed & agility** section holds 11 drills. `src/atlas/agility.js` adds 9: 
 The **Wrist, hand & elbow rehab** section holds 14 exercises. `src/atlas/hands.js` adds 11: two tendon glides, median nerve glide, finger spread, thumb to each fingertip, ball squeeze, finger stretch with a band, wrist handshake, forearm turn, wrist extension and wrist flexion. They follow the American Academy of Orthopaedic Surgeons' 2022 programs for carpal tunnel syndrome and epicondylitis and two NHS hand leaflets. Four things to know:
 
 - `src/humans/fingers.js` places every finger joint on this body's own finger lengths and thicknesses, then searches for the thumb position that meets its target without entering a finger. The sources name the positions, not the angles: the angles are working values.
-- The main camera goes close to the working hand ( `near` in the exercise ). The other views show the whole body.
+- The main camera goes close to the working hand ( `close` in the exercise ). The other views show the whole body.
 - The wrist handshake rests one forearm on a table. The NHS leaflet rests both on the arms of a chair.
 - Slow drills are checked for jumps every 1/30 of a second with a 13° limit per step, because one sixtieth of a 25-second cycle would hide a jerk.
 

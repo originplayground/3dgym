@@ -3,6 +3,8 @@
 import { MOVES } from './evidence/moves.mjs';
 import { chromium } from 'playwright';
 import { serve } from './serve-app.mjs';
+import { readdirSync, statSync } from 'node:fs';
+{ const at = ( d ) => Math.max( ...readdirSync( new URL( `../${ d }`, import.meta.url ), { recursive: true } ).map( ( f ) => statSync( new URL( `../${ d }/${ f }`, import.meta.url ) ).mtimeMs ) ); if ( at( 'src' ) > at( 'dist-app' ) ) { console.log( 'FAIL the build is older than the source: run npm run build:app first' ); process.exit( 1 ); } }
 const only = process.argv[ 2 ]?.split( ',' ), site = await serve(), browser = await chromium.launch( { executablePath: process.env.CHROMIUM || undefined, args: [ '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist' ] } ); let bad = 0, n = 0;
 const ok = ( name, pass, more = '' ) => { n ++; if ( ! pass ) bad ++; console.log( `${ pass ? 'ok  ' : 'FAIL' } ${ name }${ pass ? '' : ` ${ more }` }` ); };
 async function visit( q = '', size = [ 1440, 900 ], seed ) {

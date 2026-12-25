@@ -9,6 +9,7 @@ import { PALM } from '../humans/grip.js';
 import { skinOf, sitting } from '../humans/skin.js';
 import { Solid } from './contact.js';
 import { soleOf } from '../humans/shoes.js';
+import { Hands } from '../humans/fingers.js';
 
 export const V = ( x = 0, y = 0, z = 0 ) => new THREE.Vector3( x, y, z ), rad = Math.PI / 180, lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp, SIDES = [ 'L', 'R' ];
 export { eul, between };
@@ -174,6 +175,9 @@ export class Move extends Exercise {
 
 	}
 
+	/** Hand shapes for this body, finger by finger. */
+	get hands() { return this._hands ??= new Hands( this.h, this.hand[ 0 ] ); }
+
 	// ------------------------------------------------------------------ the solver
 	/** T: { hips, q, spine, neck, look, scap, foot, hand } -> skeleton. See the exercise files for examples. */
 	settle( T, { effort = 0, breath = 0, sway = 0, look = [ 0, 0 ] } = {} ) {
@@ -207,9 +211,9 @@ export class Move extends Exercise {
 
 		} );
 		this.held = []; this.gripping = [ false, false ]; const aimed = T.hand?.( this ) ?? T.arms ?? [];
-		SIDES.forEach( ( s, i ) => { // ---- arms: the shoulder blade follows the arm, so settle twice
+		( T.first ? [ 1, 0 ] : [ 0, 1 ] ).forEach( ( i ) => { const s = SIDES[ i ]; // ---- arms: the shoulder blade follows the arm, so settle twice
 
-			const sg = i ? - 1 : 1, h = aimed[ i ] ?? { u: this.arm( i, 9, 20 ), w: V( - sg * 0.2, 0, 1 ), elbow: 14, palm: V( - sg, 0, - 0.2 ), rest: true }, H = this.hand[ i ], names = [ `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }` ], fr = h.world ? Q() : top; let r;
+			const sg = i ? - 1 : 1, h = ( typeof aimed[ i ] === 'function' ? aimed[ i ]() : aimed[ i ] ) ?? { u: this.arm( i, 9, 20 ), w: V( - sg * 0.2, 0, 1 ), elbow: 14, palm: V( - sg, 0, - 0.2 ), rest: true }, H = this.hand[ i ], names = [ `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }` ], fr = h.world ? Q() : top; let r;
 			const extra = h.scap ?? T.scap ?? [ 0, 0 ]; let el = h.elev0 ?? 20, plane = 0.3, run;
 			for ( let k = 0; k < ( h.u || h.d ? 3 : 5 ); k ++ ) {
 
@@ -220,8 +224,10 @@ export class Move extends Exercise {
 				if ( h.u ) {
 
 					const u = h.u.clone().applyQuaternion( fr ).normalize(), w = ( h.w ? h.w.clone() : X.clone().cross( h.u ).negate() ).applyQuaternion( fr ); w.addScaledVector( u, - w.dot( u ) ).normalize(); const e = Math.max( 1.5, h.elbow ?? 5 ) * rad, E = S.clone().addScaledVector( u, D.upper ), f = u.clone().multiplyScalar( Math.cos( e ) ).addScaledVector( w, Math.sin( e ) );
-					wrist = E.clone().addScaledVector( f, D.fore ); pole = E.clone().addScaledVector( w, - 0.35 ); const pn = h.palm.clone().applyQuaternion( h.palmWorld ? Q() : fr ), d = f.clone(); if ( h.d ) d.copy( h.d ).applyQuaternion( fr ).normalize(); pn.addScaledVector( d, - pn.dot( d ) ).normalize(); if ( h.ext ) d.applyAxisAngle( pn.clone().cross( d ).normalize(), h.ext * rad ), pn.addScaledVector( d, - pn.dot( d ) ).normalize();
+					wrist = E.clone().addScaledVector( f, D.fore ); pole = E.clone().addScaledVector( w, - 0.35 ); const pn = h.palm.clone().applyQuaternion( h.palmWorld ? Q() : fr ), d = f.clone(); if ( h.d ) d.copy( h.d ).applyQuaternion( fr ).normalize(); if ( h.dev ) d.applyAxisAngle( pn, h.dev * rad * ( i ? 1 : - 1 ) ); pn.addScaledVector( d, - pn.dot( d ) ).normalize(); if ( h.ext ) d.applyAxisAngle( pn.clone().cross( d ).normalize(), h.ext * rad ), pn.addScaledVector( d, - pn.dot( d ) ).normalize();
 					const a = pn.clone().cross( d ).multiplyScalar( Math.sign( H.d.clone().cross( H.a ).dot( H.n ) ) ); hq = between( H.a, H.d, a, d ); g = { p: this.gripAt( i, wrist, hq ), a };
+
+				} else if ( h.put ) { wrist = h.put.p.clone(); hq = h.put.q; g = { p: this.gripAt( i, wrist, hq ), a: H.a.clone().applyQuaternion( hq ) }; pole = S.clone().add( h.pole );
 
 				} else {
 
@@ -232,7 +238,7 @@ export class Move extends Exercise {
 
 			}
 			if ( ! h.u ) slack = Math.max( slack, r.err ); this.contacts.push( { kind: 'hand', i, miss: h.u ? 0 : r.err, free: !! h.u } );
-			if ( h.ball ) this.openHand( s, h.fl ?? 0.15 ); else if ( h.flat || h.open ) { this.openHand( s, h.flat ? 1 : 0.5 ); if ( h.flat ) this.pads( i ); } else if ( h.rest || this.X.grip === false ) { this.openHand( s, h.fl ?? 0 ); if ( h.fl === 1 ) this.pads( i ); } else { this.fingers( s, i ); this.gripping[ i ] = true; }
+			if ( h.shape ) this.hands.pose( P, s, i, ...h.shape ); else if ( h.ball ) this.openHand( s, h.fl ?? 0.15 ); else if ( h.flat || h.open ) { this.openHand( s, h.flat ? 1 : 0.5 ); if ( h.flat ) this.pads( i ); } else if ( h.rest || this.X.grip === false ) { this.openHand( s, h.fl ?? 0 ); if ( h.fl === 1 ) this.pads( i ); } else { this.fingers( s, i ); this.gripping[ i ] = true; }
 
 		} );
 		this.slack = slack; T.after?.( this ); return { slack };
@@ -338,9 +344,9 @@ export class Move extends Exercise {
 			if ( skin ) { const low = this.lowest(); if ( low.y < - ( /rehab$/.test( this.X.group ) || this.X.group === 'Core' || this.m.userData.top === 0.018 ? 0.028 : 0.016 ) + ( this.m.userData.top ?? 0 ) ) bad.push( `skin ${ ( - low.y * 1000 ).toFixed( 0 ) } mm under the floor near ${ low.near } @${ p }` ); }
 
 		}
-		// smoothness: no joint may jump between neighbouring frames
-		let jump = 0, who = ''; const q0 = []; for ( let k = 0; k <= 60; k ++ ) { this.solve( { p: k / 60 } ); P.q.forEach( ( q, i ) => { if ( q0[ i ] ) { const d = 2 * Math.acos( Math.min( 1, Math.abs( q.dot( q0[ i ] ) ) ) ) / rad; if ( d > jump ) { jump = d; who = P.names[ i ] + ' @' + ( k / 60 ).toFixed( 2 ); } } ( q0[ i ] ??= Q() ).copy( q ); } ); }
-		if ( jump > ( this.X.quick ? 1100 * this.period / 60 : this.cycle ? 28 : 13 ) ) bad.push( `jump ${ jump.toFixed( 0 ) } deg ${ who }` );
+		// smoothness: no joint may jump between neighbouring frames ( a slow run of positions is looked at every thirtieth of a second )
+		let jump = 0, who = ''; const q0 = []; const N = this.X.calm ? Math.round( this.period * 30 ) : 60; for ( let k = 0; k <= N; k ++ ) { this.solve( { p: k / N } ); P.q.forEach( ( q, i ) => { if ( q0[ i ] ) { const d = 2 * Math.acos( Math.min( 1, Math.abs( q.dot( q0[ i ] ) ) ) ) / rad; if ( d > jump ) { jump = d; who = P.names[ i ] + ' @' + ( k / N ).toFixed( 2 ); } } ( q0[ i ] ??= Q() ).copy( q ); } ); }
+		if ( jump > ( this.X.quick ? 1100 * this.period / 60 : this.X.calm ? 13 : this.cycle ? 28 : 13 ) ) bad.push( `jump ${ jump.toFixed( 0 ) } deg ${ who }` );
 		return bad;
 
 	}

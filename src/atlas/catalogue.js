@@ -8,10 +8,12 @@ import { BODYWEIGHT } from './bodyweight.js';
 import { FUNCTIONAL } from './functional.js';
 import { POWER } from './power.js';
 import { PLYO } from './plyo.js';
+import { AGILITY } from './agility.js';
 import { MOBILITY } from './mobility.js';
 import { BALANCE } from './balance.js';
 import { MINDBODY } from './mindbody.js';
 import { REHAB } from './rehab.js';
+import { HANDS } from './hands.js';
 import { STRETCHES } from './stretches.js';
 import { FLEX } from './flexibility.js';
 import { GYM } from './gym.js';
@@ -19,7 +21,7 @@ import { STRENGTH } from './strength.js';
 import { ESSENTIALS } from './essentials.js';
 import { Move } from './move.js';
 import { LIFTS, makeLift } from './lifts.js';
-export const MOVES = { ...LIFTS, ...STANDING, ...FLOOR, ...MACHINES, ...CABLES, ...BODYWEIGHT, ...FUNCTIONAL, ...POWER, ...PLYO, ...MOBILITY, ...BALANCE, ...MINDBODY, ...REHAB, ...STRETCHES, ...FLEX, ...GYM, ...STRENGTH, ...ESSENTIALS, ...CARDIO };
+export const MOVES = { ...LIFTS, ...STANDING, ...FLOOR, ...MACHINES, ...CABLES, ...BODYWEIGHT, ...FUNCTIONAL, ...POWER, ...PLYO, ...AGILITY, ...MOBILITY, ...BALANCE, ...MINDBODY, ...REHAB, ...HANDS, ...STRETCHES, ...FLEX, ...GYM, ...STRENGTH, ...ESSENTIALS, ...CARDIO };
 // where the frame of the machine does not stand in front of the lifter (found by casting rays from every joint)
 for ( const [ k, az, el ] of [ [ 'squat', 0.2, 0.05 ], [ 'pendulum', 1.15, 0.2 ], [ 'machinerow', 1.65, 0.12 ], [ 'highrow', 1.6, 0.08 ], [ 'frontpulldown', 1.5, 0.08 ], [ 'machinepress', 0.12, 0.16 ] ] ) MOVES[ k ] = { ...MOVES[ k ], view: { az, el } };
 // Front views: step aside where a column or console hides the athlete, and look down on someone lying on their back.
@@ -29,16 +31,18 @@ export const SECTIONS = {
 	Bodyweight: 'airsquat wallpushup kneepushup pronerow crunch kneesideplank reverselunge sidelunge onelegsquat stepup sitstand wallsit heelraise singleleg pushup closepushup declinepushup benchdip dip pullup chinup invertedrow hangraise inclinepushup pikepushup calfraise1 donkeykick curlup reversecrunch highplank plank sideplank copenhagen mountainclimber bicycle birddog deadbug superman bridge onelegbridge nordic clam'.split( ' ' ),
 	Functional: 'ohsquat kbswing goblet frontsquat trapbar rfess splitsquat onelegrdl stepup farmer suitcase forwardlunge thruster dbrdl renegaderow landminepress kbpress onearmrow cablerow chop pallof sitstand'.split( ' ' ),
 	Plyometrics: 'pogo turnjump squatjump tuckjump starjump splitjump boxjump broadjump lateraljump hurdlehop skater singlehop boxdrive depthjump plyopushup chestpass slam'.split( ' ' ),
+	'Speed & agility': 'highknees buttkick shuffle sideslide lateralskip carioca sidecross halflateral straddlehop skater turnjump'.split( ' ' ),
 	Mobility: 'catcow openbook kneeroll childpose pressup updog downdog wallslide anklepump'.split( ' ' ),
 	Stretching: 'hamstretch seatedreach straddle sidestraddle butterfly standham hurdler toetouch groinlunge outerhip quadstretch sidequad hipflexorstretch figure4 gluetwist pigeon crossover kneechest bothknees calfstretch soleusstretch towelcalf stepcalf doorchest chestclasp upperback tricepsstretch bicepsstretch latstretch tablelat crossarm sleeper wristflex wristext neckside levatorstretch neckturn sidebend chairtwist openbook needle catcow childpose pressup updog kneeroll downdog'.split( ' ' ),
 	'Shoulder rehab': 'punch pronehabd er90 codman crossarm sleeper wallslide traprise wristlower scaption sideer cableer cableir'.split( ' ' ),
+	'Wrist, hand & elbow rehab': 'tendonglide tabletop fingerspread thumbtouch nerveglide ballsqueeze bandopen handshake forearmturn wristup wristcurl wristlower wristflex wristext'.split( ' ' ),
 	'Back & neck rehab': 'chintuck neckturn pelvictilt kneeroll birddog kneechest pressup pronehipext'.split( ' ' ),
 	'Hip & knee rehab': 'hipmarch revclam bandwalk quadset shortarc heelslide kneeext slr quadstretch stepdown stepup sitstand pronehipext sideadd sidelift clam hipextstand bridge'.split( ' ' ),
 	'Ankle rehab': 'anklepump towelcalf calfstretch soleusstretch heelraise heeldrop toeraise singleleg'.split( ' ' ),
 };
 /** The list's sections in order, and the one word painted on the set behind each. */
-export const GROUPS = [ 'Bodyweight', 'Functional', 'Stretching', 'Mobility', 'Plyometrics', 'Power', 'Balance', 'Mind-body', 'Squat', 'Hinge', 'Legs', 'Push', 'Pull', 'Shoulders', 'Arms', 'Core', 'Shoulder rehab', 'Back & neck rehab', 'Hip & knee rehab', 'Ankle rehab', 'Cardio' ];
-export const WORD = { Legs: 'LEGS', Pull: 'PULL', Shoulders: 'DELTS', Hinge: 'HINGE', Push: 'PUSH', Arms: 'ARMS', 'Shoulder rehab': 'REHAB', 'Back & neck rehab': 'REHAB', 'Hip & knee rehab': 'REHAB', 'Ankle rehab': 'REHAB', Squat: 'SQUAT', Core: 'CORE', Cardio: 'CARDIO', Bodyweight: 'BODY', Functional: 'MOVE', Power: 'POWER', Plyometrics: 'JUMP', Stretching: 'STRETCH', Mobility: 'MOBILE', Balance: 'STEADY', 'Mind-body': 'FLOW' };
+export const GROUPS = [ 'Bodyweight', 'Functional', 'Stretching', 'Mobility', 'Plyometrics', 'Speed & agility', 'Power', 'Balance', 'Mind-body', 'Squat', 'Hinge', 'Legs', 'Push', 'Pull', 'Shoulders', 'Arms', 'Core', 'Shoulder rehab', 'Wrist, hand & elbow rehab', 'Back & neck rehab', 'Hip & knee rehab', 'Ankle rehab', 'Cardio' ];
+export const WORD = { Legs: 'LEGS', Pull: 'PULL', Shoulders: 'DELTS', Hinge: 'HINGE', Push: 'PUSH', Arms: 'ARMS', 'Shoulder rehab': 'REHAB', 'Wrist, hand & elbow rehab': 'REHAB', 'Back & neck rehab': 'REHAB', 'Hip & knee rehab': 'REHAB', 'Ankle rehab': 'REHAB', Squat: 'SQUAT', Core: 'CORE', Cardio: 'CARDIO', Bodyweight: 'BODY', Functional: 'MOVE', Power: 'POWER', Plyometrics: 'JUMP', 'Speed & agility': 'FAST', Stretching: 'STRETCH', Mobility: 'MOBILE', Balance: 'STEADY', 'Mind-body': 'FLOW' };
 export const inGroup = ( g ) => SECTIONS[ g ] ?? Object.keys( MOVES ).filter( ( k ) => MOVES[ k ].group === g );
 export const formOf = ( X, who ) => Object.fromEntries( Object.entries( X.form ).map( ( [ k, f ] ) => [ k, f[ who ] ] ) );
 /** rig: reuse equipment that already stands there (only the technique changed). */

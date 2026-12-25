@@ -131,6 +131,7 @@ export class Scene {
 
 		const v = this.X.view ?? { az: 0.6, el: 0.05 }, F = this.fr, { w, h } = this.size, f = this.free(), dist = ( H, W ) => Math.max( H * h / ( f.b - f.t ), W * w / ( f.r - f.l ) / this.cam.aspect ) / TAN;
 		if ( view === 'grip' && this.e.held?.length ) return this.closeup( dist ); if ( view === 'feet' ) return this.lowdown( dist );
+		if ( view === 'main' && this.X.near ) { const P = this.P.h.pose, n = this.X.near, t = n.on.reduce( ( o, k ) => o.add( P.at( k ) ), V() ).divideScalar( n.on.length ).add( V( 0, n.up ?? 0, 0 ) ); return { t, d: dist( n.h, n.h * 0.9 ), az: v.az, el: v.el }; } // the work is in the hand: go close
 		const front = view === 'front' && this.X.front, az = { front: front ? front.az : 0, side: Math.PI / 2 * ( Math.sin( v.az ) < 0 ? - 1 : 1 ), back: Math.PI }[ view ] ?? v.az, d = dist( F.h * 1.06, F.w * 1.04 ) + F.body.w * 0.2; return { t: F.at.clone(), d, az, el: view === 'main' ? v.el : front ? front.el : 0.05 };
 
 	}

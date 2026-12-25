@@ -18,11 +18,11 @@ const care = ( key, has ) => advise( key, has ).filter( ( a ) => a.level === 'ca
 export const unitOf = ( f, v ) => `${ f.step < 0.1 ? v.toFixed( 2 ) : v }${ f.unit === '°' ? '°' : f.unit ? ` ${ f.unit }` : '' }`;
 
 // ---- joints on show: the ones that travel
-const JOINTS = { hipFlex: 'Hip bend', hipAbd: 'Hip outward', knee: 'Knee bend', ankle: 'Ankle', elev: 'Arm raise', elbow: 'Elbow bend', wristExt: 'Wrist', lumbar: 'Low back' };
+const JOINTS = { hipFlex: 'Hip bend', hipAbd: 'Hip outward', knee: 'Knee bend', ankle: 'Ankle', elev: 'Arm raise', elbow: 'Elbow bend', wristExt: 'Wrist', wristDev: 'Wrist to the side', lumbar: 'Low back' };
 const val = ( s, k, side ) => k === 'lumbar' ? s.lumbar : s[ side ][ k ];
-export function joints( samples ) {
+export function joints( samples, arm ) { // arm: the working hand of a drill shown on one hand
 
-	const out = []; for ( const k in JOINTS ) { let best; for ( const side of [ 'L', 'R' ] ) { const v = samples.map( ( s ) => val( s, k, side ) ).filter( Number.isFinite ); if ( ! v.length ) continue; const lo = Math.min( ...v ), hi = Math.max( ...v ); if ( ! best || hi - lo > best.hi - best.lo + 1 ) best = { k, side, lo, hi, label: JOINTS[ k ] }; } if ( best ) out.push( best ); }
+	const out = []; for ( const k in JOINTS ) { let best; for ( const side of arm && /^(elev|elbow|wrist)/.test( k ) ? [ arm ] : [ 'L', 'R' ] ) { const v = samples.map( ( s ) => val( s, k, side ) ).filter( Number.isFinite ); if ( ! v.length ) continue; const lo = Math.min( ...v ), hi = Math.max( ...v ); if ( ! best || hi - lo > best.hi - best.lo + 1 ) best = { k, side, lo, hi, label: JOINTS[ k ] }; } if ( best ) out.push( best ); }
 	return out.sort( ( a, b ) => ( b.hi - b.lo ) - ( a.hi - a.lo ) ).slice( 0, 5 );
 
 }

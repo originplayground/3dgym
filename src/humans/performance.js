@@ -21,7 +21,7 @@ export class Performance {
 	/** onRep( n, set ), onSet( set ), onPhase( name ) */
 	constructor( human, press, { reps = 10, rest = 9, offset = 0, seed = 1, time = {}, on = {} } = {} ) {
 
-		Object.assign( this, { h: human, press, reps, rest, on, cyc: !! press.cycle } ); this.time = { up: 1.15, hold: 0.32, down: 2.05, pause: 0.38, ...time }; // seconds
+		Object.assign( this, { h: human, press, reps, rest, on, cyc: !! press.cycle, slow: !! press.X?.calm } ); this.time = { up: 1.15, hold: 0.32, down: 2.05, pause: 0.38, ...time }; // seconds
 		this.s = { effort: new Spring( 0, 7 ), breath: new Spring( 0, 4 ), drive: new Spring( 0, 5 ), hy: new Spring( 0, 3.2 ), hp: new Spring( 0, 3.2 ), ex: new Spring( 0, 6 ), gx: new Spring( 0, 30 ), gy: new Spring( 0, 30 ), sweat: new Spring( 0.12, 0.35 ), tired: new Spring( 0, 1.6 ), calm: new Spring( 0, 3 ) };
 		this.seed = seed; this.t = 0; this.clock = offset; this.rep = 0; this.set = 1; this.resting = 0; this.phase = 'pause'; this.nextBlink = 1.5; this.blinkT = 9; this.gazeT = 0; this.gaze = [ 0, 0 ]; this.eye = new THREE.Vector3( 0, 1.4, 5 ); this.p = 0; this.speed = 1;
 
@@ -64,10 +64,10 @@ export class Performance {
 		const f = s.tired.to( this.tempo().f, dt ), up = r.name === 'press', down = r.name === 'lower', rest = r.name === 'rest', calm = s.calm.to( rest ? 1 : 0, dt );
 		// effort peaks just below eye level, where the lift is hardest, and grows with fatigue
 		const stick = Math.exp( - ( ( ( r.p - ( this.press.stick ?? 0.36 ) ) / 0.3 ) ** 2 ) );
-		const cyc = this.cyc, long = this.time.hold > 3 && r.name === 'hold', want = cyc ? 0.32 : up ? 0.45 + 0.4 * stick + 0.25 * f : r.name === 'hold' ? 0.5 + 0.2 * f : down ? 0.34 + 0.15 * f : rest ? 0.02 : 0.18;
+		const cyc = this.cyc, long = this.time.hold > 3 && r.name === 'hold', want = this.slow ? 0.08 : cyc ? 0.32 : up ? 0.45 + 0.4 * stick + 0.25 * f : r.name === 'hold' ? 0.5 + 0.2 * f : down ? 0.34 + 0.15 * f : rest ? 0.02 : 0.18;
 		const effort = s.effort.to( want, dt );
 		// breathe out on the press, in on the way down; pant between sets
-		const easy = Math.sin( t * ( cyc ? 3.1 : 1.7 ) ), pant = Math.sin( t * ( 2.9 - 0.9 * clamp( 1 - this.resting / this.rest, 0, 1 ) ) );
+		const easy = Math.sin( t * ( cyc && ! this.slow ? 3.1 : 1.7 ) ), pant = Math.sin( t * ( 2.9 - 0.9 * clamp( 1 - this.resting / this.rest, 0, 1 ) ) );
 		const breath = s.breath.to( rest ? pant * 0.9 : cyc || long ? easy * 0.7 : up ? - 0.8 : r.name === 'hold' ? - 0.6 : down ? 1.0 : 0.5, dt );
 		const exhale = s.ex.to( cyc || long ? 0.35 * Math.max( 0, - easy ) : up ? ss( r.x, 0.18, 0.5 ) : r.name === 'hold' ? 0.5 : rest ? 0.45 + 0.35 * Math.max( 0, - pant ) : 0, dt );
 		const drive = s.drive.to( up && ! cyc ? stick : 0, dt );

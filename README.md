@@ -21,11 +21,11 @@ It is an education tool. It does not diagnose, treat or clear anyone to exercise
 <!-- made:numbers -->
 | What | How many |
 |---|---|
-| Exercises | **229**, 47 of them stretches |
-| Sections | 21 |
-| Cited claims | **655**, from 373 sources |
-| Technique lines measured on the athlete | 234 |
-| Health conditions the coach adapts to | 26 |
+| Exercises | **249**, 47 of them stretches |
+| Sections | 23 |
+| Cited claims | **705**, from 394 sources |
+| Technique lines measured on the athlete | 263 |
+| Health conditions the coach adapts to | 28 |
 | Training goals for the week builder | 13 |
 | Ready-made builds, faces, outfits | 17, 7, 19 |
 | Hairstyles | 14 for Kai, 14 for Nova |
@@ -40,6 +40,7 @@ These numbers are counted from the code by `npm run readme`, and `npm run check:
 |---|---|
 | **Form** | Load, thumb position, sliders for grip, stance or depth, live joint angles, and what was measured on the athlete against the cited standard |
 | **Why** | The muscles at work, step-by-step technique, and the evidence behind it |
+| **Close-up** | Hand and wrist exercises open near the working hand, so finger and thumb positions are easy to see |
 | **Coach** | Questions and answers, conditions to watch for, a week builder |
 | **Muscles / Stretch button** | Working muscles glow orange through each phase of the rep. In a stretch, the muscle being lengthened lights ice blue |
 | **Feet** | Which part of the sole touches the ground and when, with see-through and barefoot options |
@@ -59,6 +60,7 @@ Some exercises appear in more than one section.
 | **Stretching** | 47 | Lying hamstring stretch, Seated hamstring stretch, Seated straddle stretch, Seated straddle side bend, Seated butterfly stretch, Standing hamstring stretch, Single-leg seated hamstring stretch, Standing forward bend, Side-lunge groin stretch, Standing outer-hip stretch, Standing quad stretch, Side-lying quad stretch, Half-kneeling hip-flexor stretch, Figure-four glute stretch, Seated twist glute stretch, Pigeon stretch, Lying crossover stretch, Knee to chest, Double knee to chest, Standing calf stretch, Bent-knee calf stretch, Towel calf stretch, Step calf stretch, Doorway chest stretch, Hands-behind-back chest stretch, Upper-back reach, Overhead triceps stretch, Seated biceps stretch, Kneeling lat stretch, Table lat stretch, Cross-body shoulder stretch, Sleeper stretch, Wrist flexor stretch, Wrist extensor stretch, Side neck stretch, Levator scapulae stretch, Neck turn, Standing side bend, Seated trunk rotation, Open book, Thread the needle, Cat-cow, Kneeling rock-back, Prone press-up, Upward-facing dog, Knee rolls, Downward-facing dog |
 | **Mobility** | 9 | Cat-cow, Open book, Knee rolls, Kneeling rock-back, Prone press-up, Upward-facing dog, Downward-facing dog, Forearm wall slide, Ankle pump |
 | **Plyometrics** | 17 | Two-leg hops, Quarter-turn jump, Countermovement jump, Tuck jump, Star jump, Split squat jump, Box jump, Broad jump, Side-to-side jump, Lateral hurdle hops, Lateral bound, Single-leg hop in place, Single-leg box jump-off, Depth jump, Plyometric push-up, Medicine-ball chest pass, Medicine-ball slam |
+| **Speed & agility** | 11 | High knees, Butt kicks, Lateral shuffle, Side slide with arm swing, Lateral skip, Carioca, Crossover, Half-squat laterals, Side straddle hop, Lateral bound, Quarter-turn jump |
 | **Power** | 7 | Countermovement jump, Box jump, Lateral bound, Medicine-ball slam, Push press, Dumbbell hang power clean, Two-leg hops |
 | **Balance** | 5 | Heel-to-toe stand, Toe raise, Standing side leg raise, Standing leg curl, Single-leg reach |
 | **Mind-body** | 6 | Pilates hundred, Pilates one-leg stretch, Downward-facing dog, Warrior II, Tree pose, Chair pose |
@@ -71,6 +73,7 @@ Some exercises appear in more than one section.
 | **Arms** | 12 | Dumbbell curl, Barbell curl, Lying triceps extension, Machine biceps curl, Machine triceps extension, Cable triceps pushdown, Hammer curl, Close-grip bench press, Triceps kickback, Overhead cable triceps extension, Reverse curl, Incline dumbbell curl |
 | **Core** | 13 | Forearm plank, Side plank, Bird dog, Dead bug, Machine crunch, Pallof press, Hanging leg raise, Copenhagen side plank, Curl-up, Reverse crunch, Russian twist, Abdominal crunch, Side plank from the knees |
 | **Shoulder rehab** | 13 | Lying shoulder-blade punch, Prone arm raise, Cable external rotation at 90°, Pendulum swing, Cross-body shoulder stretch, Sleeper stretch, Forearm wall slide, Bent-over trapezius raise, Slow wrist lowering, Scaption, thumbs up, Side-lying external rotation, Cable external rotation, Cable internal rotation |
+| **Wrist, hand & elbow rehab** | 14 | Tendon glide: hook and fist, Tendon glide: tabletop, Finger spread, Thumb to each fingertip, Median nerve glide, Ball squeeze, Finger stretch with a band, Wrist handshake, Forearm turn, Wrist extension, palm down, Wrist flexion, palm up, Slow wrist lowering, Wrist flexor stretch, Wrist extensor stretch |
 | **Back & neck rehab** | 8 | Chin tuck, Neck turn, Pelvic tilt, Knee rolls, Bird dog, Knee to chest, Prone press-up, Prone hip extension |
 | **Hip & knee rehab** | 18 | Seated hip march, Reverse clam, Side-step with a band, Quad set, heel on a towel, Short-arc knee extension, Heel slide, Seated knee extension, Straight-leg raise, Standing quad stretch, Lateral step-down, Step-up, Sit to stand, Prone hip extension, Side-lying hip adduction, Side-lying hip abduction, Side-lying clam, Standing hip extension, Glute bridge |
 | **Ankle rehab** | 8 | Ankle pump, Towel calf stretch, Standing calf stretch, Bent-knee calf stretch, Heel raise, Heel drop off a step, Toe raise, Single-leg stance |
@@ -120,7 +123,9 @@ Sources include clinical guidelines and systematic reviews, studies on PubMed, t
 ## Limits
 
 - No clinician has reviewed the content.
-- The plyometric jumps were compared with demonstration films by eye, frame by frame. Nothing was motion-captured.
+- The plyometric jumps and the footwork drills were compared with demonstration films by eye, frame by frame. Nothing was motion-captured.
+- The speed and agility drills are shown over a few steps each way. The US Army runs its drills over about 25 metres. Sprinting, cutting and braking are left out because they need running room.
+- The hand rehab sources name each hand position. The exact joint angles chosen for it are working values.
 - Muscle colours show timing and relative emphasis. They are not measurements of a person.
 - Foot contact shows where the sole touches, not how hard it presses.
 - Only open pages, abstracts and free full texts were read, not whole books.

@@ -43,7 +43,7 @@ async function apply( progress ) {
 
 	const key = S.key, e = await V.use( { who: S.who, key, form: { ...formOf( MOVES[ key ], S.who ), ...S.form }, load: S.load, thumb: S.thumb, body: bodyOf( S.who ), feet: S.feet }, progress ); if ( ! e ) return;
 	if ( live && ! still ) await new Promise( ( r ) => requestAnimationFrame( () => setTimeout( r ) ) ); if ( V.e !== e ) return; // picture first, readings after
-	const p = V.p, m = e.read ??= measure( key, e ); live = { list: m.list, joints: UI.joints( m.samples ) }; if ( V.playing ) V.act.update( 1e-4, V.cam ); else V.pose( p ?? 0 );
+	const p = V.p, m = e.read ??= measure( key, e ); live = { list: m.list, joints: UI.joints( m.samples, MOVES[ key ].near?.on[ 0 ].slice( - 1 ) ) }; if ( V.playing ) V.act.update( 1e-4, V.cam ); else V.pose( p ?? 0 );
 	if ( S.tab === 'form' && $( '#checks' ) ) { $( '#checks' ).innerHTML = UI.checks( live ); $( '#joints' ).innerHTML = UI.jointRows( live ); } cue(); count(); return e;
 
 }

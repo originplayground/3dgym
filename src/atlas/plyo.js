@@ -231,3 +231,4 @@ export const PLYO = {
 };
 PLYO.splitjump.setup = ( ( set ) => function ( e, f ) { e.S.lay = () => { const S = e.S; S.tf = ( S.v + Math.sqrt( S.v ** 2 + 2 * G * ( S.H0 - S.H1 ) ) ) / G; const vl = G * S.tf - S.v; S.tl = 2 * ( S.H1 - S.low ) / vl; S.tp = 2 * ( S.H0 - S.low ) / S.v; S.tc = S.tl + S.tp; const h = S.tc + S.tf; e.period = 2 * h; S.leg = null; e.beats = [ 0, 0.5 ].flatMap( ( o ) => [ [ o + S.tl / 2 / h, 'lower' ], [ o + S.tc / 2 / h, 'press' ], [ o + 0.5 + ( o ? 0.01 : 0 ), 'hold' ] ] ); /* rear arm, its elbow, front arm, its elbow */ S.A = curve( [ [ 0, [ - 16, 50, 26, 66 ] ], [ S.tl, [ - 34, 62, 44, 92 ] ], [ S.tc, [ 4, 24, 14, 30 ] ], [ S.tc + S.tf * 0.5, [ 8, 18, 6, 20 ] ], [ h, [ 26, 66, - 16, 50 ] ] ] ); }; return set.call( this, e, f ); } )( PLYO.splitjump.setup );
 for ( const k in PLYO ) PLYO[ k ].work = ( e ) => bursts( k, e );
+export { arm, legOf, thigh, air, mixPole };

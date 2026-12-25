@@ -1,6 +1,6 @@
 # Movement atlas
 
-229 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
+249 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
 
 | Tab | What it holds |
 |---|---|
@@ -31,6 +31,17 @@ One common rehab exercise is left out: gaze stabilisation needs eyes that stay o
 `src/atlas/strength.js` adds 21 exercises for gaps in the list: the dumbbell and close-grip bench press, incline and pike push-ups, thruster, cable lateral raise, triceps kickback and overhead extension, reverse and incline curls, seated cable row, straight-arm pulldown, renegade row, dumbbell Romanian deadlift, forward lunge, cable kickback, bent-knee hip extension, single-leg calf raise, curl-up, reverse crunch and Russian twist. Eighteen follow a published technique page (American Council on Exercise, National Academy of Sports Medicine, Human Kinetics, University of Nebraska Medical Center, UMass Memorial Health, MyHealth Alberta). The reverse curl, the incline curl and the seated cable row had no open technique page, so they rest on study abstracts and, for the row, on the advice for the machine version.
 
 `src/atlas/essentials.js` adds 16 everyday and rehab exercises: crunch, side plank from the knees, upright row, bent-arm lateral raise, prone arm raise, external rotation at 90°, lying shoulder-blade punch, wall press-up, push-up from the knees, prone row, overhead squat, single-leg press, reverse clam, seated hip march, side-step with a band and two-leg hops. They follow the American Academy of Orthopaedic Surgeons' conditioning programs, the NHS exercise pages, the US Army manual and studies on PubMed. Three things to know. In the side plank the Academy's version keeps the top leg straight; here both knees are bent. In the wall press-up the hands sit about level with the shoulders, a little higher than the NHS's "chest level", because lower hands would fold the wrists past their limit. The two-leg hops follow the double-leg hop in the US Army manual: knees softly bent, never falling together, trunk upright.
+
+The **Speed & agility** section holds 11 drills. `src/atlas/agility.js` adds 9: high knees, butt kicks, lateral shuffle, side slide with arm swing, lateral skip, carioca, crossover, half-squat laterals and side straddle hop. The first six and the last follow US Marine Corps warm-up films with their written steps; the crossover and the half-squat laterals follow the US Army's ATP 7-22.02. Each drill is written as a list of foot contacts for its first half, and the second half is its mirror, so it travels a few steps and comes back while facing the same way. Between contacts the hips fall under gravity. The US Army runs its drills over about 25 metres. Sprinting, cutting, braking and backpedalling are left out: they need running room.
+
+The **Wrist, hand & elbow rehab** section holds 14 exercises. `src/atlas/hands.js` adds 11: two tendon glides, median nerve glide, finger spread, thumb to each fingertip, ball squeeze, finger stretch with a band, wrist handshake, forearm turn, wrist extension and wrist flexion. They follow the American Academy of Orthopaedic Surgeons' 2022 programs for carpal tunnel syndrome and epicondylitis and two NHS hand leaflets. Four things to know:
+
+- `src/humans/fingers.js` places every finger joint on this body's own finger lengths and thicknesses, then searches for the thumb position that meets its target without entering a finger. The sources name the positions, not the angles: the angles are working values.
+- The main camera goes close to the working hand ( `near` in the exercise ). The other views show the whole body.
+- The wrist handshake rests one forearm on a table. The NHS leaflet rests both on the arms of a chair.
+- Slow drills are checked for jumps every 1/30 of a second with a 13° limit per step, because one sixtieth of a 25-second cycle would hide a jerk.
+
+Loads under 2.5 kg are drawn as small hexagonal hand weights.
 
 The **Plyometrics** section holds 17 jumps, hops and throws. `src/atlas/plyo.js` adds 12 of them: tuck jump, star jump, split squat jump, broad jump, side-to-side jump, lateral hurdle hops, single-leg hop, quarter-turn jump, depth jump, single-leg box jump-off, plyometric push-up and medicine-ball chest pass. How they were made:
 

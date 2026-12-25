@@ -13,6 +13,8 @@ export const MUSCLES = {
 	biceps: [ 'Biceps brachii', 'Bends the elbow and turns the palm up.', '30137823', 'becomes the forearm\'s most powerful supinator when flexed' ],
 	triceps: [ 'Triceps brachii', 'Straightens the elbow. Three heads, one tendon.', '30725681', 'The primary function of the triceps is the extension of the elbow joint.' ],
 	forearms: [ 'Forearm muscles', 'Twenty muscles that move the elbow, wrist and fingers. They are your grip.', '30725660', 'contain together twenty muscles that act on the elbow and wrist joints' ],
+	thenar: [ 'Thumb muscles (thenar)', 'The pad at the base of the thumb. They swing the thumb across to meet the fingertips.', '31536210', 'Opposition is a small hand movement consisting of the thumb touching the tips of the other digits.' ],
+	interossei: [ 'Interossei', 'Small muscles between the hand bones. They spread the fingers and close them, and help bend the big knuckles.', '30521193', 'The palmar interossei facilitate finger adduction, while the dorsal interossei enable abduction.' ],
 	abs: [ 'Rectus abdominis and abdominal wall', 'Moves the spine and builds the pressure that braces the trunk.', '31869113', 'generate intrabdominal pressure, and move the vertebral column' ],
 	obliques: [ 'Obliques', 'Side layers of the abdominal wall. They turn, bend and brace the trunk.', '30247850', 'The anatomical core of the anterolateral abdominal wall is mainly composed of 4 paired, symmetrical muscles.' ],
 	erectors: [ 'Spinal extensors', 'Deep back muscles along the spine. They hold you upright.', '30969568', 'attach to the lateral and posterior processes of the vertebrae and help maintain upright posture' ],

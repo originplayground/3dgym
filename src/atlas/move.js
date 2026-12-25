@@ -9,7 +9,7 @@ import { PALM } from '../humans/grip.js';
 import { skinOf, sitting } from '../humans/skin.js';
 import { Solid } from './contact.js';
 import { soleOf } from '../humans/shoes.js';
-import { Hands } from '../humans/fingers.js';
+import { Hands, BENDS } from '../humans/fingers.js';
 
 export const V = ( x = 0, y = 0, z = 0 ) => new THREE.Vector3( x, y, z ), rad = Math.PI / 180, lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp, SIDES = [ 'L', 'R' ];
 export { eul, between };
@@ -25,7 +25,7 @@ export class Move extends Exercise {
 
 	constructor( human, spec, rig, form = {}, tape = null ) {
 
-		super( human, rig, { barR: spec.barR ?? 0.0145, palm: spec.palm ?? 0.88 } ); this.X = spec; this.form = form; this.stick = spec.stick; this.startsTop = spec.startsTop ?? false; this.cycle = spec.cycle; this.setHands(); this.thumb = form.thumb ?? 'around';
+		super( human, rig, { barR: rig?.userData?.d?.[ 0 ]?.userData?.r ?? spec.barR ?? 0.0145, palm: spec.palm ?? 0.88 } ); this.X = spec; this.form = form; this.stick = spec.stick; this.startsTop = spec.startsTop ?? false; this.cycle = spec.cycle; this.setHands(); this.thumb = form.thumb ?? 'around';
 		const P = human.pose, r = ( n ) => P.r( n ), len = ( a, b ) => r( a ).distanceTo( r( b ) ), f = r( 'foot.L' ), t = r( 'toe1-1.L' );
 		this.D = { hipX: r( 'upperleg01.L' ).x, thigh: len( 'upperleg01.L', 'lowerleg01.L' ), shank: len( 'lowerleg01.L', 'foot.L' ), ankle: f.y, foot: Math.hypot( t.x - f.x, t.z - f.z ), shX: r( 'upperarm01.L' ).x, upper: len( 'upperarm01.L', 'lowerarm01.L' ), fore: len( 'lowerarm01.L', 'wrist.L' ), hand: this.hand[ 0 ].len, trunk: r( 'upperarm01.L' ).y - r( 'upperleg01.L' ).y, hipY: r( 'upperleg01.L' ).y, headTop: this.h.body.height - r( 'upperleg01.L' ).y, H: this.h.body.height / 1.8 };
 		this.D.leg = this.D.thigh + this.D.shank; this.D.arm = this.D.upper + this.D.fore; this.D.stand = this.D.ankle + this.D.leg * 0.998;
@@ -212,7 +212,7 @@ export class Move extends Exercise {
 			( this.tread ??= [] )[ i ] = f.p && ! f.free && ! f.dir ? { p: f.p.clone(), n: ( f.n ?? UP ).clone().normalize() } : null; this.contacts.push( { kind: 'foot', i, miss: f.dir ? 0 : miss, free: !! ( f.dir || f.free ) } );
 
 		} );
-		this.held = []; this.gripping = [ false, false ]; this.laid = [ false, false ]; this.shaped = [ null, null ]; const aimed = T.hand?.( this ) ?? T.arms ?? [];
+		this.held = []; this.gripping = [ false, false ]; this.laid = [ false, false ]; this.folded = [ null, null ]; this.shaped = [ null, null ]; const aimed = T.hand?.( this ) ?? T.arms ?? [];
 		( T.first ? [ 1, 0 ] : [ 0, 1 ] ).forEach( ( i ) => { const s = SIDES[ i ]; // ---- arms: the shoulder blade follows the arm, so settle twice
 
 			const sg = i ? - 1 : 1, h = ( typeof aimed[ i ] === 'function' ? aimed[ i ]() : aimed[ i ] ) ?? { u: this.arm( i, 9, 20 ), w: V( - sg * 0.2, 0, 1 ), elbow: 14, palm: V( - sg, 0, - 0.2 ), rest: true }, H = this.hand[ i ], names = [ `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }` ], fr = h.world ? Q() : top; let r;
@@ -233,7 +233,7 @@ export class Move extends Exercise {
 
 				} else {
 
-					let a = h.a, d = h.d ? h.d.clone() : run ?? h.p.clone().sub( S ); if ( h.flat ) { const n = h.flat.clone().negate(); d.addScaledVector( n, - d.dot( n ) ).normalize(); a = n.clone().cross( d ).multiplyScalar( Math.sign( H.d.clone().cross( H.a ).dot( H.n ) ) ); hq = between( H.a, H.d, a, d ); wrist = h.p.clone().addScaledVector( h.flat, D.palm ).addScaledVector( d, - H.len * ( h.at ?? 0.35 ) ); } else { let o = this.hold( { p: h.p, a }, i, d ); if ( h.fit || h.diag ) { a = this.slant( o.wrist, a, S, h ); o = this.hold( { p: h.p, a }, i, d ); } wrist = o.wrist; hq = o.q; } g = { p: h.p, a }; pole = S.clone().add( h.pole ); if ( h.fit ) pole = this.swivel( S, wrist, pole, a, h.fit );
+					let a = h.a, d = h.d ? h.d.clone() : run ?? h.p.clone().sub( S ); if ( h.flat ) { const n = h.flat.clone().negate(); d.addScaledVector( n, - d.dot( n ) ).normalize(); a = n.clone().cross( d ).multiplyScalar( Math.sign( H.d.clone().cross( H.a ).dot( H.n ) ) ); hq = between( H.a, H.d, a, d ); wrist = h.p.clone().addScaledVector( h.flat, D.palm ).addScaledVector( d, - H.len * ( h.at ?? 0.35 ) ); } else { let o = this.hold( { p: h.p, a }, i, d ); if ( h.fit || h.diag ) { a = this.slant( o.wrist, a, S, h ); o = this.hold( { p: h.p, a }, i, d ); } wrist = o.wrist; hq = o.q; } g = { p: h.p, a, bar: h.a }; /* a: how the hand lies on it, bar: the way the bar itself runs */ pole = S.clone().add( h.pole ); if ( h.fit ) pole = this.swivel( S, wrist, pole, a, h.fit );
 
 				}
 				r = P.limb( ...names, wrist, pole, hq, { twist: 0.35, roll: 0.6, reach: h.reach ?? 0.996 } ); const hu = P.at( names[ 2 ] ).clone().sub( P.at( names[ 0 ] ) ).applyQuaternion( top.clone().invert() ).normalize(); el = Math.acos( clamp( - hu.y, - 1, 1 ) ) / rad; plane = clamp( hu.z / Math.max( 0.2, Math.hypot( hu.x, hu.z ) ), - 0.4, 1 ); this.held[ i ] = g; run = P.at( names[ 4 ] ).clone().sub( P.at( names[ 2 ] ) ).normalize();
@@ -241,7 +241,7 @@ export class Move extends Exercise {
 			}
 			if ( ! h.u ) slack = Math.max( slack, r.err ); this.contacts.push( { kind: 'hand', i, miss: h.u ? 0 : r.err, free: !! h.u } );
 			this.laid[ i ] = !! h.flat && ! h.shape && ! h.ball; this.shaped[ i ] = h.shape ? h.shape.map( ( x ) => x?.name ?? '' ) : null;
-			if ( h.shape ) this.hands.pose( P, s, i, ...h.shape ); else if ( h.ball ) this.openHand( s, h.fl ?? 0.15 ); else if ( h.flat || h.open ) { this.openHand( s, h.flat ? 1 : 0.5 ); if ( h.flat ) this.pads( i ); } else if ( h.rest || this.X.grip === false ) { this.openHand( s, h.fl ?? 0 ); if ( h.fl === 1 ) this.pads( i ); } else { this.fingers( s, i ); this.gripping[ i ] = true; }
+			if ( h.shape ) this.hands.pose( P, s, i, ...h.shape ); else if ( h.ball ) this.openHand( s, h.fl ?? 0.15 ); else if ( h.flat || h.open ) { this.openHand( s, h.flat ? 1 : 0.5, ! h.flat ); if ( h.flat ) { this.pads( i ); if ( h.edge ) this.fold( i, h.edge ); } else if ( this.life && h.u ) this.liven( s, i, this.life.free[ i ] ); } else if ( h.rest || this.X.grip === false ) { this.openHand( s, h.fl ?? 0, !! h.u && ( h.fl ?? 0 ) < 0.4 ); if ( h.fl === 1 ) this.pads( i ); else if ( this.life && h.u ) this.liven( s, i, this.life.free[ i ] ); } else { this.fingers( s, i ); this.gripping[ i ] = true; }
 
 		} );
 		this.slack = slack; T.after?.( this ); return { slack };
@@ -290,11 +290,11 @@ export class Move extends Exercise {
 	slant( W, a, S, h ) { const E = this.swivel( S, W, S.clone().add( h.pole ), a, h.fit ?? 0.01 ), D = this.D, d = W.clone().sub( S ), L = clamp( d.length(), 0.05, D.arm * 0.998 ), n = E.sub( S ); d.normalize(); n.addScaledVector( d, - n.dot( d ) ).normalize(); const c = ( D.upper ** 2 + L * L - D.fore ** 2 ) / ( 2 * D.upper * L ), el = S.clone().addScaledVector( d, D.upper * c ).addScaledVector( n, D.upper * Math.sqrt( Math.max( 0, 1 - c * c ) ) ), f = W.clone().sub( el ).normalize(), dev = Math.asin( clamp( f.dot( a ), - 1, 1 ) ) / rad, over = clamp( Math.abs( dev ) - 14, 0, 20 ) * Math.sign( dev ); if ( ! over ) return a; const ax = a.clone().cross( f ); return ax.length() < 0.05 ? a : a.clone().applyAxisAngle( ax.normalize(), - over * rad ); }
 
 	gripAt( i, wrist, q ) { const H = this.hand[ i ], h = this.D.hand; return wrist.clone().add( H.d.clone().multiplyScalar( h * this.palm ).addScaledVector( H.n, this.barR + h * PALM ).applyQuaternion( q ) ); }
-	/** Relaxed (0) or flat on a surface (1). */
-	openHand( s, flat ) { const P = this.h.pose, H = this.hand[ s === 'L' ? 0 : 1 ], loose = 1 - flat, turn = Math.sign( H.n.clone().cross( H.d ).dot( H.a ) );
-		const side = ( k ) => { const g = P.r( `finger${ k }-3.${ s }` ).clone().sub( P.r( `finger${ k }-1.${ s }` ) ); return Math.atan2( g.dot( H.a ), g.dot( H.d ) ); }, mid = side( 3 ), close = ( k ) => Q().setFromAxisAngle( H.n, - turn * ( side( k ) - mid ) * lerp( 0.95, 0.45, flat ) ); // fingers side by side when relaxed, a little apart when they carry weight
+	/** Relaxed (0) or flat on a surface (1). free: nothing in or under the hand, so the fingers lie almost side by side and each one curls a little more than the one before it, as in a hand at rest. */
+	openHand( s, flat, free = false ) { const P = this.h.pose, H = this.hand[ s === 'L' ? 0 : 1 ], loose = 1 - flat, turn = Math.sign( H.n.clone().cross( H.d ).dot( H.a ) );
+		const side = ( k ) => { const g = P.r( `finger${ k }-3.${ s }` ).clone().sub( P.r( `finger${ k }-1.${ s }` ) ); return Math.atan2( g.dot( H.a ), g.dot( H.d ) ); }, mid = side( 3 ), close = ( k ) => Q().setFromAxisAngle( H.n, - turn * ( ( side( k ) - mid ) * lerp( 0.95, 0.45, flat ) - ( free ? 0.88 * ( rest[ k - 2 ] - rest[ 1 ] ) * rad - ( side( k ) - mid ) * ( 1 - lerp( 0.95, 0.45, flat ) ) : 0 ) ) ), rest = free ? this.hands.beside( BENDS.loose ) : null; // fingers side by side when relaxed, a little apart when they carry weight
 		const n1 = `finger1-1.${ s }`, t1 = side( 1 ) - mid; P.local( n1, Q().setFromAxisAngle( H.n, - turn * Math.sign( t1 ) * 0.34 * loose ) ); P.fk( n1 );
-		for ( let k = 2; k <= 5; k ++ ) for ( let j = 1; j <= 3; j ++ ) { const n = `finger${ k }-${ j }.${ s }`, seg = j < 3 ? P.r( `finger${ k }-${ j + 1 }.${ s }` ).clone().sub( P.r( n ) ) : P.r( n ).clone().sub( P.r( `finger${ k }-2.${ s }` ) ), up = seg.normalize().dot( H.n ), prev = j > 1 ? this._f : 0, now = - Math.asin( clamp( up, - 1, 1 ) ) * flat; this._f = now; const curl = loose * [ 0, 13, 22, 11 ][ j ] * ( 0.8 + ( k - 2 ) * 0.2 ) * rad, q = Q().setFromAxisAngle( H.k, now - prev + curl ); P.local( n, j === 1 ? q.multiply( close( k ) ) : q ); P.fk( n ); } if ( flat > 0 ) { // the thumb comes into the plane of the hand as the hand opens: all the way once it is flat
+		for ( let k = 2; k <= 5; k ++ ) for ( let j = 1; j <= 3; j ++ ) { const n = `finger${ k }-${ j }.${ s }`, seg = j < 3 ? P.r( `finger${ k }-${ j + 1 }.${ s }` ).clone().sub( P.r( n ) ) : P.r( n ).clone().sub( P.r( `finger${ k }-2.${ s }` ) ), up = seg.normalize().dot( H.n ), prev = j > 1 ? this._f : 0, now = - Math.asin( clamp( up, - 1, 1 ) ) * flat; this._f = now; const curl = loose * [ 0, 13, 22, 11 ][ j ] * ( free ? 0.95 + ( k - 2 ) * 0.2 : 0.8 + ( k - 2 ) * 0.2 ) * rad, q = Q().setFromAxisAngle( H.k, now - prev + curl ); P.local( n, j === 1 ? q.multiply( close( k ) ) : q ); P.fk( n ); } if ( flat > 0 ) { // the thumb comes into the plane of the hand as the hand opens: all the way once it is flat
 
 		const n = `finger1-1.${ s }`, b = P.r( n ), w = P.r( `wrist.${ s }` ), t = P.r( `finger1-3.${ s }` ), t2 = t.clone().add( t.clone().sub( P.r( `finger1-2.${ s }` ) ) ), L = t2.distanceTo( b ), bn = b.clone().sub( w ).dot( H.n ), tn = t2.clone().sub( b ).dot( H.n ), ang = Math.asin( clamp( tn / L, - 1, 1 ) ) - Math.asin( clamp( ( 0.004 - bn ) / L, - 1, 1 ) ); if ( ang > 0 ) { const side = Q().setFromAxisAngle( H.n, - turn * Math.sign( t1 ) * 0.34 * loose ); P.local( n, side.multiply( Q().setFromAxisAngle( t2.sub( b ).normalize().cross( H.n ).normalize(), - ang * Math.min( 1, flat / 0.9 ) ) ) ); P.fk( n ); }
 
@@ -312,7 +312,30 @@ export class Move extends Exercise {
 
 	}
 
-	solve( o ) { this.now = o; const T = this.X.pose( this, o.p, o ); const r = this.settle( T, o ); Correctives.blend( this.h, o.p ); return { ...r, hands: this.held }; }
+	/** The hand grips the edge of a bench: the palm and the thumb stay on top, the four fingers close over the edge, joint by joint, until each part lies against the front. edge: { o: a point on the line where top and front would meet, n: the way the top faces, f: the way it faces, r: how round the corner is }. */
+	fold( i, edge ) {
+
+		const P = this.h.pose, s = SIDES[ i ], H = this.hand[ i ], q = P.rot( `wrist.${ s }` ), ax = H.k.clone().applyQuaternion( q ), T = this.folded[ i ] = { o: edge.o, n: edge.n ?? UP, f: edge.f.clone().normalize(), at: edge.o, r: edge.r ?? 0 }, most = [ 88, 92, 58 ], W = P.at( `wrist.${ s }` ); this.kept ??= []; let F = this.kept[ i ]; if ( ! F || F.at.distanceTo( W ) > 0.001 ) F = this.kept[ i ] = { at: W.clone() };
+		for ( let k = 2; k <= 5; k ++ ) for ( let j = 1; j <= 3; j ++ ) { // the first time by search, then from memory: the hand does not move on the bench
+
+			const id = `${ k }-${ j }`, on = [ 1, 2, 3 ].slice( j - 1 ).map( ( m ) => `finger${ k }-${ m }.${ s }` ), q0 = on.map( ( b ) => P.rot( b ).clone() ), put = ( a ) => { const t = Q().setFromAxisAngle( ax, a ); on.forEach( ( b, m ) => P.world( b, t.clone().multiply( q0[ m ] ) ) ); P.fk( on[ 0 ] ); }; // the bones beyond the joint go with it
+			if ( F[ id ] === undefined ) { let a = 0, c = most[ j - 1 ] * rad; const clear = ( x ) => { put( x ); return Math.min( ...[ 1, 2, 3 ].slice( j - 1 ).map( ( m ) => this.corner( `${ k }-${ m }`, T, s ) + ( j === 1 ? [ 0, 0.0038, - 0.007, - 0.012 ] : [ 0, 0, 0.0028, 0.001 ] )[ m ] ) ); }; /* the knuckle stops a little early, so that the next joint can bring the tip in */ /* the full pad at the root of the finger gives more than the ones further out */ if ( clear( c ) > 0 ) a = c; else for ( let m = 0; m < 14; m ++ ) { const x = ( a + c ) / 2; if ( clear( x ) > 0 ) a = x; else c = x; } F[ id ] = a; }
+			put( F[ id ] );
+
+		}
+		const on = [ 1, 2, 3 ].map( ( m ) => `finger1-${ m }.${ s }` ), q0 = on.map( ( b ) => P.rot( b ).clone() ), at = P.at( on[ 2 ] ).clone().sub( P.at( on[ 0 ] ) ).cross( T.n ).normalize().negate(), put = ( a ) => { const t = Q().setFromAxisAngle( at, a ); on.forEach( ( b, m ) => P.world( b, t.clone().multiply( q0[ m ] ) ) ); P.fk( on[ 0 ] ); }; this.thumbEnd( i ); // the thumb down onto the top
+		if ( F.thumb === undefined ) { let a = - 0.2, c = 0.6; for ( let m = 0; m < 14; m ++ ) { const x = ( a + c ) / 2; put( x ); if ( this.lowNow( 'thumbend', T.n, T.o, s ) > - 0.001 ) a = x; else c = x; } F.thumb = a; } put( F.thumb );
+
+	}
+	/** Distance from the skin of one finger bone ( '3-2' ) to a bench edge, as fold keeps it; minus = inside. */
+	corner( id, T, s ) {
+
+		const P = this.h.pose, v = V(), p = V(), list = this.skin[ `bone${ id }${ s }` ] ??= ( this.skin[ `f${ id[ 0 ] }${ s }` ] ?? [] ).filter( ( w ) => P.names[ w.reduce( ( x, y ) => y.x > x.x ? y : x ).b ].startsWith( `finger${ id }` ) ); let d = 9;
+		for ( const w of list ) { p.set( 0, 0, 0 ); for ( const { b, x, v: q } of w ) p.addScaledVector( v.copy( q ).applyQuaternion( P.q[ b ] ).add( P.p[ b ] ), x ); const h = cornerAt( p, T ); if ( h < d ) d = h; } return d;
+
+	}
+
+	solve( o ) { this.now = o; this.h.doing = this; const T = this.X.pose( this, o.p, o ); const r = this.settle( T, o ); Correctives.blend( this.h, o.p ); return { ...r, hands: this.held }; }
 
 	// ------------------------------------------------------------------ what a motion lab would report
 	angles() {
@@ -380,3 +403,6 @@ export class Move extends Exercise {
 	}
 
 }
+
+/** Distance from a point to the rounded edge where a top ( through o, facing n ) meets a front ( through at, facing f ). */
+export const cornerAt = ( p, { o, n, at, f, r } ) => { const u = ( p.x - o.x ) * n.x + ( p.y - o.y ) * n.y + ( p.z - o.z ) * n.z + r, w = ( p.x - at.x ) * f.x + ( p.y - at.y ) * f.y + ( p.z - at.z ) * f.z + r; return ( u > 0 && w > 0 ? Math.hypot( u, w ) : Math.max( u, w ) ) - r; };

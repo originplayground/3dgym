@@ -1,6 +1,7 @@
 // House rules that every exercise must keep, on top of its own cited standards. Each one is here because a mistake once got past the eye:
 // from the front or from above a wrong thumb looks right, and a set that freezes at the top looks finished. So they are measured, on both hands, through the whole movement.
 // The limits are working values, a little above what the finished hands show.
+import * as THREE from 'three';
 import { tempoOf } from '../humans/library.js';
 
 const SIDES = [ 'L', 'R' ], rad = Math.PI / 180, clamp = ( x, a, b ) => Math.min( b, Math.max( a, x ) );
@@ -21,7 +22,7 @@ export function handsWrong( e, at = [ 0, 0.25, 0.5, 0.75, 1 ] ) {
 	for ( const p of at ) { e.solve( { p } ); for ( const i of [ 0, 1 ] ) {
 
 		const s = i ? 'right' : 'left', d = digits( e, i ), four = d.slice( 2 ), name = ( k ) => [ , 'thumb', 'index finger', 'middle finger', 'ring finger', 'little finger' ][ k ], th = d[ 1 ].out;
-		if ( e.laid?.[ i ] ) d.forEach( ( x, k ) => { if ( x.lift > 3 || x.lift < - 4 ) say( `${ s }${ k }`, Math.abs( x.lift ), `${ s } ${ name( k ) } is ${ Math.abs( x.lift ).toFixed( 0 ) } mm ${ x.lift > 0 ? 'off' : 'inside' } the surface the hand lies on` ); } );
+		if ( e.laid?.[ i ] ) d.forEach( ( x, k ) => { if ( e.folded?.[ i ] ) { if ( k === 1 ) { const F = e.folded[ i ], g = e.lowNow( 'thumbend', F.n, F.o, SIDES[ i ] ) * 1000; if ( g > 3 || g < - 4 ) say( `${ s }1`, Math.abs( g ), `${ s } thumb is ${ g.toFixed( 0 ) } mm from the top of the bench` ); return; } const g = Math.min( ...[ 1, 2, 3 ].map( ( j ) => e.corner( `${ k }-${ j }`, e.folded[ i ], SIDES[ i ] ) ) ) * 1000, tip = e.corner( `${ k }-3`, e.folded[ i ], SIDES[ i ] ) * 1000; if ( g < - 4 || tip > 3 ) say( `${ s }${ k }`, Math.max( - g, tip ), `${ s } ${ name( k ) } does not lie on the edge it closes over: ${ g.toFixed( 0 ) } to ${ tip.toFixed( 0 ) } mm` ); return; } if ( x.lift > 3 || x.lift < - 4 ) say( `${ s }${ k }`, Math.abs( x.lift ), `${ s } ${ name( k ) } is ${ Math.abs( x.lift ).toFixed( 0 ) } mm ${ x.lift > 0 ? 'off' : 'inside' } the surface the hand lies on` ); } );
 		if ( th < - 12 && ! ( e.shaped?.[ i ] && e.X.group?.includes( 'hand' ) ) ) say( `${ s }back`, - th, `${ s } thumb is bent ${ ( - th ).toFixed( 0 ) }° behind the hand` );
 		if ( ! e.shaped?.[ i ] && Math.max( ...four.map( ( x ) => x.out ) ) < 15 && th > 25 ) say( `${ s }front`, th, `${ s } hand is open but its thumb hangs ${ th.toFixed( 0 ) }° below the fingers` );
 
@@ -48,5 +49,27 @@ export function tempoWrong( key, X ) {
 	if ( ! X.stretch && ! HELD.has( key ) && ask && ( T.hold < ask[ 0 ] - 0.01 || T.hold > ask[ 1 ] + 0.01 ) ) out.push( `holds ${ T.hold } s but its own words say ${ ask.join( ' to ' ) }` );
 	if ( T.hold > 4 && ! X.phases?.hold ) out.push( `stands still for ${ T.hold } s with nothing said about it` );
 	return out;
+
+}
+
+const cast = new THREE.Raycaster();
+/** A hand that lies on a bench, box or floor has it under all of its digits: none may lie on air. A hand on the body itself, or one that closes over an edge ( measured in handsWrong ), is left alone. */
+export function airWrong( u ) { if ( ! u || u.over || ! [ u.palm, u.heel ].some( ( x ) => x !== null && Math.abs( x ) < 12 ) ) return []; const n = u.tips.filter( ( x ) => x === null || Math.abs( x ) > 4 ).length; return n ? [ `${ n } of 5 digits lie on air` ] : u.palm === null ? [ 'the palm lies on air' ] : []; }
+/** Under each fingertip (1 = thumb) of a hand laid flat: is there anything? The nearest surface along the palm's normal, in millimetres below (+) or above (-) the plane the hand lies in; null for nothing within 3 cm.
+ *  A hand that rests on the body itself is not judged here. */
+export function under( e, i ) {
+
+	if ( ! e.laid?.[ i ] ) return null; const P = e.h.pose, s = SIDES[ i ], n = e.hand[ i ].n.clone().applyQuaternion( P.rot( `wrist.${ s }` ) ).negate(), o = P.at( `wrist.${ s }` ).clone().addScaledVector( n, - e.flatHand( i ).palm );
+	const look = ( b, f ) => { const at = P.at( b ).clone(); if ( f ) at.add( at.clone().sub( P.at( f ) ).multiplyScalar( 0.4 ) ); at.addScaledVector( n, 0.03 - at.clone().sub( o ).dot( n ) ); if ( n.y > 0.98 && Math.abs( at.y - 0.03 ) < 0.006 ) return 0; cast.set( at, n.clone().negate() ); cast.near = 0; cast.far = 0.06; const h = cast.intersectObject( e.m, true ).find( ( x ) => x.object.visible && ! x.object.isLine ); return h ? ( h.distance - 0.03 ) * 1000 : null; };
+	return { palm: look( `finger3-1.${ s }`, null ), heel: look( `wrist.${ s }`, null ), tips: [ 1, 2, 3, 4, 5 ].map( ( k ) => look( `finger${ k }-3.${ s }`, `finger${ k }-2.${ s }` ) ), over: !! e.folded?.[ i ] };
+
+}
+
+/** What a closed hand really holds: the radius of the steel ( rubber, wood ) under it, looked for from all round at three places along the grip, against the radius the fingers were closed on. Metres. */
+export function heldRadius( e, i ) {
+
+	const g = e.held?.[ i ]; if ( ! e.gripping?.[ i ] || ! g?.p || ! g.a ) return null; const a = ( g.bar ?? g.a ).clone().normalize(), w = e.h.pose.at( `wrist.${ i ? 'R' : 'L' }` ).clone().sub( g.p ), side = w.addScaledVector( a, - w.dot( a ) ).normalize(), out = [], far = 0.05;
+	for ( const s of [ - 0.025, 0, 0.025 ] ) for ( let k = 0; k < 12; k ++ ) { const d = side.clone().applyAxisAngle( a, k * Math.PI / 6 ), o = g.p.clone().addScaledVector( a, s ).addScaledVector( d, far ); cast.set( o, d.clone().negate() ); cast.near = 0; cast.far = far; const h = cast.intersectObject( e.m, true ).find( ( x ) => x.object.visible && ! x.object.isLine && ! /mat|floor/i.test( x.object.name ) ); if ( h ) out.push( far - h.distance ); }
+	return { want: e.barR, seen: out.sort( ( x, y ) => x - y ) };
 
 }

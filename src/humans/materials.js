@@ -59,6 +59,7 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 	const u = m.userData.uniforms = {
 		tPore: { value: tex.pore }, tBead: { value: tex.bead }, tMask: { value: head ? src.emissiveMap : null },
 		uScatter: { value: scatter }, uSweat: { value: 0 }, uFlush: { value: 0 }, uPump: { value: 0 }, uLipTint: { value: new THREE.Color( 1, 1, 1 ) }, uHair: { value: new THREE.Color( hair ) }, uCap: { value: 1 }, uGear: { value: new THREE.Vector3() }, cGear: { value: new THREE.Color( 0x17181a ) },
+		uHand: { value: new THREE.Vector3( 9, 0, 0 ) }, uHandD: { value: new THREE.Vector3( 1, 0, 0 ) }, // where the hands begin at rest, and which way they point
 		uSpots: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uMake: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uLip: { value: new THREE.Color( 0x8a4a40 ) }, uLid: { value: new THREE.Color( 0x4a3428 ) }, uStub: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, // freckles, moles, vitiligo, blush; lip, lid, liner, -; beard colour and density
 	};
 	if ( head && src.emissiveMap ) { src.emissiveMap.colorSpace = THREE.NoColorSpace; }
@@ -77,19 +78,19 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 				vec3 skinShadow( float s ) { return mix( vec3( s ), vec3( pow( s, 0.78 ), pow( s, 1.0 ), pow( s, 1.08 ) ), min( uScatter, 1.0 ) ); }
 				
 				#ifdef GEAR
-					varying float vGear; uniform vec3 cGear, uGear;
+					varying float vGear; uniform vec3 cGear, uGear, uHand, uHandD;
 				#endif
 				#ifdef HEAD
 					varying float vScalp; varying vec4 vFace; uniform vec3 uHair;
 				#endif
-				vec3 gSkinN; float gCurv, gThin, gCav;
+				vec3 gSkinN; float gCurv, gThin, gCav, gHand;
 			` )
 			.replace( 'void main() {', BUMP + 'void main() {' )
 			// diffuse: per-channel softened normal + curvature-driven wrap (pre-integrated scattering, evaluated analytically)
 			.replace( '#include <lights_physical_pars_fragment>', C.lights_physical_pars_fragment.replace( 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', /* glsl */`
 				vec3 L = directLight.direction;
 				vec3 ndl = vec3( dot( normalize( mix( geometryNormal, gSkinN, 0.85 ) ), L ), dot( normalize( mix( geometryNormal, gSkinN, 0.45 ) ), L ), dot( normalize( mix( geometryNormal, gSkinN, 0.25 ) ), L ) );
-				vec3 w = clamp( gCurv * uScatter * vec3( 0.0042, 0.0014, 0.0007 ), vec3( 0.0 ), vec3( 0.55, 0.25, 0.14 ) );
+				vec3 w = clamp( gCurv * uScatter * vec3( 0.0042, 0.0014, 0.0007 ) * ( 1.0 + 0.9 * gHand ), vec3( 0.0 ), vec3( 0.55, 0.25, 0.14 ) );
 				vec3 wrapN = saturate( ( ndl + w ) / ( ( 1.0 + w ) * ( 1.0 + w ) ) );
 				reflectedLight.directDiffuse += wrapN * directLight.color * diffuseBRDF * ( 1.0 - F );
 				// light through thin parts: ears, nostrils, fingers
@@ -127,6 +128,10 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 					if ( uStub.w > 0.0 ) { float grain = spots( sk * 330.0, 0.92, 0.55, 0.6 ), far = smoothstep( 0.25, 0.9, fwidth( sk.x ) * 330.0 ), beard = vFace.x * uStub.w; diffuseColor.rgb = mix( diffuseColor.rgb, uStub.rgb, beard * mix( 0.20 + 0.62 * grain, 0.52, far ) ); }
 					diffuseColor.rgb = mix( diffuseColor.rgb, uHair, smoothstep( 0.10, 0.85, vScalp ) * 0.94 * uCap );
 				#endif
+				gHand = 0.0;
+				#ifdef GEAR
+					gHand = smoothstep( -0.02, 0.025, dot( vec3( abs( vRest.x ), vRest.yz ) - uHand, uHandD ) ); // thicker, softer skin with no oil of its own: light goes in deeper and shines less
+				#endif
 				gCurv = max( vField.y, 0.0 ); gThin = exp( - max( vField.z, 0.0 ) * 170.0 );
 				#ifdef HEAD
 					gThin *= mask.g * 0.7; // only the ears glow; the mouth cavity is not a thin wall
@@ -144,13 +149,13 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 				diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.10, 0.90, 0.88 ), uFlush );
 			` )
 			.replace( '#include <roughnessmap_fragment>', /* glsl */`
-				float roughnessFactor = roughness + ( 0.5 - gCav ) * 0.16;
+				float roughnessFactor = roughness + ( 0.5 - gCav ) * 0.16 + gHand * 0.13;
 				roughnessFactor = mix( roughnessFactor, 0.36, mask.r * 0.8 );
 				
 				#ifdef HEAD
 					roughnessFactor = mix( roughnessFactor, 0.85, smoothstep( 0.05, 0.5, vScalp ) * uCap );
 				#endif
-				float wet = uSweat * smoothstep( 0.25, 0.9, vField.w );
+				float wet = uSweat * smoothstep( 0.25, 0.9, vField.w ) * ( 1.0 - 0.6 * gHand );
 				roughnessFactor = mix( mix( roughnessFactor, 0.30, wet * 0.7 ), 0.92, worn );
 			` )
 			.replace( '#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>
@@ -165,7 +170,7 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 				clearcoatNormal = tiltNormal( normalize( mix( nonPerturbedNormal, normal, 0.6 ) ), - vViewPosition, duv, ( bead.rg * 2.0 - 1.0 ) * smoothstep( 0.35, 1.0, uSweat ) );
 			` )
 			.replace( '#include <lights_physical_fragment>', C.lights_physical_fragment + /* glsl */`
-				material.clearcoat = saturate( 0.05 + wet * 0.42 + beads * 0.7 + mask.r * 0.25 ) * ( 1.0 - worn );
+				material.clearcoat = saturate( 0.05 * ( 1.0 - gHand ) + wet * 0.42 + beads * 0.7 + mask.r * 0.25 ) * ( 1.0 - worn );
 				#ifdef HEAD
 					material.clearcoat *= 1.0 - smoothstep( 0.05, 0.5, vScalp ) * uCap;
 					{ float cap = 1.0 - 0.92 * smoothstep( 0.0, 0.22, vScalp ) * uCap; material.specularColor *= cap; material.specularF90 *= cap; material.clearcoat *= cap; } // scalp under hair is matte

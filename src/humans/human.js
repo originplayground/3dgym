@@ -9,6 +9,7 @@ import { faceMask } from './face.js';
 import { Gear, styleUnder } from './gear.js';
 import { STYLES } from './hairstyles.js';
 import { Pose } from './pose.js';
+import { HandShade } from './shade.js';
 import { LOOKS, WORLDS } from './looks.js';
 import { RACKS, SLOT, cutOr } from './tailor.js';
 import { PATTERNS, PRINTS } from './wardrobe.js';
@@ -77,11 +78,11 @@ export class Human {
 		if ( L.skin.lip ) this.meshes.head.material.userData.uniforms.uLipTint.value.set( ...L.skin.lip );
 		this.shoe = { key: 'barefoot', heel: 0.006, ball: 0.006, lift: 0, pitch: 0, spring: 0, flex: 1 };
 		this.hair = createHair( this, gltf, L.hair, tier );
-		this.body = { ...L.fit, height: this.pose.r( 'head' ).y + 0.16 }; this.shades( L.shades ); this.restPose();
+		this.body = { ...L.fit, height: this.pose.r( 'head' ).y + 0.16 }; this.shades( L.shades ); this.restPose(); this.hands();
 
 	}
 
-	restPose() { const P = this.pose; P.begin( P.r( 'root' ), new THREE.Quaternion() ); P.fk(); }
+	restPose() { const P = this.pose; this.doing = null; P.begin( P.r( 'root' ), new THREE.Quaternion() ); P.fk(); }
 
 	setMorph( name, v ) { for ( const [ m, i ] of this.morphs[ name ] ?? [] ) m.morphTargetInfluences[ i ] = v; }
 
@@ -94,9 +95,13 @@ export class Human {
 
 	setSkin( { sweat, flush } ) { for ( const n of [ 'head', 'body' ] ) { const u = this.meshes[ n ].material.userData.uniforms; if ( sweat !== undefined ) u.uSweat.value = sweat; if ( flush !== undefined ) u.uFlush.value = flush; } }
 
+	/** Tell the skin where the hands are. */
+	hands() { const u = this.meshes.body.material.userData.uniforms, P = this.pose, w = P.r( 'wrist.L' ); u.uHand.value.copy( w ); u.uHandD.value.copy( P.r( 'finger3-1.L' ) ).sub( w ).normalize(); }
+
 	/** New proportions: move the bones to the edited rest pose. */
 	rebind() {
 
+		this.hands();
 		const R = this.pose.rest, sk = Object.values( this.meshes ).find( ( m ) => m.isSkinnedMesh ).skeleton;
 		this.bones.forEach( ( b, i ) => { const p = this.pose.parent[ i ]; if ( p >= 0 ) b.position.copy( R[ i ] ).sub( R[ p ] ); sk.boneInverses[ i ].makeTranslation( - R[ i ].x, - R[ i ].y, - R[ i ].z ); } );
 		for ( const m of Object.values( this.meshes ) ) if ( m.isSkinnedMesh && m.skeleton !== sk ) m.skeleton.boneInverses = sk.boneInverses;
@@ -155,7 +160,7 @@ export class Human {
 	/** Push the solved pose to the skeleton and advance the hair. */
 	commit( t, dt ) {
 
-		this.pose.apply( this.bones ); this.root.updateMatrixWorld( true );
+		this.pose.apply( this.bones ); this.root.updateMatrixWorld( true ); if ( this.doing || this.shade ) ( this.shade ??= new HandShade( this ) ).follow( this.doing );
 		this.hair?.update( t, dt );
 
 	}

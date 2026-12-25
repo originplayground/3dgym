@@ -1,5 +1,6 @@
 // What every exercise shares: hands that close on a real bar, legs planted on a real floor, correctives, and form measurement.
 import * as THREE from 'three';
+import { share } from './handlife.js';
 import { eul, between } from './pose.js';
 import { PALM, closeHand, fingerSizes, mirrorQ } from './grip.js';
 
@@ -20,14 +21,24 @@ export class Exercise {
 
 	constructor( human, machine, { barR = 0.019, palm = 0.86 } = {} ) { this.h = human; this.m = machine; this.barR = barR; this.palm = palm; } // palm: where the bar crosses it, wrist to knuckles
 
-	/** Put the closed hand wrap() found on one side, a touch tighter with effort. */
-	fingers( s, i ) {
+	/** Put the closed hand wrap() found on one side; while it plays, a touch tighter or looser finger by finger ( handlife.js ). bar: what it holds, for exercises that do not keep that themselves. */
+	fingers( s, i, bar ) {
 
 		const P = this.h.pose, G = this.grips[ i ] ?? this.grips[ 0 ];
 		for ( const k in G.meta ) { const n = `metacarpal${ k }.${ s }`; P.local( n, G.meta[ k ][ i ] ); P.fk( n ); }
 		for ( let k = 1; k <= 5; k ++ ) G.fingers[ k ].forEach( ( q, j ) => { const n = `finger${ k }-${ j + 1 }.${ s }`; P.local( n, q[ i ] ); P.fk( n ); } );
+		if ( bar ) { ( this.held ??= [] )[ i ] = bar; ( this.gripping ??= [] )[ i ] = true; this.h.doing = this; } if ( this.life ) this.liven( s, i, this.life.hold[ i ], true );
 
 	}
+
+	/** Bend each finger by a few more or fewer degrees than the pose says. */
+	liven( s, i, by, held ) {
+
+		const P = this.h.pose; for ( let k = held ? 1 : 2; k <= 5; k ++ ) { const l = share( held, by[ k - 1 ] ); if ( k === 1 ) { l[ 0 ] = 0; l[ 2 ] = l[ 1 ]; } for ( let j = 1; j <= 3; j ++ ) { if ( ! l[ j - 1 ] ) continue; const n = `finger${ k }-${ j }.${ s }`, b = P.ix[ n ], ax = this.hinge( s, i, k ).clone().applyQuaternion( P.q[ b ] ); P.world( n, new THREE.Quaternion().setFromAxisAngle( ax, l[ j - 1 ] * rad ).multiply( P.q[ b ] ) ); P.fk( n ); } }
+
+	}
+	/** The line a finger bends about, in its own rest frame. */
+	hinge( s, i, k ) { const H = this.hand[ i ]; if ( k > 1 ) return H.k; const P = this.h.pose, m = ( this._hinge ??= [] ); return m[ i ] ??= P.r( `finger1-3.${ s }` ).clone().sub( P.r( `finger1-2.${ s }` ) ).normalize().cross( H.n ).normalize().negate(); }
 
 	/** Wrist position and hand rotation that put bar { p, a } across the palm, knuckles toward d. */
 	hold( b, i, d ) {

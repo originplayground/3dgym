@@ -71,7 +71,7 @@ export class BackSquat extends Exercise {
 			P.world( `clavicle.${ s }`, rq.clone().multiply( eul( 0, sg * 15, - sg * 5 ) ) ); P.world( `shoulder01.${ s }`, rq.clone().multiply( eul( 0, sg * 22, - sg * 8 ) ) ); P.fk( `clavicle.${ s }` );
 			const S = P.at( `upperarm01.${ s }` ).clone(), pole = S.clone().add( V( sg * 0.32, - 1, - 0.34 ).applyQuaternion( rq ) ); // elbows under the bar, not winged back
 			const k = this.hold( g, i, V( - sg * 0.12, 1, - 0.16 ).applyQuaternion( eul( a * 0.8, 0, 0 ) ) ), r = P.limb( `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }`, k.wrist, pole, k.q, { twist: 0.35, roll: 0.6, reach: 0.99 } );
-			slack = Math.max( slack, r.over ); hands.push( { ...r, grip: g.p, wrist: k.wrist } ); this.fingers( s, i, effort );
+			slack = Math.max( slack, r.over ); hands.push( { ...r, grip: g.p, wrist: k.wrist } ); this.fingers( s, i, g );
 
 		} );
 		[ 'L', 'R' ].forEach( ( s, i ) => { // the knee travels in the line of the toes

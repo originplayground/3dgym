@@ -106,7 +106,7 @@ export class ShoulderPress extends Exercise {
 			const r = P.limb( `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }`, wrist, pole, q, { twist: 0.35, roll: 0.6, reach: 0.992 } );
 			slack = Math.max( slack, r.over ); out.push( { ...r, grip: bar.p, wrist } );
 			// fingers: contact angles found once by wrap(), tightened a touch with effort
-			this.fingers( s, i, effort );
+			this.fingers( s, i, bar );
 
 		} );
 		// legs: feet flat and wide, knees over them, quiet drive through the floor

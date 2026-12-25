@@ -80,7 +80,7 @@ export class Athlete {
 
 	measure() { return this.editor.measure(); }
 	/** Hold one point of the rep. */
-	hold( p, effort = 0.4 ) { this.lift.solve( { p, effort } ); this.human.commit( 0, 0 ); }
+	hold( p, effort = 0.4 ) { this.lift.life = null; this.lift.solve( { p, effort } ); this.human.commit( 0, 0 ); }
 	/** Arms at the sides, on the floor, no machine: how the reference views are taken. */
 	stand( on = true ) {
 

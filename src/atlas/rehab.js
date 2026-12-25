@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { V, eul, lerp, clamp, smooth, rad, SIDES } from './move.js';
 import * as K from './kit.js';
 import { midfoot, deg } from './standing.js';
-import { FLOOR, matRig, supine, lieDown, hook, beside, lieSide, through } from './floor.js';
+import { FLOOR, matRig, wideMat, supine, lieDown, hook, beside, lieSide, through } from './floor.js';
 import { along } from './mobility.js';
 import { rail, front, oneLeg, touch, hipY, seat } from './balance.js';
 
@@ -82,13 +82,13 @@ export const REHAB = {
 		setup( e, f ) { sitSetup( e ); e.S.a = f.turn; }, ready( e ) { sitDown( e ); }, pose( e, p ) { return { ...seated( e ), neck: [ 0, e.S.a * p, 0 ], free: 0 }; },
 	},
 	pelvictilt: {
-		label: 'Pelvic tilt', group: NECK, kit: 'Mat, folded towel', loads: none, view: { az: 1.2, el: 0.12 }, grip: false, time: { up: 1.4, hold: 1.5, down: 1.4, pause: 0.6 }, phases: { press: 'Flatten the low back to the floor', hold: 'Belly drawn in, breathe', lower: 'Release slowly', pause: 'Natural curve' }, muscles: { abs: 1, obliques: 0.5, glutes: 0.4 }, form: { tilt: deg( 'Pelvic tilt', 5, 11, 9 ) }, rig: padMat,
+		label: 'Pelvic tilt', group: NECK, kit: 'Mat, folded towel', loads: none, view: { az: 1.2, el: 0.12 }, grip: false, time: { up: 1.4, hold: 1.5, down: 1.4, pause: 0.6 }, phases: { press: 'Flatten the low back to the floor', hold: 'Belly drawn in, breathe', lower: 'Release slowly', pause: 'Natural curve' }, muscles: { abs: 1, obliques: 0.5, glutes: 0.4 }, form: { tilt: deg( 'Pelvic tilt', 5, 11, 9 ) }, rig: () => padMat(),
 		setup( e, f ) { const T = e.S.T = supine( e, MAT, 0, 0.05 ), S = e.S; S.a = f.tilt; S.y = [ 0, 0, 0 ]; S.sp = [ - 9, 0, 6 ]; S.t = 0; S.fz = T.hips.z + hook( e, T.hips.y, 92, MAT ); lieDown( e, O ); },
 		ready( e ) { const S = e.S; for ( let n = 0; n < 2; n ++ ) for ( const j of [ 0, 1, 2 ] ) { S.y[ j ] = e.press( ( x ) => { S.y[ j ] = x; }, - 0.05, 0.06, 'seat', { p: j / 2, o: O, sink: 0.010 } ); S.sp[ j ] = e.root( ( x ) => { S.sp[ j ] = x; e.solve( { p: j / 2 } ); return - e.low( 'back', UP, O ) - 0.010; }, - 24, 30 ); } headPad( e ); },
 		pose( e, p ) { const S = e.S, T = S.T, t = lerp( - S.a * 0.6, S.a, p ); return { hips: T.hips.clone().add( V( 0, through( S.y, p ), 0 ) ), q: T.q.clone().multiply( eul( - t, 0, 0 ) ), spine: [ through( S.sp, p ) ], neck: [ S.nk ? through( S.nk, p ) : S.neck ?? 6 ], breath: 0.3, foot: SIDES.map( ( s, i ) => ( { p: V( sg( i ) * 0.12, MAT, S.fz ), out: 4, pole: V( sg( i ) * 0.08, 1.6, 0.4 ) } ) ), hand: () => beside( e, T.hips, T.q ) }; },
 	},
 	kneeroll: {
-		label: 'Knee rolls', group: NECK, kit: 'Mat, folded towel', loads: none, view: { az: 0.75, el: 0.3 }, grip: false, time: { up: 2, hold: 0.8, down: 2, pause: 0.4 }, phases: { press: 'Lower both knees to one side', hold: 'Shoulders stay down', lower: 'Back to the middle', pause: 'Then the other side' }, muscles: { obliques: 1, erectors: 0.5 }, stretch: { obliques: 1 }, form: { roll: deg( 'Roll', 15, 42, 36 ) }, rig: padMat,
+		label: 'Knee rolls', group: NECK, kit: 'Mat, folded towel', loads: none, view: { az: 0.75, el: 0.3 }, grip: false, time: { up: 2, hold: 0.8, down: 2, pause: 0.4 }, phases: { press: 'Lower both knees to one side', hold: 'Shoulders stay down', lower: 'Back to the middle', pause: 'Then the other side' }, muscles: { obliques: 1, erectors: 0.5 }, stretch: { obliques: 1 }, form: { roll: deg( 'Roll', 15, 42, 36 ) }, rig: () => padMat( 1.25 ),
 		setup( e, f ) { const T = e.S.T = supine( e, MAT, 0, 0.05 ), S = e.S; S.a = f.roll; S.y = [ 0, 0, 0 ]; S.f = [ [ 0, 0, 0 ], [ 0, 0, 0 ] ]; S.fz = T.hips.z + hook( e, T.hips.y, 100, MAT ); lieDown( e, O ); },
 		ready( e ) { const S = e.S; for ( const j of [ 1, 2 ] ) S.y[ j ] = e.press( ( x ) => { S.y[ j ] = x; }, - 0.05, 0.08, 'seat', { p: j / 2, o: O, sink: 0.012 } ); for ( const i of [ 0, 1 ] ) for ( const j of [ 0, 1, 2 ] ) S.f[ i ][ j ] = e.press( ( x ) => { S.f[ i ][ j ] = x; }, - 0.06, 0.08, 'foot', { p: j / 2, o: O, sink: 0.003, side: 'LR'[ i ] } ); headPad( e ); },
 		pose( e, p ) { const S = e.S, D = e.D, T = S.T, r = S.a * p, pel = r * 0.5, turn = new THREE.Quaternion().setFromAxisAngle( V( 0, 0, 1 ), - r * 0.62 * rad ), hips = T.hips.clone().add( V( 0, through( S.y, p ), 0 ) ); return { hips, q: T.q.clone().multiply( eul( 0, pel, 0 ) ), spine: [ 2, 0, - pel ], neck: [ S.nk ? through( S.nk, p ) : S.neck ?? 6 ], foot: SIDES.map( ( s, i ) => { const [ A, q ] = e.ankleAt( { p: V( sg( i ) * 0.055 + 0.03 * p, MAT + through( S.f[ i ], p ), S.fz ), out: 2 }, i ); return { at: A, q: turn.clone().multiply( q ), pole: V( Math.sin( r * rad ) * 1.6, Math.cos( r * rad ) * 1.6, 0.4 ) }; } ), hand: () => SIDES.map( ( s, i ) => { const y = T.hips.clone().add( V( 0, D.trunk, 0 ).applyQuaternion( T.q ) ); return { p: V( sg( i ) * 0.42, MAT, y.z + D.arm * 0.80 ), flat: UP, d: V( sg( i ) * 0.4, 0, 1 ), pole: V( sg( i ) * 0.6, 0.15, - 0.6 ) }; } ) }; },
@@ -187,7 +187,7 @@ function headPad( e ) {
 	const P = e.h.pose.at( 'head' ); pil.scale.y = h / pil.userData.h; pil.position.set( P.x, MAT + h / 2, P.z );
 
 }
-async function padMat() { const g = await matRig(), p = K.pillow( { w: 0.34, h: 0.05, l: 0.24 } ); g.add( p ); g.userData.pillow = p; return g; }
+async function padMat( w ) { const g = await ( w ? wideMat( w ) : matRig() ), p = K.pillow( { w: 0.34, h: 0.05, l: 0.24 } ); g.add( p ); g.userData.pillow = p; return g; }
 function n0( u, v ) { return u.dot( v ); }
 
 export { sitSetup, sitDown, seated, lap, hangs };

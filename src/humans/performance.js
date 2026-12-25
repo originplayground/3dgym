@@ -2,6 +2,7 @@
 // Primary motion is an analytic rep (so it can be scrubbed, slowed and synced); everything secondary runs
 // through springs, which is what makes parts overlap instead of moving in lockstep.
 import * as THREE from 'three';
+import { HandLife } from './handlife.js';
 import { LOOKS } from './looks.js';
 
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, ss = THREE.MathUtils.smoothstep;
@@ -87,7 +88,7 @@ export class Performance {
 		const hy = s.hy.to( gx * 0.62, dt ), hp = s.hp.to( gy * 0.55 - effort * 1.5, dt );
 		const shake = ( f * effort ) * 0.0035 * ( Math.sin( t * 47 ) * Math.sin( t * 31 + 1 ) - 1 ); // only ever below the target, so lockout never clips it
 		const p = this.p = cyc ? r.p : clamp( r.p + shake * ss( r.p, 0.05, 0.2 ), 0, 1 );
-		this.info = this.press.solve( { p, effort, breath, drive, sway: noise( t * 0.8, this.seed ) * ( 0.6 + f ), look: [ hy, hp ] } );
+		this.press.life = ( this.life ??= new HandLife( this.seed ) ).step( dt, t, { name: r.name, x: r.x, effort }, this.press ); this.info = this.press.solve( { p, effort, breath, drive, sway: noise( t * 0.8, this.seed ) * ( 0.6 + f ), look: [ hy, hp ] } );
 		this.eyes( s.gx.x - hy, s.gy.x - hp );
 		this.face( dt, { effort, exhale, breath, f, calm } );
 		// skin over the set: flush comes quickly, sweat builds and stays

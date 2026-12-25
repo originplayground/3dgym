@@ -13,6 +13,9 @@ export const BENDS = {
 	tip: ( k ) => F.map( ( j ) => j === k ? { 2: [ 46, 50, 28 ], 3: [ 58, 54, 30 ], 4: [ 62, 50, 28 ], 5: [ 66, 46, 26 ] }[ k ] : j > k ? [ 24, 26, 12 ] : [ 14, 18, 8 ] ),
 };
 
+/** How far each finger runs ahead halfway, as a part of the whole movement. */
+const LEAD = { 2: - 0.05, 3: - 0.015, 4: 0.02, 5: 0.05 };
+
 export class Hands {
 
 	constructor( human, H ) {
@@ -81,7 +84,7 @@ export class Hands {
 		const both = ( q ) => [ q, mirrorQ( q ) ], s = { name, flex: four.flex, joints: four.joints, pads: four.pads, thumb: { p: t.p, pad: t.p[ 2 ].clone().lerp( t.p[ 3 ], 0.6 ).addScaledVector( t.pad, this.tr[ 2 ] * 0.9 ) }, gap: four.gap, cost: t.cost, ball: o, q: Object.fromEntries( [ [ 1, t.q ], ...F.map( ( k ) => [ k, four.fingers[ k ] ] ) ].map( ( [ k, l ] ) => [ k, l.map( both ) ] ) ) }; this.done.set( id, s ); return s;
 
 	}
-	/** Put a hand in shape a, or part of the way from a to b: t for the fingers, u for the thumb. */
-	pose( P, s, i, a, b = a, t = 0, u = t ) { for ( let k = 1; k <= 5; k ++ ) for ( let j = 0; j < 3; j ++ ) { const n = `finger${ k }-${ j + 1 }.${ s }`; P.local( n, a.q[ k ][ j ][ i ].clone().slerp( b.q[ k ][ j ][ i ], k === 1 ? u : t ) ); P.fk( n ); } }
+	/** Put a hand in shape a, or part of the way from a to b: t for the fingers, u for the thumb. Both ends are exact; on the way the little finger leads and the index finger follows, unless they close on a ball together. */
+	pose( P, s, i, a, b = a, t = 0, u = t ) { const lead = a.ball || b.ball ? 0 : 4 * t * ( 1 - t ); for ( let k = 1; k <= 5; k ++ ) for ( let j = 0; j < 3; j ++ ) { const n = `finger${ k }-${ j + 1 }.${ s }`; P.local( n, a.q[ k ][ j ][ i ].clone().slerp( b.q[ k ][ j ][ i ], k === 1 ? u : t + LEAD[ k ] * lead ) ); P.fk( n ); } }
 
 }

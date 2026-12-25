@@ -96,7 +96,7 @@ export class LatPulldown extends Exercise {
 			const S = P.at( `upperarm01.${ s }` ).clone(), pole = S.clone().add( V( sg * lerp( 0.75, 0.70, p ), - 1, lerp( 0.45, 0.18, p ) ) ), D = this.D ??= { upper: P.r( 'upperarm01.L' ).distanceTo( P.r( 'lowerarm01.L' ) ), fore: P.r( 'lowerarm01.L' ).distanceTo( P.r( 'wrist.L' ) ), arm: 0 }; D.arm = D.upper + D.fore;
 			// wrist in line with the forearm: two passes, since the forearm depends on the wrist
 			let d = b.p.clone().sub( S ).normalize(), r, k; for ( let n = 0; n < 3; n ++ ) { k = this.hold( b, i, d ); const el = swivel( S, k.wrist, pole, b.a, D, 0.5 ); r = P.limb( `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }`, k.wrist, el, k.q, { twist: 0.35, roll: 0.6, reach: 0.994 } ); d = b.p.clone().sub( r.elbow ).normalize().multiplyScalar( 0.8 ).add( V( 0, 0.2, - 0.03 ) ); this.fold = r.elbow.clone().sub( S ).angleTo( k.wrist.clone().sub( r.elbow ) ) * 180 / Math.PI; }
-			slack = Math.max( slack, r.over ); hands.push( { ...r, grip: b.p, wrist: k.wrist } ); this.fingers( s, i, effort );
+			slack = Math.max( slack, r.over ); hands.push( { ...r, grip: b.p, wrist: k.wrist } ); this.fingers( s, i, b );
 
 		} );
 		[ 'L', 'R' ].forEach( ( s, i ) => {

@@ -6,6 +6,8 @@ import * as K from './kit.js';
 const sg = ( i ) => i ? - 1 : 1, DOWN = V( 0, - 1, 0 );
 const deg = ( label, min, max, male, female = male ) => ( { label, min, max, step: 1, unit: '°', male, female } );
 const width = ( label, min, max, male, female = male ) => ( { label, min, max, step: 0.05, unit: '× shoulders', male, female } );
+/** Wide enough for hands that reach out to the side: the whole hand lies on it. */
+const wideMat = async ( w ) => { const g = K.group( K.mat( { w } ) ); g.userData.top = 0.018; return g; };
 const matRig = async () => { const m = K.mat(), g = K.group( m ); g.userData.top = 0.018; return g; };
 const pair = async ( load ) => [ await K.dumbbell( load ), await K.dumbbell( load ) ];
 const both = ( e ) => SIDES.forEach( ( s, i ) => e.carry( e.m.userData.d[ i ], i ) );
@@ -157,4 +159,4 @@ export const FLOOR = {
 		pose( e, p ) { const S = e.S, D = e.D, y = lerp( S.low, S.top, p ), a = lerp( 0, - 12, smooth( p, 0.1, 0.8 ) ), sh = V( 0, 0, S.b.z - lerp( 0.02, 0.16, smooth( p, 0.05, 0.9 ) ) ), hips = V( 0, y, sh.z - Math.sin( a * rad ) * D.trunk ); return { hips, q: eul( a, 0, 0 ), neck: [ lerp( - 6, 4, p ) ], foot: SIDES.map( ( s, i ) => ( { dir: e.thighDir( i, lerp( 8, 14, p ), 1 ), knee: lerp( 88, 66, p ), ankle: - 20 } ) ), hand: () => SIDES.map( ( s, i ) => ( { p: V( sg( i ) * S.gx, S.b.y, S.b.z ), a: V( sg( i ), 0, 0 ), d: V( 0, 1, lerp( 0, 0.3, p ) ), pole: V( sg( i ) * lerp( 0.8, 0.5, p ), lerp( 0.1, - 1, p ), lerp( 0.5, 0.12, p ) ), scap: [ lerp( 6, - 8, smooth( p, 0, 0.4 ) ), lerp( 0, - 8, p ) ], reach: 0.999 } ) ) }; },
 	},
 };
-export { matRig, supine, lieDown, hook, beside, pillow, lieSide, through, benchFeet };
+export { wideMat, matRig, supine, lieDown, hook, beside, pillow, lieSide, through, benchFeet };

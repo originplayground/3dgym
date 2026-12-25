@@ -185,13 +185,13 @@ const longest = ( pts, c ) => { // direction of greatest spread: power iteration
 export function gripNear( host, at, { name = /grip|foam|handle/i, half = 0.05 } = {} ) {
 
 	let best, d = 1e9; for ( const p of tubes( host, name ) ) { const b = new THREE.Box3().setFromPoints( p ), k = b.distanceToPoint( at ) + 0.0005 / b.getSize( V() ).length(); if ( k < d ) { d = k; best = p; } } if ( ! best ) return null;
-	const mid = ( q ) => q.reduce( ( s, p ) => s.add( p ), V() ).divideScalar( q.length ), fit = ( q ) => { const c = mid( q ), a = longest( q, c ); let s = 0, s2 = 0, t0 = 9, t1 = - 9; for ( const p of q ) { const x = p.x - c.x, y = p.y - c.y, z = p.z - c.z, t = x * a.x + y * a.y + z * a.z, r = Math.sqrt( Math.max( 0, x * x + y * y + z * z - t * t ) ); s += r; s2 += r * r; t0 = Math.min( t0, t ); t1 = Math.max( t1, t ); } s /= q.length; return { p: c.addScaledVector( a, ( t0 + t1 ) / 2 ), a, r: s, spread: Math.sqrt( Math.max( 0, s2 / q.length - s * s ) ), len: t1 - t0 }; };
+	const mid = ( q ) => q.reduce( ( s, p ) => s.add( p ), V() ).divideScalar( q.length ), fit = ( q ) => { const c = mid( q ), a = longest( q, c ); let s = 0, s2 = 0, n = 0, t0 = 9, t1 = - 9; const far = []; for ( const p of q ) { const x = p.x - c.x, y = p.y - c.y, z = p.z - c.z, t = x * a.x + y * a.y + z * a.z, r = Math.sqrt( Math.max( 0, x * x + y * y + z * z - t * t ) ); far.push( r ); t0 = Math.min( t0, t ); t1 = Math.max( t1, t ); } far.sort( ( x, y ) => x - y ); const top = far[ far.length >> 1 ] > far[ far.length - 1 ] * 0.6 ? far[ far.length >> 1 ] * 0.9 : far[ Math.floor( far.length * 0.75 ) ] * 0.9; for ( const r of far ) if ( r > top ) { s += r; s2 += r * r; n ++; } /* points on the end caps and their bevels lie inside the bar and say nothing about its thickness */ s /= n; return { p: c.addScaledVector( a, ( t0 + t1 ) / 2 ), a, r: s, spread: Math.sqrt( Math.max( 0, s2 / n - s * s ) ), len: t1 - t0 }; };
 	let f = fit( best ); if ( f.spread > 0.0035 ) { // a bent handle: the straightest piece near the point that is long enough to give a direction
 
 		let least = 9; const mids = best.filter( ( p, i ) => i % 7 === 0 && p.distanceTo( at ) < 0.09 ); for ( const c of [ at, ...mids ] ) for ( const h of [ half, half * 1.3, half * 1.6 ] ) { const q = best.filter( ( p ) => p.distanceTo( c ) < h + 0.012 ); if ( q.length < 24 ) continue; const g = fit( q ); if ( g.len < g.r * 4.2 ) continue; const v = g.spread + g.p.distanceTo( at ) * 0.08; if ( v < least ) { least = v; f = g; } }
 
 	}
-	const t = clampT( at.clone().sub( f.p ).dot( f.a ), Math.max( 0, f.len / 2 - 0.045 ) ); f.p.addScaledVector( f.a, t ); return f;
+	const t = clampT( at.clone().sub( f.p ).dot( f.a ), Math.max( 0, f.len / 2 - 0.052 ) ); f.p.addScaledVector( f.a, t ); return f;
 
 }
 const clampT = ( x, m ) => Math.max( - m, Math.min( m, x ) );

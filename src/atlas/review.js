@@ -5,7 +5,8 @@ import { loadHuman } from '../humans/human.js';
 import { Editor } from '../humans/editor.js';
 import { LOOK } from '../humans/athlete.js';
 import { Correctives } from './correct.js';
-import { handsWrong, armsWrong, tempoWrong } from './rules.js';
+import { touchOf } from './flesh.js';
+import { handsWrong, armsWrong, tempoWrong, heldRadius, under, airWrong } from './rules.js';
 import { MOVES, makeMove, thumbsOf } from './catalogue.js';
 import { measure } from './standards.js';
 import { contacts, clashes, armsInside } from './contact.js';
@@ -35,8 +36,8 @@ const f1 = ( o ) => Object.fromEntries( Object.entries( o ).map( ( [ k, v ] ) =>
 window.__skin = async ( key, { n = 12, even = 0 } = {} ) => {
 
 	const e = await window.__use( key ); fix ??= new Correctives( ed ); const t0 = performance.now(), T = Correctives.task( e, e.X.muscles ), ms = performance.now() - t0, L = T.at.length; let row = ( p ) => { const N = T.marks.table.length - 1, x = p * N, i = Math.min( N - 1, Math.floor( x ) ); return T.marks.table[ i ] + ( T.marks.table[ i + 1 ] - T.marks.table[ i ] ) * ( x - i ); };
-	if ( even ) { T.at = Array.from( { length: even }, ( _, s ) => s / ( T.cyc ? even : even - 1 ) ); T.frames = T.at.map( ( p ) => { e.solve( { p } ); return Correctives.bones( human.pose ); } ); row = ( p ) => p * ( T.cyc ? even : even - 1 ); }
-	const at = Array.from( { length: n }, ( _, i ) => ( i + 0.5 ) / n ), K = T.frames.length, out = await fix.work( { ...T, at: [ ...T.at, ...at ], frames: [ ...T.frames, ...at.map( ( p ) => { e.solve( { p } ); return Correctives.bones( human.pose ); } ) ] } ); const per = {};
+	if ( even ) { T.at = Array.from( { length: even }, ( _, s ) => s / ( T.cyc ? even : even - 1 ) ); T.touch = []; T.frames = T.at.map( ( p ) => { e.solve( { p } ); T.touch.push( touchOf( e ) ); return Correctives.bones( human.pose ); } ); row = ( p ) => p * ( T.cyc ? even : even - 1 ); }
+	const at = Array.from( { length: n }, ( _, i ) => ( i + 0.5 ) / n ), K = T.frames.length, out = await fix.work( { ...T, at: [ ...T.at, ...at ], touch: [ ...T.touch, ...at.map( ( p ) => { e.solve( { p } ); return touchOf( e ); } ) ], frames: [ ...T.frames, ...at.map( ( p ) => { e.solve( { p } ); return Correctives.bones( human.pose ); } ) ] } ); const per = {};
 	fix.pieces.forEach( ( q, k ) => at.forEach( ( p, i ) => { const c = row( p ), a = Math.floor( c ), w = c - a, A = out[ k ][ a % K ][ 0 ], B = out[ k ][ ( a + 1 ) % K ][ 0 ], C = out[ k ][ K + i ][ 0 ], d = new Float32Array( q.count ); for ( let j = 0; j < q.count; j ++ ) d[ j ] = Math.hypot( ...[ 0, 1, 2 ].map( ( x ) => A[ j * 3 + x ] * ( 1 - w ) + ( w ? B[ j * 3 + x ] * w : 0 ) - C[ j * 3 + x ] ) ); d.sort(); const v = d[ Math.floor( q.count * 0.999 ) - 1 ] * 1000; if ( ! ( v <= ( per[ q.k ]?.[ 0 ] ?? - 1 ) ) ) per[ q.k ] = [ + v.toFixed( 1 ), + p.toFixed( 2 ) ]; } ) );
 	return { per, at: T.at.map( ( x ) => + x.toFixed( 3 ) ), ms, quick: !! e.X.quick, L };
 
@@ -77,3 +78,9 @@ window.__fit = async ( key, check ) => {
 	const play = ( await import( `./fits/${ who }.js` ) ).default[ key ] ?? [], a = at( await makeMove( key, human, {} ) ), t = { play, at: 0 }, b = at( await makeMove( key, human, { tape: t } ) ); return { off: Math.max( ...a.map( ( v, i ) => v.distanceTo( b[ i ] ) ) ), again: play.length > 0 && ! MOVES[ key ].lift && t.at !== play.length };
 
 };
+
+/** The bar under each closed hand, measured. */
+window.__bars = async ( key ) => { const e = await window.__use( key ); return [ 0, 0.5, 1 ].map( ( p ) => { e.solve( { p } ); e.m.updateMatrixWorld( true ); return [ 0, 1 ].map( ( i ) => heldRadius( e, i ) ); } ); };
+/** What lies under each flat hand. */
+window.__under = async ( key ) => { const e = await window.__use( key ); return [ 0, 0.5, 1 ].map( ( p ) => { e.solve( { p } ); e.m.updateMatrixWorld( true ); return [ 0, 1 ].map( ( i ) => under( e, i ) ); } ); };
+window.__air = async ( key ) => ( await window.__under( key ) ).flatMap( ( both, p ) => both.flatMap( ( u, i ) => airWrong( u ).map( ( t ) => `${ i ? 'right' : 'left' } hand: ${ t }, at ${ p / 2 }` ) ) );

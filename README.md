@@ -23,7 +23,7 @@ It is an education tool. It does not diagnose, treat or clear anyone to exercise
 |---|---|
 | Exercises | **278**, 47 of them stretches |
 | Sections | 23 |
-| Cited claims | **800**, from 430 sources |
+| Cited claims | **801**, from 431 sources |
 | Technique lines measured on the athlete | 322 |
 | Health conditions the coach adapts to | 28 |
 | Training goals for the week builder | 13 |

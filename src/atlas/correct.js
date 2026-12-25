@@ -4,8 +4,9 @@
 // The arithmetic runs in a worker (shape.worker.js, spoken to by shaper.js) so that the picture never waits for it; here is the arithmetic itself.
 import * as THREE from 'three';
 import { moulded, carrier, BLUR } from '../humans/tailor.js';
+import { Flesh, touchOf } from './flesh.js';
 
-const LOOSE = { top: 0.8, base: 0.45, socks: 0.5, crew: 1.35, short: 1.2, tank: 0.55, tights: 0.4 }, KEEP = /^(head|jaw|eye|finger|metacarpal|toe)/, STEPS = 16;
+const LOOSE = { top: 0.8, base: 0.45, socks: 0.5, crew: 1.35, short: 1.2, tank: 0.55, tights: 0.4 }, KEEP = /^(head|jaw|eye|finger|metacarpal|toe)/, STEPS = 16, FINE = 4; // fingers are thin: they are smoothed over a few millimetres, not over a few centimetres
 const nap = () => new Promise( ( r ) => setTimeout( r ) );
 
 /** Unique edges and neighbour lists of a triangle list. */
@@ -31,7 +32,7 @@ export class Correctives {
 		for ( const k of [ 'body', 'head', ...Object.keys( editor.map ).filter( ( k ) => LOOSE[ k ] ) ] ) { const m = H.meshes[ k ], map = editor.map[ k ]; if ( ! m || ! map ) continue; const { skinIndex: a, skinWeight: b } = m.geometry.attributes; for ( let i = 0; i < map.length; i ++ ) { const r = map[ i ]; if ( done[ r ] ) continue; done[ r ] = 1; let s = 0; for ( let c = 0; c < 4; c ++ ) { this.si[ r * 4 + c ] = a.getComponent( i, c ); s += this.sw[ r * 4 + c ] = b.getComponent( i, c ); } for ( let c = 0; c < 4; c ++ ) this.sw[ r * 4 + c ] /= s || 1; } }
 		this.arm = new Float32Array( n ); this.leg = new Float32Array( n ); let keep = new Float32Array( n );
 		for ( let r = 0; r < n; r ++ ) { let f = 0; for ( let c = 0; c < 4; c ++ ) { const nm = this.names[ this.si[ r * 4 + c ] ], w = this.sw[ r * 4 + c ]; if ( KEEP.test( nm ) ) f += w; if ( /^(upper|lower)arm/.test( nm ) ) this.arm[ r ] += w; if ( /^(upperleg|pelvis)/.test( nm ) ) this.leg[ r ] += w; } keep[ r ] = Math.min( 1, Math.max( 0, 1 - 1.6 * f ) ) * ( done[ r ] ? 1 : 0 ); } keep = smoothen( keep, this.g, 10, 0.5, 1 ); let top = new Float32Array( n ); for ( const r of editor.map.head ) top[ r ] = 1; top = smoothen( top, this.g, 10, 0.5, 1 ); this.keep = keep.map( ( x, i ) => x * Math.min( 1, Math.max( 0, 1 - 2.4 * top[ i ] ) ) ); this.done = done; // the head keeps plain skinning, so the neck fades to it before the seam
-		this.nb = new Uint32Array( n ); for ( let i = 0; i < n; i ++ ) this.nb[ i ] = this.g.to[ this.g.off[ i ] ] ?? i;
+		this.nb = new Uint32Array( n ); for ( let i = 0; i < n; i ++ ) this.nb[ i ] = this.g.to[ this.g.off[ i ] ] ?? i; this.flesh = new Flesh( this, smoothen );
 		// what is drawn: skin directly on the surface; clothes a measured distance above it
 		this.pieces = Object.entries( editor.map ).filter( ( [ k ] ) => H.meshes[ k ] && k !== 'head' && isPiece( k ) ).map( ( [ k, map ] ) => {
 
@@ -55,6 +56,7 @@ export class Correctives {
 
 		const e = this.e, sig = JSON.stringify( e.values ); if ( this.sig === sig ) return; this.sig = sig; const n = this.n, P = this.P = e.r0.slice(); if ( Object.keys( e.values ).length ) for ( let i = 0; i < P.length; i ++ ) P[ i ] += e.rows[ i ];
 		P.set( this.support( P ) ); const R = smoothen( P, this.g, 26 ); this.D = this.frames( R, normals( R, this.tri ), P, null, new Float32Array( n * 3 ) ); this.N = normals( P, this.tri );
+		{ const F = smoothen( P, this.g, FINE ); this.Df = this.frames( F, normals( F, this.tri ), P, null, new Float32Array( n * 3 ) ); } this.flesh.rest();
 		const soft = this.soft = this.pieces.find( ( p ) => p.g.userData?.soft )?.g.userData.soft, C = soft && carrier( P, this.tri, soft, ( x ) => smoothen( x, this.g, BLUR ), normals );
 		for ( const p of this.pieces ) if ( p.cloth ) { const own = p.g.userData?.soft, B = own ? C.Q : P, F = own ? C.M : this.N, q = p.g.attributes.position.array, m = p.rep.length; p.P = new Float32Array( m * 3 ); p.off = new Float32Array( m ); p.thick = new Float32Array( m ); p.fold = new Float32Array( m ).fill( 1 ); for ( let j = 0; j < m; j ++ ) { const i = p.rep[ j ], r = p.map[ i ] * 3; let h = 0; for ( let c = 0; c < 3; c ++ ) { p.P[ j * 3 + c ] = q[ i * 3 + c ]; h += ( q[ i * 3 + c ] - B[ r + c ] ) * F[ r + c ]; } p.off[ j ] = h; p.thick[ j ] = Math.min( h, 0.0022 ); } p.N = normals( p.P, p.tri ); const { a, b } = p.net; p.L = Float32Array.from( a, ( u, i ) => Math.hypot( p.P[ u * 3 ] - p.P[ b[ i ] * 3 ], p.P[ u * 3 + 1 ] - p.P[ b[ i ] * 3 + 1 ], p.P[ u * 3 + 2 ] - p.P[ b[ i ] * 3 + 2 ] ) ); }
 
@@ -82,9 +84,9 @@ export class Correctives {
 
 	}
 	/** How finely a movement is looked through: every 45 ms of a quick one. */
-	static raw( move, muscles = {} ) { const quick = !! move.X?.quick; return { cyc: !! move.cycle || !! move.X?.cycle, muscles, startsTop: !! move.startsTop, many: quick ? STEPS : 8, n: quick ? Math.round( Math.min( 176, Math.max( 96, ( move.period ?? 0 ) / 0.045 ) ) ) : 48, all: [], F: [] }; }
-	static look( move, r, i ) { move.solve( { p: r.cyc && i === r.n ? 0 : i / r.n } ); r.all.push( Correctives.bones( move.h.pose ) ); r.F.push( Correctives.shape( move.h.pose ) ); }
-	static pick( { cyc, muscles, startsTop, many, n, all, F } ) { const { keys, table } = Correctives.choose( F, cyc, many ); return { cyc, muscles, startsTop, at: keys.map( ( i ) => i / n ), frames: keys.map( ( i ) => all[ i ] ), marks: { cyc, table, n: keys.length } }; }
+	static raw( move, muscles = {} ) { const quick = !! move.X?.quick; return { cyc: !! move.cycle || !! move.X?.cycle, muscles, startsTop: !! move.startsTop, many: quick ? STEPS : 8, n: quick ? Math.round( Math.min( 176, Math.max( 96, ( move.period ?? 0 ) / 0.045 ) ) ) : 48, all: [], F: [], T: [] }; }
+	static look( move, r, i ) { const life = move.life; move.life = null; /* the shapes belong to the pose, not to a passing twitch */ move.solve( { p: r.cyc && i === r.n ? 0 : i / r.n } ); r.all.push( Correctives.bones( move.h.pose ) ); r.F.push( Correctives.shape( move.h.pose ) ); r.T.push( touchOf( move ) ); move.life = life; }
+	static pick( { cyc, muscles, startsTop, many, n, all, F, T } ) { const { keys, table } = Correctives.choose( F, cyc, many ); return { cyc, muscles, startsTop, at: keys.map( ( i ) => i / n ), frames: keys.map( ( i ) => all[ i ] ), touch: keys.map( ( i ) => T[ i ] ), marks: { cyc, table, n: keys.length } }; }
 	/** A pose as the skin feels it: every joint's turn against its parent, weighed by how much flesh and cloth hangs on it, and more the deeper it is bent: a joint well closed folds more flesh with every further degree. */
 	static shape( pose ) {
 
@@ -110,7 +112,7 @@ export class Correctives {
 	async run( move, { muscles = {}, stop = () => false } = {} ) { const t = Correctives.task( move, muscles ), out = await this.work( t, stop ); if ( ! out || stop() ) return false; this.h.marks = t.marks; this.install( out ); return true; }
 
 	/** task: what task() returned. Gives [ position, normal ] offsets per piece and moment. */
-	async work( { frames, at, muscles, cyc, startsTop }, stop = () => false ) {
+	async work( { frames, touch, at, muscles, cyc, startsTop }, stop = () => false ) {
 
 		this.rest(); const { n, tri, g, keep, D, P, N, si, sw } = this, f = this.belly( muscles ), out = this.pieces.map( () => [] );
 		for ( let s = 0; s < frames.length; s ++ ) {
@@ -118,7 +120,8 @@ export class Correctives {
 			await nap(); if ( stop() ) return null; const u = at[ s ], M = frames[ s ];
 			const B = new Float32Array( n * 12 ), X = new Float32Array( n * 3 ); for ( let i = 0; i < n; i ++ ) { const o = i * 12; for ( let c = 0; c < 4; c ++ ) { const w = sw[ i * 4 + c ]; if ( ! w ) continue; const m = si[ i * 4 + c ] * 12; for ( let k = 0; k < 12; k ++ ) B[ o + k ] += M[ m + k ] * w; } const a = i * 3, x = P[ a ], y = P[ a + 1 ], z = P[ a + 2 ]; for ( let r = 0; r < 3; r ++ ) X[ a + r ] = B[ o + r * 4 ] * x + B[ o + r * 4 + 1 ] * y + B[ o + r * 4 + 2 ] * z + B[ o + r * 4 + 3 ]; }
 			const S = smoothen( X, g, 26 ), Y = this.frames( S, normals( S, tri ), null, D, new Float32Array( n * 3 ) ); for ( let i = 0; i < n; i ++ ) for ( let c = 0; c < 3; c ++ ) Y[ i * 3 + c ] = X[ i * 3 + c ] + ( Y[ i * 3 + c ] - X[ i * 3 + c ] ) * keep[ i ];
-			let Z = normals( Y, tri ); const load = 0.0045 * ( cyc ? 0.7 : 0.4 + 0.6 * ( startsTop ? 1 - u : u ) ); for ( let i = 0; i < n; i ++ ) if ( f[ i ] ) for ( let c = 0; c < 3; c ++ ) Y[ i * 3 + c ] += Z[ i * 3 + c ] * f[ i ] * load; Z = normals( Y, tri ); const C = this.soft && carrier( Y, tri, this.soft, ( x ) => smoothen( x, g, BLUR ), normals );
+			{ const w = this.flesh.fine, S = smoothen( X, g, FINE ), H = this.frames( S, normals( S, tri ), null, this.Df, new Float32Array( n * 3 ) ); for ( let i = 0; i < n; i ++ ) if ( w[ i ] ) for ( let c = 0; c < 3; c ++ ) Y[ i * 3 + c ] += ( H[ i * 3 + c ] - X[ i * 3 + c ] ) * w[ i ]; }
+			let Z = normals( Y, tri ); this.flesh.fill( Y, Z, M ); this.felt = this.flesh.press( Y, Z, touch?.[ s ] ); const load = 0.0045 * ( cyc ? 0.7 : 0.4 + 0.6 * ( startsTop ? 1 - u : u ) ); for ( let i = 0; i < n; i ++ ) if ( f[ i ] ) for ( let c = 0; c < 3; c ++ ) Y[ i * 3 + c ] += Z[ i * 3 + c ] * f[ i ] * load; Z = normals( Y, tri ); const C = this.soft && carrier( Y, tri, this.soft, ( x ) => smoothen( x, g, BLUR ), normals );
 			this.pieces.forEach( ( p, k ) => out[ k ].push( p.cloth ? p.g.userData?.soft ? this.cloth( p, B, C.Q, C.M ) : this.cloth( p, B, Y, Z ) : this.skin( p, B, Y, Z ) ) );
 
 		}

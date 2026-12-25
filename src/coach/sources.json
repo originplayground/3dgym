@@ -1727,6 +1727,14 @@
   "url": "https://doi.org/10.2519/jospt.2021.0302",
   "pmid": "33789434"
  },
+ "34055138": {
+  "t": "Influence of Trunk Position during Three Lunge Exercises on Muscular Activation in Trained Women",
+  "a": "Bezerra et al.",
+  "j": "Int J Exerc Sci",
+  "y": 2021,
+  "url": "https://doi.org/10.70252/IGJM9937",
+  "pmid": "34055138"
+ },
  "34055144": {
   "t": "Biomechanical Differences Between the Bulgarian Split-Squat and Back Squat",
   "a": "Mackey and Riemann",
@@ -1759,6 +1767,14 @@
   "url": "https://doi.org/10.1177/19417381211016357",
   "pmid": "34085847"
  },
+ "34123518": {
+  "t": "Gluteal Muscle Activation During Common Yoga Poses",
+  "a": "Lehecka et al.",
+  "j": "Int J Sports Phys Ther",
+  "y": 2021,
+  "url": "https://doi.org/10.26603/001c.22499",
+  "pmid": "34123518"
+ },
  "34170576": {
   "t": "Effects of range of motion on resistance training adaptations: A systematic review and meta-analysis",
   "a": "Pallarés et al.",
@@ -1782,6 +1798,14 @@
   "y": 2021,
   "url": "https://doi.org/10.1016/j.jelekin.2021.102569",
   "pmid": "34298283"
+ },
+ "34444151": {
+  "t": "Training Benefits and Injury Risks of Standing Yoga Applied in Musculoskeletal Problems: Lower Limb Biomechanical Analysis",
+  "a": "Liu et al.",
+  "j": "Int J Environ Res Public Health",
+  "y": 2021,
+  "url": "https://doi.org/10.3390/ijerph18168402",
+  "pmid": "34444151"
  },
  "34545114": {
   "t": "Daily activity in minimal footwear increases foot strength",
@@ -1855,6 +1879,14 @@
   "url": "https://doi.org/10.1016/j.clinbiomech.2022.105583",
   "pmid": "35124534"
  },
+ "35136686": {
+  "t": "Patellofemoral Joint Loading During the Performance of the Forward and Side Lunge with Step Height Variations",
+  "a": "Escamilla et al.",
+  "j": "Int J Sports Phys Ther",
+  "y": 2022,
+  "url": "https://doi.org/10.26603/001c.31876",
+  "pmid": "35136686"
+ },
  "35202059": {
   "t": "Chest Exercises: Movement and Loading of Shoulder, Elbow and Wrist Joints",
   "a": "Schütz et al.",
@@ -1894,6 +1926,14 @@
   "y": 2023,
   "url": "https://doi.org/10.1080/17461391.2022.2100279",
   "pmid": "35819335"
+ },
+ "36278743": {
+  "t": "Immediate Effects of the Reverse Plank Exercise on Muscle Thickness and Postural Angle in Individuals with the Forward Shoulder Posture",
+  "a": "Koo et al.",
+  "j": "J Funct Morphol Kinesiol",
+  "y": 2022,
+  "url": "https://doi.org/10.3390/jfmk7040082",
+  "pmid": "36278743"
  },
  "36293792": {
   "t": "Bench, Bar, and Ring Dips: Do Kinematics and Muscle Activity Differ?",
@@ -1990,6 +2030,14 @@
   "y": 2024,
   "url": "https://doi.org/10.1519/JSC.0000000000004622",
   "pmid": "37815235"
+ },
+ "37949547": {
+  "t": "Electromyographic analysis of trunk and hip muscles during Yoga poses prescribed for treating chronic low back pain",
+  "a": "Dewan et al.",
+  "j": "J Bodyw Mov Ther",
+  "y": 2023,
+  "url": "https://doi.org/10.1016/j.jbmt.2023.06.007",
+  "pmid": "37949547"
  },
  "38059362": {
   "t": "Resistance Exercise Training in Individuals With and Without Cardiovascular Disease: 2023 Update: A Scientific Statement From the American Heart Association",
@@ -3043,5 +3091,64 @@
   "t": "Rehabilitation of impingement",
   "a": "Human Kinetics",
   "url": "https://us.humankinetics.com/blogs/excerpt/rehabilitation-of-impingement"
+ },
+ "hktriyoga": {
+  "t": "The Women’s Guide to Triathlon (Human Kinetics, publisher’s excerpt)",
+  "a": "USA Triathlon",
+  "url": "https://us.humankinetics.com/blogs/excerpt/yoga-and-pilates-exercises"
+ },
+ "hktriangle": {
+  "t": "Beth Shaw’s YogaFit, 3rd edition (Human Kinetics, publisher’s excerpt)",
+  "a": "B. Shaw",
+  "url": "https://us.humankinetics.com/blogs/excerpt/pose-triangle-and-extended-triangle"
+ },
+ "hkboat": {
+  "t": "Yoga for Athletes (Human Kinetics, publisher’s excerpt)",
+  "a": "R. Cunningham",
+  "url": "https://us.humankinetics.com/blogs/excerpt/build-your-core"
+ },
+ "hkbacksup": {
+  "t": "Pilates for Rehabilitation, 2nd edition (Human Kinetics, publisher’s excerpt)",
+  "a": "S. Wood",
+  "url": "https://us.humankinetics.com/blogs/excerpt/pilates-exercise-back-support"
+ },
+ "hksidekick": {
+  "t": "Pilates Anatomy, 2nd edition (Human Kinetics, publisher’s excerpt)",
+  "a": "R. Isacowitz and K. Clippinger",
+  "url": "https://us.humankinetics.com/blogs/excerpt/pilates-side-kick-kneeling"
+ },
+ "awarrior1": {
+  "t": "Warrior I",
+  "a": "American Council on Exercise",
+  "url": "https://www.acefitness.org/resources/everyone/exercise-library/228/warrior-i/"
+ },
+ "acurlstudy": {
+  "t": "ACE study reveals best biceps exercises",
+  "a": "American Council on Exercise",
+  "y": 2014,
+  "url": "https://www.acefitness.org/continuing-education/prosource/august-2014/4933/ace-study-reveals-best-biceps-exercises/"
+ },
+ "issacurl": {
+  "t": "Biceps curl variations",
+  "a": "International Sports Sciences Association",
+  "url": "https://www.issaonline.com/blogs/performance/12-biceps-curl-variations-to-keep-your-arms-engaged"
+ },
+ "dvbarlunge": {
+  "t": "Barbell reverse lunge (demonstration film)",
+  "a": "US Marine Corps Training and Education Command",
+  "y": 2017,
+  "url": "https://www.dvidshub.net/video/549287/barbell-reverse-lunge"
+ },
+ "dvcross": {
+  "t": "Cross-over lunge (demonstration film)",
+  "a": "US Marine Corps Training and Education Command",
+  "y": 2017,
+  "url": "https://www.dvidshub.net/video/551366/cross-over-lunge"
+ },
+ "dvlatsquat": {
+  "t": "Dumbbell lateral squat (demonstration film)",
+  "a": "US Marine Corps Training and Education Command",
+  "y": 2017,
+  "url": "https://www.dvidshub.net/video/548454/dumbbell-lateral-squat"
  }
 }

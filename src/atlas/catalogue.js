@@ -19,17 +19,19 @@ import { FLEX } from './flexibility.js';
 import { GYM } from './gym.js';
 import { STRENGTH } from './strength.js';
 import { ESSENTIALS } from './essentials.js';
+import { FLOW } from './flow.js';
+import { EXTRAS } from './extras.js';
 import { Move } from './move.js';
 import { LIFTS, makeLift } from './lifts.js';
-export const MOVES = { ...LIFTS, ...STANDING, ...FLOOR, ...MACHINES, ...CABLES, ...BODYWEIGHT, ...FUNCTIONAL, ...POWER, ...PLYO, ...AGILITY, ...MOBILITY, ...BALANCE, ...MINDBODY, ...REHAB, ...HANDS, ...STRETCHES, ...FLEX, ...GYM, ...STRENGTH, ...ESSENTIALS, ...CARDIO };
+export const MOVES = { ...LIFTS, ...STANDING, ...FLOOR, ...MACHINES, ...CABLES, ...BODYWEIGHT, ...FUNCTIONAL, ...POWER, ...PLYO, ...AGILITY, ...MOBILITY, ...BALANCE, ...MINDBODY, ...REHAB, ...HANDS, ...STRETCHES, ...FLEX, ...GYM, ...STRENGTH, ...ESSENTIALS, ...FLOW, ...EXTRAS, ...CARDIO };
 // where the frame of the machine does not stand in front of the lifter (found by casting rays from every joint)
 for ( const [ k, az, el ] of [ [ 'squat', 0.2, 0.05 ], [ 'pendulum', 1.15, 0.2 ], [ 'machinerow', 1.65, 0.12 ], [ 'highrow', 1.6, 0.08 ], [ 'frontpulldown', 1.5, 0.08 ], [ 'machinepress', 0.12, 0.16 ] ] ) MOVES[ k ] = { ...MOVES[ k ], view: { az, el } };
 // Front views: step aside where a column or console hides the athlete, and look down on someone lying on their back.
 for ( const [ k, az, el ] of [ [ 'pulldown', - 0.62, 0.08 ], [ 'pushdown', - 0.6, 0.08 ], [ 'cablerow', - 0.5, 0.08 ], [ 'rowing', 0.6, 0.12 ], [ 'stairs', 0.6, 0.1 ], [ 'legpress', 0.5, 0.6 ], ...[ 'bench', 'fly', 'skullcrusher', 'hipthrust', 'bridge', 'deadbug', 'slr', 'onelegbridge', 'bicycle', 'hamstretch', 'kneechest', 'hundred', 'onelegstretch', 'pelvictilt', 'kneeroll', 'quadset', 'shortarc', 'heelslide', 'anklepump' ].map( ( k ) => [ k, 0, 0.75 ] ), [ 'incline', 0, 0.4 ], ...[ 'crunch', 'punch', 'dbbench', 'closebench', 'curlup', 'reversecrunch' ].map( ( k ) => [ k, 0, 0.75 ] ), [ 'cablerowseated', - 0.6, 0.12 ], [ 'straightarm', - 0.6, 0.08 ], [ 'cablekick', 0.65, 0.08 ], [ 'er90', - 0.6, 0.08 ], [ 'onelegpress', 0.5, 0.6 ], [ 'wallpushup', 2.6, 0.1 ], [ 'calfraise1', 2.6, 0.1 ], [ 'invertedrow', 0, 0.6 ], [ 'machinecrunch', 0, 0.3 ], [ 'calfstretch', 2.6, 0.1 ], [ 'soleusstretch', 2.6, 0.1 ], [ 'wallslide', 2.6, 0.1 ], [ 'toeraise', 0.6, 0.06 ], [ 'legcurlstand', 0.6, 0.06 ], [ 'sidelegraise', 0.5, 0.06 ], [ 'boxjump', 0.45, 0.08 ], [ 'boxdrive', 0.45, 0.08 ], [ 'depthjump', 0.3, 0.08 ], [ 'chestpass', 2.6, 0.1 ] ] ) MOVES[ k ] = { ...MOVES[ k ], front: { az, el } };
 // Two more ways into the list: what needs no weights, and what trains whole-body patterns, one side at a time or on your feet.
 export const SECTIONS = {
-	Bodyweight: 'airsquat wallpushup kneepushup pronerow crunch kneesideplank reverselunge sidelunge onelegsquat stepup sitstand wallsit heelraise singleleg pushup closepushup declinepushup benchdip dip pullup chinup invertedrow hangraise inclinepushup pikepushup calfraise1 donkeykick curlup reversecrunch highplank plank sideplank copenhagen mountainclimber bicycle birddog deadbug superman bridge onelegbridge nordic clam'.split( ' ' ),
-	Functional: 'ohsquat kbswing goblet frontsquat trapbar rfess splitsquat onelegrdl stepup farmer suitcase forwardlunge thruster dbrdl renegaderow landminepress kbpress onearmrow cablerow chop pallof sitstand'.split( ' ' ),
+	Bodyweight: 'airsquat wallpushup kneepushup pronerow crunch kneesideplank reverselunge sidelunge onelegsquat crosslunge stepup sitstand wallsit heelraise singleleg pushup closepushup declinepushup benchdip dip pullup chinup invertedrow hangraise inclinepushup pikepushup calfraise1 donkeykick curlup reversecrunch highplank plankreach plank sideplank copenhagen mountainclimber bicycle birddog deadbug superman bridge onelegbridge nordic clam'.split( ' ' ),
+	Functional: 'ohsquat kbswing goblet frontsquat trapbar rfess splitsquat onelegrdl stepup farmer suitcase forwardlunge barlunge crosslunge dblateral thruster dbrdl renegaderow landminepress kbpress onearmrow cablerow chop pallof sitstand'.split( ' ' ),
 	Plyometrics: 'pogo turnjump squatjump tuckjump starjump splitjump boxjump broadjump lateraljump hurdlehop skater singlehop boxdrive depthjump plyopushup chestpass slam'.split( ' ' ),
 	'Speed & agility': 'highknees buttkick shuffle sideslide lateralskip carioca sidecross halflateral straddlehop skater turnjump'.split( ' ' ),
 	Mobility: 'catcow openbook kneeroll childpose pressup updog downdog wallslide anklepump'.split( ' ' ),

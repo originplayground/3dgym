@@ -26,13 +26,16 @@ export function lunge( e, p, { lean = 10 } = {} ) {
 export const kneeLow = ( e ) => { e.S.kn = e.press( ( x ) => { e.S.kn = x; }, 0, 0.16, 'shin thigh', { p: 0, sink: - 0.022, side: 'R' } ); };
 
 /** Push-ups in every version: one straight line from the ankle to the shoulder, turning about the balls of the feet. h: height the feet stand on. */
-function pushup( e, p, { pole = [ 0.62, 0.35 ] } = {} ) {
+export function pushup( e, p, { pole = [ 0.62, 0.35 ] } = {} ) {
 
-	const S = e.S, base = V( 0.09, S.h ?? MAT, - 0.82 ), r = e.line( { p: base, out: 0 }, lerp( S.lo, S.hi, p ), S.up.S ); S.hz ??= e.line( { p: base, out: 0 }, S.hi, S.up.S ).z;
+	const S = e.S, base = V( 0.09, S.h ?? MAT, - 0.82 ), r = e.line( { p: base, out: 0 }, lerp( S.lo, S.hi, p ), S.up.S ); S.hz ??= e.line( { p: base, out: 0 }, S.hi, S.up.S ).z + ( S.fwd ?? 0 );
 	return { hips: r.hips, q: eul( r.a, 0, 0 ), neck: [ - 6 ], foot: SIDES.map( ( s, i ) => ( { ...r.foot, p: V( sg( i ) * 0.09, base.y, base.z ), pole: V( 0, - 1, 0.6 ) } ) ), hand: () => SIDES.map( ( s, i ) => ( { p: V( sg( i ) * S.gx, MAT, S.hz ), flat: UP, d: V( sg( i ) * 0.08, 0, 1 ), pole: V( sg( i ) * pole[ 0 ], pole[ 1 ], - 0.8 ), scap: S.scap ?? [ 0, lerp( - 6, 10, p ) ], reach: 0.999 } ) ) };
 
 }
 export function pushSet( e, w, low = 0.055 ) { const D = e.D, u = e.S.up = e.probe( 84, 80 ); e.S.gx = D.shX * w; e.S.hi = MAT + D.palm + Math.sqrt( ( D.arm * 0.994 ) ** 2 - ( e.S.gx - u.S.x ) ** 2 ); e.S.lo = MAT + D.chest + low; }
+
+/** Holding at the top, the arms are long: raise the shoulders until the right elbow keeps only its natural angle, or the wrist is bent back as far as it should go. */
+export const longArms = ( e ) => { const S = e.S; S.fwd = 0.03; S.hi = e.root( ( x ) => { S.hi = x; S.hz = undefined; e.solve( { p: 1 } ); return e.reading( () => { const a = e.angles().R; return Math.max( 14 - a.elbow, a.wristExt - 78 ) / 1000; } ); }, S.hi - 0.01, S.hi + 0.07 ); };
 
 export const BODYWEIGHT = {
 	reverselunge: {
@@ -65,7 +68,7 @@ export const BODYWEIGHT = {
 	},
 	highplank: {
 		label: 'High plank', group: 'Bodyweight', kit: 'Mat', loads: none, view: { az: 1.05, el: 0.12 }, grip: false, still: 'hold', phases: { press: 'Push the floor away', hold: 'One line, wrists under shoulders', lower: 'Ease off, stay in line', pause: 'Reset the brace' }, muscles: { abs: 1, serratus: 0.85, obliques: 0.65, triceps: 0.4, quads: 0.35, glutes: 0.35 }, form: {}, rig: matRig,
-		setup( e ) { pushSet( e, 1.0 ); }, pose( e, p ) { return pushup( e, lerp( 0.985, 1, p ) ); },
+		setup( e ) { pushSet( e, 1.0 ); }, ready: longArms, pose( e, p ) { return pushup( e, lerp( 0.985, 1, p ) ); },
 	},
 	closepushup: {
 		label: 'Close-grip push-up', group: 'Bodyweight', kit: 'Mat', loads: none, view: { az: 1.05, el: 0.12 }, grip: false, startsTop: true, phases: { lower: 'Elbows brush the ribs', pause: 'Chest just above the hands', press: 'Push the floor away', hold: 'Arms long, one line' }, muscles: { triceps: 1, pecs: 0.85, frontDelts: 0.6, serratus: 0.6, abs: 0.55 }, form: { width: width( 'Hand width', 0.75, 1.0, 0.85 ) }, rig: matRig,

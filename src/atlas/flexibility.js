@@ -12,15 +12,15 @@ import { seat } from './balance.js';
 const sg = ( i ) => i ? - 1 : 1, none = [], UP = V( 0, 1, 0 ), X = V( 1, 0, 0 ), GROUP = 'Stretching', MAT = 0.018, O = V( 0, MAT, 0 );
 const BACK4 = ( s ) => [ 'palm', 'f2', 'f3', 'f4' ].map( ( k ) => k + s );
 /** A place on a leg that is already posed: the point `f` of the way along, the way the bone runs and the way its front faces. */
-function spot( e, i, part, f, out = 0 ) {
+export function spot( e, i, part, f, out = 0 ) {
 
 	const P = e.h.pose, s = SIDES[ i ], [ a, b, r ] = part === 'thigh' ? [ 'upperleg01', 'lowerleg01', 'upperleg02' ] : [ 'lowerleg01', 'foot', 'lowerleg01' ], A = P.at( `${ a }.${ s }` ), B = P.at( `${ b }.${ s }` ), dir = B.clone().sub( A ).normalize(), q = P.rot( `${ r }.${ s }` ), front = V( 0, 0, 1 ).applyQuaternion( q ), side = V( sg( i ), 0, 0 ).applyQuaternion( q ), n = front.clone().addScaledVector( side, out ); n.addScaledVector( dir, - n.dot( dir ) ).normalize();
 	return { c: A.clone().lerp( B, f ), dir, front, side, n };
 
 }
 /** Lay hand h on that place: S.r holds how far the palm is from the bone, found by layOn. */
-const lay = ( e, h, c, o ) => { const S = e.S; ( S.n ??= [] )[ h ] = c.n; return { p: c.c.addScaledVector( c.n, S.r[ h ] ), flat: c.n, ball: true, fl: 0.2, reach: 0.999, ...o }; };
-const layOn = ( e, h, under, p = 1 ) => { const S = e.S, s = SIDES[ h ]; S.r[ h ] = e.root( ( x ) => { S.r[ h ] = x; e.solve( { p } ); return e.clear( [ `palm${ s }`, `f3${ s }` ], under, S.n[ h ] ) + 0.003; }, 0.01, 0.16 ); };
+export const lay = ( e, h, c, o ) => { const S = e.S; ( S.n ??= [] )[ h ] = c.n; return { p: c.c.addScaledVector( c.n, S.r[ h ] ), flat: c.n, ball: true, fl: 0.2, reach: 0.999, ...o }; };
+export const layOn = ( e, h, under, p = 1 ) => { const S = e.S, s = SIDES[ h ]; S.r[ h ] = e.root( ( x ) => { S.r[ h ] = x; e.solve( { p } ); return e.clear( [ `palm${ s }`, `f3${ s }` ], under, S.n[ h ] ) + 0.003; }, 0.01, 0.16 ); };
 const wallAt = ( z = 0.05 ) => { const w = K.wall(); w.rotation.y = Math.PI; w.position.z = z; return w; };
 
 /** How much further the hips (or hands) must be so that the limb is as good as straight all the way through. S[ key ] holds five answers, evenly spaced. */

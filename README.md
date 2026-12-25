@@ -21,10 +21,10 @@ It is an education tool. It does not diagnose, treat or clear anyone to exercise
 <!-- made:numbers -->
 | What | How many |
 |---|---|
-| Exercises | **249**, 47 of them stretches |
+| Exercises | **261**, 47 of them stretches |
 | Sections | 23 |
-| Cited claims | **707**, from 396 sources |
-| Technique lines measured on the athlete | 265 |
+| Cited claims | **750**, from 413 sources |
+| Technique lines measured on the athlete | 290 |
 | Health conditions the coach adapts to | 28 |
 | Training goals for the week builder | 13 |
 | Ready-made builds, faces, outfits | 17, 7, 19 |
@@ -55,23 +55,23 @@ Some exercises appear in more than one section.
 <!-- made:exercises -->
 | Section | Count | Exercises |
 |---|---|---|
-| **Bodyweight** | 42 | Bodyweight squat, Wall press-up, Push-up from the knees, Prone row, Abdominal crunch, Side plank from the knees, Reverse lunge, Side lunge, Single-leg squat to box, Step-up, Sit to stand, Wall sit, Heel raise, Single-leg stance, Push-up, Close-grip push-up, Feet-elevated push-up, Bench dip, Parallel-bar dip, Pull-up, Chin-up, Inverted row, Hanging leg raise, Incline push-up, hands raised, Pike push-up, Single-leg calf raise, Bent-knee hip extension on all fours, Curl-up, Reverse crunch, High plank, Forearm plank, Side plank, Copenhagen side plank, Mountain climber, Bicycle crunch, Bird dog, Dead bug, Superman, Glute bridge, Single-leg bridge, Nordic hamstring curl, Side-lying clam |
-| **Functional** | 22 | Overhead squat, Kettlebell swing, Goblet squat, Front squat, Trap-bar deadlift, Rear-foot-elevated split squat, Split squat, Single-leg deadlift, Step-up, Farmer’s hold and march, Suitcase hold and march, Forward lunge, Thruster, Dumbbell Romanian deadlift, Renegade row, Half-kneeling landmine press, One-arm kettlebell press, One-arm dumbbell row, Standing one-arm cable row, Cable chop, Pallof press, Sit to stand |
+| **Bodyweight** | 44 | Bodyweight squat, Wall press-up, Push-up from the knees, Prone row, Abdominal crunch, Side plank from the knees, Reverse lunge, Side lunge, Single-leg squat to box, Crossover lunge, Step-up, Sit to stand, Wall sit, Heel raise, Single-leg stance, Push-up, Close-grip push-up, Feet-elevated push-up, Bench dip, Parallel-bar dip, Pull-up, Chin-up, Inverted row, Hanging leg raise, Incline push-up, hands raised, Pike push-up, Single-leg calf raise, Bent-knee hip extension on all fours, Curl-up, Reverse crunch, High plank, Plank with arm and leg lift, Forearm plank, Side plank, Copenhagen side plank, Mountain climber, Bicycle crunch, Bird dog, Dead bug, Superman, Glute bridge, Single-leg bridge, Nordic hamstring curl, Side-lying clam |
+| **Functional** | 25 | Overhead squat, Kettlebell swing, Goblet squat, Front squat, Trap-bar deadlift, Rear-foot-elevated split squat, Split squat, Single-leg deadlift, Step-up, Farmer’s hold and march, Suitcase hold and march, Forward lunge, Barbell reverse lunge, Crossover lunge, Dumbbell lateral squat, Thruster, Dumbbell Romanian deadlift, Renegade row, Half-kneeling landmine press, One-arm kettlebell press, One-arm dumbbell row, Standing one-arm cable row, Cable chop, Pallof press, Sit to stand |
 | **Stretching** | 47 | Lying hamstring stretch, Seated hamstring stretch, Seated straddle stretch, Seated straddle side bend, Seated butterfly stretch, Standing hamstring stretch, Single-leg seated hamstring stretch, Standing forward bend, Side-lunge groin stretch, Standing outer-hip stretch, Standing quad stretch, Side-lying quad stretch, Half-kneeling hip-flexor stretch, Figure-four glute stretch, Seated twist glute stretch, Pigeon stretch, Lying crossover stretch, Knee to chest, Double knee to chest, Standing calf stretch, Bent-knee calf stretch, Towel calf stretch, Step calf stretch, Doorway chest stretch, Hands-behind-back chest stretch, Upper-back reach, Overhead triceps stretch, Seated biceps stretch, Kneeling lat stretch, Table lat stretch, Cross-body shoulder stretch, Sleeper stretch, Wrist flexor stretch, Wrist extensor stretch, Side neck stretch, Levator scapulae stretch, Neck turn, Standing side bend, Seated trunk rotation, Open book, Thread the needle, Cat-cow, Kneeling rock-back, Prone press-up, Upward-facing dog, Knee rolls, Downward-facing dog |
 | **Mobility** | 9 | Cat-cow, Open book, Knee rolls, Kneeling rock-back, Prone press-up, Upward-facing dog, Downward-facing dog, Forearm wall slide, Ankle pump |
 | **Plyometrics** | 17 | Two-leg hops, Quarter-turn jump, Countermovement jump, Tuck jump, Star jump, Split squat jump, Box jump, Broad jump, Side-to-side jump, Lateral hurdle hops, Lateral bound, Single-leg hop in place, Single-leg box jump-off, Depth jump, Plyometric push-up, Medicine-ball chest pass, Medicine-ball slam |
 | **Speed & agility** | 11 | High knees, Butt kicks, Lateral shuffle, Side slide with arm swing, Lateral skip, Carioca, Crossover, Half-squat laterals, Side straddle hop, Lateral bound, Quarter-turn jump |
 | **Power** | 7 | Countermovement jump, Box jump, Lateral bound, Medicine-ball slam, Push press, Dumbbell hang power clean, Two-leg hops |
 | **Balance** | 5 | Heel-to-toe stand, Toe raise, Standing side leg raise, Standing leg curl, Single-leg reach |
-| **Mind-body** | 6 | Pilates hundred, Pilates one-leg stretch, Downward-facing dog, Warrior II, Tree pose, Chair pose |
+| **Mind-body** | 13 | Pilates hundred, Pilates one-leg stretch, Downward-facing dog, Warrior II, Tree pose, Chair pose, Warrior I, Crescent lunge, Warrior III, Triangle pose, Boat pose, Pilates back support, Pilates kneeling side kick |
 | **Squat** | 4 | Goblet squat, Bodyweight squat, Split squat, Overhead squat |
 | **Hinge** | 6 | Deadlift, Sumo deadlift, Romanian deadlift, Barbell hip thrust, Barbell good morning, Dumbbell Romanian deadlift |
-| **Legs** | 12 | Back squat, Leg extension, Seated leg curl, Lying leg curl, 45° leg press, Hack squat, Pendulum squat, Hip abduction machine, Hip adduction machine, Seated calf raise, Cable glute kickback, Single-leg press |
+| **Legs** | 14 | Back squat, Leg extension, Seated leg curl, Lying leg curl, 45° leg press, Hack squat, Pendulum squat, Hip abduction machine, Hip adduction machine, Seated calf raise, Cable glute kickback, Single-leg press, Barbell reverse lunge, Dumbbell lateral squat |
 | **Push** | 11 | Overhead press, Dumbbell shoulder press, Bench press, Incline dumbbell press, Dumbbell fly, Push-up, Machine chest press, Machine incline press, Iso-lateral shoulder press, Standing cable fly, Dumbbell bench press |
 | **Pull** | 13 | Lat pulldown, Bent-over row, One-arm dumbbell row, Pull-up, Chest-supported machine row, High row, Lever pulldown, Standing one-arm cable row, Incline reverse fly, Cable face pull, Dumbbell pullover, Seated cable row, Straight-arm pulldown |
 | **Shoulders** | 7 | Shoulder press, Lateral raise, Dumbbell shrug, Dumbbell front raise, Cable lateral raise, Upright row, Bent-arm lateral raise |
-| **Arms** | 12 | Dumbbell curl, Barbell curl, Lying triceps extension, Machine biceps curl, Machine triceps extension, Cable triceps pushdown, Hammer curl, Close-grip bench press, Triceps kickback, Overhead cable triceps extension, Reverse curl, Incline dumbbell curl |
-| **Core** | 13 | Forearm plank, Side plank, Bird dog, Dead bug, Machine crunch, Pallof press, Hanging leg raise, Copenhagen side plank, Curl-up, Reverse crunch, Russian twist, Abdominal crunch, Side plank from the knees |
+| **Arms** | 13 | Dumbbell curl, Barbell curl, Lying triceps extension, Machine biceps curl, Machine triceps extension, Cable triceps pushdown, Hammer curl, Close-grip bench press, Triceps kickback, Overhead cable triceps extension, Reverse curl, Incline dumbbell curl, Concentration curl |
+| **Core** | 14 | Forearm plank, Side plank, Bird dog, Dead bug, Machine crunch, Pallof press, Hanging leg raise, Copenhagen side plank, Curl-up, Reverse crunch, Russian twist, Abdominal crunch, Side plank from the knees, Plank with arm and leg lift |
 | **Shoulder rehab** | 13 | Lying shoulder-blade punch, Prone arm raise, Cable external rotation at 90°, Pendulum swing, Cross-body shoulder stretch, Sleeper stretch, Forearm wall slide, Bent-over trapezius raise, Slow wrist lowering, Scaption, thumbs up, Side-lying external rotation, Cable external rotation, Cable internal rotation |
 | **Wrist, hand & elbow rehab** | 14 | Tendon glide: hook and fist, Tendon glide: tabletop, Finger spread, Thumb to each fingertip, Median nerve glide, Ball squeeze, Finger stretch with a band, Wrist handshake, Forearm turn, Wrist extension, palm down, Wrist flexion, palm up, Slow wrist lowering, Wrist flexor stretch, Wrist extensor stretch |
 | **Back & neck rehab** | 8 | Chin tuck, Neck turn, Pelvic tilt, Knee rolls, Bird dog, Knee to chest, Prone press-up, Prone hip extension |
@@ -112,7 +112,7 @@ npm run dev
 | `npm run check:app`, `check:studio` | A broken control in a real browser, at desktop and phone sizes |
 | `npm run check:readme` | A number on this page that no longer matches the project |
 
-Sources include clinical guidelines and systematic reviews, studies on PubMed, the American Academy of Orthopaedic Surgeons, the NHS, the US Army training manual, US Marine Corps demonstration films, the American Council on Exercise, the National Academy of Sports Medicine and open excerpts from Human Kinetics books. [How a movement is held to its standard](docs/ATLAS.md#how-a-movement-is-held-to-its-standard).
+Sources include clinical guidelines and systematic reviews, studies on PubMed, the American Academy of Orthopaedic Surgeons, the NHS, the US Army training manual, US Marine Corps demonstration films, the American Council on Exercise, the National Academy of Sports Medicine, the International Sports Sciences Association and open excerpts from Human Kinetics books. [How a movement is held to its standard](docs/ATLAS.md#how-a-movement-is-held-to-its-standard).
 
 ## How it stays quick
 
@@ -124,9 +124,9 @@ Sources include clinical guidelines and systematic reviews, studies on PubMed, t
 ## Limits
 
 - No clinician has reviewed the content.
-- Ten exercises, walking and running are measured against [open motion-capture recordings](docs/ATLAS.md#real-people-to-compare-with) of 6 to 42 people. Those people are volunteers, not models of perfect form. The jumps, the medicine-ball slam, the footwork drills and the main lifts were compared with demonstration films by eye. The other exercises rest on their cited text.
+- Ten exercises, walking and running are measured against [open motion-capture recordings](docs/ATLAS.md#real-people-to-compare-with) of 6 to 42 people. Those people are volunteers, not models of perfect form. The jumps, the medicine-ball slam, the footwork drills, the main lifts, the barbell and crossover lunges and the lateral squat were compared with demonstration films by eye. The other exercises rest on their cited text.
 - The speed and agility drills are shown over a few steps each way. The US Army runs its drills over about 25 metres. Sprinting, cutting and braking are left out because they need running room.
-- The hand rehab sources name each hand position. The exact joint angles chosen for it are working values.
+- The hand rehab, yoga and Pilates sources name each position. Most of the exact joint angles chosen for it are working values.
 - Muscle colours show timing and relative emphasis. They are not measurements of a person.
 - Foot contact shows where the sole touches, not how hard it presses.
 - Only open pages, abstracts and free full texts were read, not whole books.

@@ -87,4 +87,13 @@ export const PAGES = {
 	dvknees: USMC( 'High knees', '558574/high-knees' ), dvbutt: USMC( 'Butt-kickers', '558559/butt-kickers' ), dvshuffle: USMC( 'Lateral shuffle', '558578/lateral-shuffle' ), dvskip: USMC( 'Lateral skip', '558579/lateral-skip' ), dvcarioca: USMC( 'Carioca', '558561/carioca' ), dvslide: USMC( 'Side slide with arm swing', '558590/side-slide-w-arm-swing' ), dvstraddle: USMC( 'Side straddle hop', '551825/side-straddle-hop' ),
 	hkprog: { by: 'Human Kinetics', title: 'Introduction to the key components of functional progression programs', url: 'https://us.humankinetics.com/blogs/excerpt/introduction-to-the-key-components-of-functional-progression-programs' },
 	hkimp: { by: 'Human Kinetics', title: 'Rehabilitation of impingement', url: 'https://us.humankinetics.com/blogs/excerpt/rehabilitation-of-impingement' },
+	hktriyoga: HK( 'USA Triathlon', 'The Women’s Guide to Triathlon', 'yoga-and-pilates-exercises' ),
+	hktriangle: HK( 'B. Shaw', 'Beth Shaw’s YogaFit, 3rd edition', 'pose-triangle-and-extended-triangle' ),
+	hkboat: HK( 'R. Cunningham', 'Yoga for Athletes', 'build-your-core' ),
+	hkbacksup: HK( 'S. Wood', 'Pilates for Rehabilitation, 2nd edition', 'pilates-exercise-back-support' ),
+	hksidekick: HK( 'R. Isacowitz and K. Clippinger', 'Pilates Anatomy, 2nd edition', 'pilates-side-kick-kneeling' ),
+	awarrior1: ACE( 'Warrior I', '228/warrior-i' ),
+	acurlstudy: { by: 'American Council on Exercise', year: 2014, title: 'ACE study reveals best biceps exercises', url: 'https://www.acefitness.org/continuing-education/prosource/august-2014/4933/ace-study-reveals-best-biceps-exercises/' },
+	issacurl: { by: 'International Sports Sciences Association', title: 'Biceps curl variations', url: 'https://www.issaonline.com/blogs/performance/12-biceps-curl-variations-to-keep-your-arms-engaged' },
+	dvbarlunge: USMC( 'Barbell reverse lunge', '549287/barbell-reverse-lunge' ), dvcross: USMC( 'Cross-over lunge', '551366/cross-over-lunge' ), dvlatsquat: USMC( 'Dumbbell lateral squat', '548454/dumbbell-lateral-squat' ),
 };

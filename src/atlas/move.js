@@ -205,7 +205,7 @@ export class Move extends Exercise {
 				pole = hip.clone().add( f.pole ?? this.kneeOut( f, i ) );
 
 			}
-			const miss = this.leg( s, target, pole, fq, ! f.dir ); // a leg set by its joint angles keeps them; a planted foot is reached exactly slack = Math.max( slack, f.dir ? 0 : miss );
+			const miss = this.leg( s, target, pole, fq, ! f.dir || f.exact ); // a leg set by its joint angles keeps them; a planted foot is reached exactly, and so is a leg that straightens in the air ( exact ) slack = Math.max( slack, f.dir ? 0 : miss );
 			const bend = f.pitch > 0 && ! f.stiff ? f.pitch : f.toes; if ( bend ) this.toes( s, i, fq, bend, f.n, + ( f.lay ?? 1 ) );
 			( this.tread ??= [] )[ i ] = f.p && ! f.free && ! f.dir ? { p: f.p.clone(), n: ( f.n ?? UP ).clone().normalize() } : null; this.contacts.push( { kind: 'foot', i, miss: f.dir ? 0 : miss, free: !! ( f.dir || f.free ) } );
 

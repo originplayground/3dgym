@@ -25,17 +25,17 @@ export function lunge( e, p, { lean = 10 } = {} ) {
 /** The back knee comes to just above the floor: measured on this body's own skin. */
 export const kneeLow = ( e ) => { e.S.kn = e.press( ( x ) => { e.S.kn = x; }, 0, 0.16, 'shin thigh', { p: 0, sink: - 0.022, side: 'R' } ); };
 
-/** Push-ups in every version: one straight line from the ankle to the shoulder, turning about the balls of the feet. h: height the feet stand on. */
-export function pushup( e, p, { pole = [ 0.62, 0.35 ] } = {} ) {
+/** Push-ups in every version: one straight line from the ankle to the shoulder, turning about the balls of the feet. h: height the feet stand on; wx: how far each foot is from the middle. */
+export function pushup( e, p, { pole = [ 0.62, 0.35 ], turn = 0.08 } = {} ) {
 
-	const S = e.S, base = V( 0.09, S.h ?? MAT, - 0.82 ), r = e.line( { p: base, out: 0 }, lerp( S.lo, S.hi, p ), S.up.S ); S.hz ??= e.line( { p: base, out: 0 }, S.hi, S.up.S ).z + ( S.fwd ?? 0 );
-	return { hips: r.hips, q: eul( r.a, 0, 0 ), neck: [ - 6 ], foot: SIDES.map( ( s, i ) => ( { ...r.foot, p: V( sg( i ) * 0.09, base.y, base.z ), pole: V( 0, - 1, 0.6 ) } ) ), hand: () => SIDES.map( ( s, i ) => ( { p: V( sg( i ) * S.gx, MAT, S.hz ), flat: UP, d: V( sg( i ) * 0.08, 0, 1 ), pole: V( sg( i ) * pole[ 0 ], pole[ 1 ], - 0.8 ), scap: S.scap ?? [ 0, lerp( - 6, 10, p ) ], reach: 0.999 } ) ) };
+	const S = e.S, base = V( S.wx ?? 0.09, S.h ?? MAT, - 0.82 ), r = e.line( { p: base, out: 0 }, lerp( S.lo, S.hi, p ), S.up.S ); S.hz ??= e.line( { p: base, out: 0 }, S.hi, S.up.S ).z + ( S.fwd ?? 0 );
+	return { hips: r.hips, q: eul( r.a, 0, 0 ), neck: [ - 6 ], foot: SIDES.map( ( s, i ) => ( { ...r.foot, p: V( sg( i ) * base.x, base.y, base.z ), pole: V( 0, - 1, 0.6 ) } ) ), hand: () => SIDES.map( ( s, i ) => ( { p: V( sg( i ) * S.gx, MAT, S.hz ), flat: UP, d: V( sg( i ) * turn, 0, 1 ), pole: V( sg( i ) * pole[ 0 ], pole[ 1 ], - 0.8 ), scap: S.scap ?? [ 0, lerp( - 6, 10, p ) ], reach: 0.999 } ) ) };
 
 }
 export function pushSet( e, w, low = 0.055 ) { const D = e.D, u = e.S.up = e.probe( 84, 80 ); e.S.gx = D.shX * w; e.S.hi = MAT + D.palm + Math.sqrt( ( D.arm * 0.994 ) ** 2 - ( e.S.gx - u.S.x ) ** 2 ); e.S.lo = MAT + D.chest + low; }
 
 /** Holding at the top, the arms are long: raise the shoulders until the right elbow keeps only its natural angle, or the wrist is bent back as far as it should go. */
-export const longArms = ( e ) => { const S = e.S; S.fwd = 0.03; S.hi = e.root( ( x ) => { S.hi = x; S.hz = undefined; e.solve( { p: 1 } ); return e.reading( () => { const a = e.angles().R; return Math.max( 14 - a.elbow, a.wristExt - 78 ) / 1000; } ); }, S.hi - 0.01, S.hi + 0.07 ); };
+export const longArms = ( e, fwd = [ 0.03 ] ) => { const S = e.S, y = S.hi; for ( const f of fwd ) { S.fwd = f; S.hi = e.long( ( x ) => { S.hi = x; S.hz = undefined; }, y - 0.01, y + 0.07 ); e.solve( { p: 1 } ); if ( e.angles().R.elbow < 27 ) break; } }; // fwd: how far the hands may stand in front of the shoulders, tried in turn
 
 export const BODYWEIGHT = {
 	reverselunge: {
@@ -68,23 +68,23 @@ export const BODYWEIGHT = {
 	},
 	highplank: {
 		label: 'High plank', group: 'Bodyweight', kit: 'Mat', loads: none, view: { az: 1.05, el: 0.12 }, grip: false, still: 'hold', phases: { press: 'Push the floor away', hold: 'One line, wrists under shoulders', lower: 'Ease off, stay in line', pause: 'Reset the brace' }, muscles: { abs: 1, serratus: 0.85, obliques: 0.65, triceps: 0.4, quads: 0.35, glutes: 0.35 }, form: {}, rig: matRig,
-		setup( e ) { pushSet( e, 1.0 ); }, ready: longArms, pose( e, p ) { return pushup( e, lerp( 0.985, 1, p ) ); },
+		setup( e ) { pushSet( e, 1.0 ); }, ready: ( e ) => longArms( e ), pose( e, p ) { return pushup( e, lerp( 0.985, 1, p ) ); },
 	},
 	closepushup: {
 		label: 'Close-grip push-up', group: 'Bodyweight', kit: 'Mat', loads: none, view: { az: 1.05, el: 0.12 }, grip: false, startsTop: true, phases: { lower: 'Elbows brush the ribs', pause: 'Chest just above the hands', press: 'Push the floor away', hold: 'Arms long, one line' }, muscles: { triceps: 1, pecs: 0.85, frontDelts: 0.6, serratus: 0.6, abs: 0.55 }, form: { width: width( 'Hand width', 0.75, 1.0, 0.85 ) }, rig: matRig,
-		setup( e, f ) { pushSet( e, f.width, 0.044 ); }, pose: ( e, p ) => pushup( e, p, { pole: [ 0.12, 0.2 ] } ),
+		setup( e, f ) { pushSet( e, f.width, 0.032 ); }, ready: ( e ) => longArms( e, [ 0.015 ] ), pose: ( e, p ) => pushup( e, p, { pole: [ 0.12, 0.2 ] } ),
 	},
 	declinepushup: {
 		label: 'Feet-elevated push-up', group: 'Bodyweight', kit: 'Box, mat', loads: none, view: { az: 1.05, el: 0.12 }, grip: false, startsTop: true, phases: { lower: 'One line, head in line', pause: 'Upper arms level with the floor', press: 'Push the floor away', hold: 'Arms long, ribs down' }, muscles: { pecs: 1, frontDelts: 0.75, triceps: 0.8, serratus: 0.65, abs: 0.6 }, form: { height: { label: 'Box height', min: 10, max: 30, step: 5, unit: 'cm', male: 30, female: 20 } }, rig: async () => { const m = K.mat( { l: 1.0, z: 0.45 } ), b = K.box( { h: 0.3, l: 0.42, w: 0.62 } ), g = K.group( b, m ); return g; },
-		setup( e, f ) { const h = e.S.h = f.height / 100, b = e.m.children[ 0 ]; b.scale.y = h / 0.3; pushSet( e, 1.2, 0.0 ); b.position.set( 0, h / 2, - 0.82 - 0.02 ); e.solve( { p: 1 } ); e.m.children[ 1 ].position.z = e.S.hz + 0.08; }, pose: ( e, p ) => pushup( e, p ),
+		setup( e, f ) { const h = e.S.h = f.height / 100, b = e.m.children[ 0 ]; b.scale.y = h / 0.3; pushSet( e, 1.2, - 0.014 ); b.position.set( 0, h / 2, - 0.82 - 0.02 ); e.solve( { p: 1 } ); e.m.children[ 1 ].position.z = e.S.hz + 0.08; }, ready: ( e ) => longArms( e, [ 0.02, 0.03, 0.038, 0.046 ] ), pose: ( e, p ) => pushup( e, p, { turn: - 0.05 } ),
 	},
 	benchdip: {
 		label: 'Bench dip', group: 'Bodyweight', kit: 'Bench or box', loads: none, view: { az: 1.15, el: 0.08 }, grip: false, startsTop: true, phases: { lower: 'Slide down close to the bench', pause: 'Upper arms no lower than level', press: 'Straighten the elbows', hold: 'Shoulders away from the ears' }, muscles: { triceps: 1, pecs: 0.6, frontDelts: 0.55, traps: 0.35 }, form: { depth: deg( 'Elbow bend', 45, 90, 78 ) }, rig: async () => K.group( K.box( { h: 0.45, l: 0.42, w: 1.1 } ) ),
 		setup( e, f ) { const S = e.S, D = e.D; S.b = 0.45; e.m.children[ 0 ].position.set( 0, 0.225, - 0.21 ); S.hip = D.butt + 0.03; S.k = f.depth; S.gx = D.shX * 1.08; S.up = e.probe( - 24, 90 ); },
-		ready( e ) { const S = e.S; for ( let n = 0; n < 12; n ++ ) { let g = 9; for ( const p of [ 0, 0.5, 1 ] ) { e.solve( { p } ); g = Math.min( g, e.gap( 'seat back', e.solid( /^box/ ) ) ); } if ( g > 0.006 ) break; S.hip += 0.01; } S.fz = undefined; },
+		ready( e ) { const S = e.S; for ( let n = 0; n < 12; n ++ ) { let g = 9; for ( const p of [ 0, 0.5, 1 ] ) { e.solve( { p } ); g = Math.min( g, e.gap( 'seat back', e.solid( /^box/ ) ) ); } if ( g > 0.006 ) break; S.hip += 0.01; } S.fz = undefined; S.far = e.long( ( x ) => { S.far = x; }, - 0.01, 0.10 ); S.fz = undefined; },
 		pose( e, p ) { // shoulders go straight down in front of the hands
 
-			const D = e.D, S = e.S, hz = - 0.03, wy = S.b + D.palm, a = lerp( - 9, - 13, p ), sz = S.hip + 0.0 + Math.sin( a * rad ) * D.trunk + S.up.S.z, L = ( k ) => Math.sqrt( D.upper ** 2 + D.fore ** 2 + 2 * D.upper * D.fore * Math.cos( k * rad ) ), y = ( k ) => wy + Math.sqrt( L( k ) ** 2 - ( sz - hz + D.hand * 0.35 ) ** 2 - ( S.gx - D.shX ) ** 2 ), sy = lerp( y( S.k ), y( 6 ), p ), hy = sy - S.up.S.y; S.fz ??= S.hip + hook( e, hy + 0.0, 78 );
+			const D = e.D, S = e.S, hz = - 0.03, wy = S.b + D.palm, a = lerp( - 9, - 13, p ), sz = S.hip + 0.0 + Math.sin( a * rad ) * D.trunk + S.up.S.z, L = ( k ) => Math.sqrt( D.upper ** 2 + D.fore ** 2 + 2 * D.upper * D.fore * Math.cos( k * rad ) ), y = ( k ) => wy + Math.sqrt( L( k ) ** 2 - ( sz - hz + D.hand * 0.35 ) ** 2 - ( S.gx - D.shX ) ** 2 ), sy = lerp( y( S.k ), y( 6 ) + ( S.far ?? 0 ), p ), hy = sy - S.up.S.y; S.fz ??= S.hip + hook( e, hy + 0.0, 78 );
 			return { hips: V( 0, hy, S.hip ), q: eul( a, 0, 0 ), neck: [ - a * 0.5 ], foot: SIDES.map( ( s, i ) => ( { p: V( sg( i ) * 0.11, 0, S.fz ), out: 5, pole: V( sg( i ) * 0.08, 1, 0.5 ) } ) ), hand: () => SIDES.map( ( s, i ) => ( { p: V( sg( i ) * S.gx, S.b + 0.003, hz ), flat: V( 0, 0.98, 0.2 ).normalize(), d: V( sg( i ) * 0.05, 0, 1 ), pole: V( sg( i ) * 0.12, 0.25, - 1 ), scap: [ - 4, lerp( - 6, 0, p ) ], reach: 0.999 } ) ) };
 
 		},
@@ -119,7 +119,7 @@ export const BODYWEIGHT = {
 	},
 	mountainclimber: {
 		label: 'Mountain climber', group: 'Bodyweight', kit: 'Mat', loads: none, cycle: true, period: 1.3, grip: false, view: { az: 1.1, el: 0.1 }, phases: { press: 'Knee drives to the chest', hold: 'Back flat', lower: 'Step back, switch', pause: 'Hips stay level' }, muscles: { abs: 0.9, hipFlexors: 1, obliques: 0.6, serratus: 0.6, quads: 0.6, triceps: 0.4 }, form: {}, rig: matRig,
-		setup( e ) { pushSet( e, 1.0 ); e.period = 1.3; },
+		setup( e ) { pushSet( e, 1.0 ); e.period = 1.3; }, ready: ( e ) => longArms( e ),
 		pose( e, p ) { const T = pushup( e, 1 ), D = e.D; T.hips.z -= 0.012; e.S.scap = [ 0, 10 ]; T.foot = T.foot.map( ( f, i ) => { const x = ( ( p + ( i ? 0.5 : 0 ) ) % 1 + 1 ) % 1, k = x < 0.5 ? Math.sin( Math.PI * smooth( x, 0, 0.5 ) ) : 0, s = smooth( k, 0, 1 ); if ( ! k ) return f; const A = e.ankleAt( f, i )[ 0 ], to = V( sg( i ) * 0.10, MAT + D.shank * 0.56, T.hips.z - 0.11 ), at = A.clone().lerp( to, s ); at.y += 0.05 * Math.sin( Math.PI * s ); return { at, q: e.footQ( SIDES[ i ], 0 ).multiply( eul( lerp( f.pitch, 76, s ), 0, 0 ) ), toes: lerp( f.pitch, 0, smooth( s, 0, 0.9 ) ), lay: 1 - smooth( s, 0, 0.35 ), pole: V( sg( i ) * 0.05, - 1, 0.6 ).lerp( V( sg( i ) * 0.02, - 0.4, 1 ), s ), free: true }; } ); return T; },
 	},
 	nordic: {

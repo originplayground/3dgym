@@ -30,8 +30,13 @@ export function handsWrong( e, at = [ 0, 0.25, 0.5, 0.75, 1 ] ) {
 
 }
 
+/** Arms that are long in the source: the arm that stands on the floor, and the arm that reaches. exercise: [ arms, moment ] ... An arm at rest measures about 10°. */
+const LONG = { birddog: 'LR@0 LR@1', birdarm: 'LR@0 LR@1', birdleg: 'LR@0 LR@1', birdsquare: 'LR@0 LR@0.5', donkeykick: 'LR@0 LR@1', catcow: 'LR@0 LR@1', highplank: 'LR@1', mountainclimber: 'LR@0 LR@0.5', shouldertap: 'LR@0 L@1', plankreach: 'LR@0 LR@1', planktap: 'L@1', pushup: 'LR@1', closepushup: 'LR@1', kneepushup: 'LR@1', inclinepushup: 'LR@1', pikepushup: 'LR@1', declinepushup: 'LR@1', dip: 'LR@1', benchdip: 'LR@1', renegaderow: 'LR@0 R@1', downdog: 'LR@1', backsupport: 'LR@1', kneekick: 'R@0 R@1', deadarm: 'L@1', deadbug: 'LR@0 LR@1', superman: 'LR@1', supermanarms: 'LR@1' };
+const BENT = 28;
+export function armsWrong( key, e ) { const out = []; for ( const t of ( LONG[ key ] ?? '' ).split( ' ' ).filter( Boolean ) ) { const [ arms, p ] = t.split( '@' ); e.solve( { p: + p } ); const a = e.angles(); for ( const s of arms ) if ( a[ s ].elbow > BENT ) out.push( `${ s === 'L' ? 'left' : 'right' } arm should be straight but is bent ${ a[ s ].elbow.toFixed( 0 ) }° at ${ p }` ); } return out; }
+
 /** Truly held for a while: positions, balances and stretches. Anything else that is "still" at the top is done in repetitions and has to say in its own `time` how long its source holds it. */
-const HELD = new Set( 'wallsit highplank plank sideplank warrior1 crescent warrior3 triangle boat backsupport downdog warrior2 tree chairpose calfstretch hipflexorstretch hamstretch kneechest childpose crossarm sleeper quadstretch soleusstretch towelcalf singleleg'.split( ' ' ) );
+const HELD = new Set( 'wallsit highplank plank kneeplank sideplank warrior1 crescent warrior3 triangle boat backsupport downdog warrior2 tree chairpose calfstretch hipflexorstretch hamstretch kneechest childpose crossarm sleeper quadstretch soleusstretch towelcalf singleleg'.split( ' ' ) );
 const asked = ( X ) => { const m = X.phases?.hold?.match( /(\d+)(?: (?:to|or) (\d+))? seconds/ ); return m && [ + m[ 1 ], + ( m[ 2 ] ?? m[ 1 ] ) ]; };
 /** The hold on screen is shorter than the words ask of a real one: a 30-second stretch is shown for less. */
 export const briefer = ( X, hold ) => ( asked( X )?.[ 0 ] ?? 0 ) > hold;

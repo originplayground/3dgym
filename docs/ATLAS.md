@@ -1,6 +1,6 @@
 # Movement atlas
 
-261 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
+278 exercises shown by two lifelike athletes on the machines in this catalogue, on the floor and with free weights, each posed to published technique standards, with the source one click away. `npm run dev`, then open `/app.html`. The [athlete studio](STUDIO.md) opens inside the same app.
 
 | Tab | What it holds |
 |---|---|
@@ -33,6 +33,17 @@ One common rehab exercise is left out: gaze stabilisation needs eyes that stay o
 `src/atlas/essentials.js` adds 16 everyday and rehab exercises: crunch, side plank from the knees, upright row, bent-arm lateral raise, prone arm raise, external rotation at 90°, lying shoulder-blade punch, wall press-up, push-up from the knees, prone row, overhead squat, single-leg press, reverse clam, seated hip march, side-step with a band and two-leg hops. They follow the American Academy of Orthopaedic Surgeons' conditioning programs, the NHS exercise pages, the US Army manual and studies on PubMed. Three things to know. In the side plank the Academy's version keeps the top leg straight; here both knees are bent. In the wall press-up the hands sit about level with the shoulders, a little higher than the NHS's "chest level", because lower hands would fold the wrists past their limit. The two-leg hops follow the double-leg hop in the US Army manual: knees softly bent, never falling together, trunk upright.
 
 `src/atlas/flow.js` and `src/atlas/extras.js` add 12 exercises. Standing and floor poses: warrior I, crescent lunge, warrior III, triangle, boat, Pilates back support and Pilates kneeling side kick. Strength: barbell reverse lunge, crossover lunge, dumbbell lateral squat, concentration curl and a plank with one arm and the opposite leg lifted. The poses follow excerpts that Human Kinetics publishes from its yoga and Pilates books and the American Council on Exercise's page on warrior I. The three lunges and squats follow US Marine Corps demonstration films with their written steps, compared by eye. The concentration curl follows the International Sports Sciences Association's page and the American Council on Exercise's biceps study. The sources name the shapes, seldom the angles, so the front knee bend, the tilt of the triangle and the lean of the boat are working values. The inchworm was left out: it travels forward, and the set is too small to show that honestly. In the boat pose the hands stay behind the thighs, as the source starts it.
+
+`src/atlas/progress.js` adds 17 easier and harder steps of exercises already in the list: plank from the knees, with a forward tap, with alternating leg lifts and with shoulder taps; bird dog with the arm only, the leg only and drawing squares; side plank with a hip raise and with a leg lift; bridge marching; dead bug with the arms only and with one leg at a time; two harder clams; squat with a toe raise; inverted row with bent knees; superman with the arms only.
+
+### Progressions
+
+`src/coach/ladders.js` puts exercises on 11 ladders: plank, side plank, bird dog, dead bug, bridge, clam, bodyweight squat, push-up, inverted row, dip and superman. The Form tab lists every step of the ladder the exercise belongs to, the exercise list shows its level, and the coach answers "easier", "harder" and "progress" questions from it.
+
+- The level is a place **within one ladder**. A level 3 plank is not as hard as a level 3 squat.
+- Every step names the claim that puts it there. Steps with no source for their place were left out, and `npm run check:coach` fails if a claim does not name the exercise.
+- Two exercises may share a level when no source ranks one above the other.
+- Some orders come from a programme or a trial that used them in that sequence, others from measured muscle activity. The cited claim says which.
 
 The **Speed & agility** section holds 11 drills. `src/atlas/agility.js` adds 9: high knees, butt kicks, lateral shuffle, side slide with arm swing, lateral skip, carioca, crossover, half-squat laterals and side straddle hop. The first six and the last follow US Marine Corps warm-up films with their written steps; the crossover and the half-squat laterals follow the US Army's ATP 7-22.02. Each drill is written as a list of foot contacts for its first half, and the second half is its mirror, so it travels a few steps and comes back while facing the same way. Between contacts the hips fall under gravity. The US Army runs its drills over about 25 metres. Sprinting, cutting, braking and backpedalling are left out: they need running room.
 
@@ -71,9 +82,10 @@ Hands close joint by joint until each finger rests on the bar and its neighbour.
 
 `npm run check:moves` solves every exercise on both athletes, at both ends of every slider, the lightest and heaviest load and every thumb position. It fails on a joint past its limit, a limb through a machine or the body, a hand off the bar, fingers apart, a jump between frames, a joint turning faster than a person's can (working limits in `FAST`, `src/atlas/review.js`), skin of a quick exercise drawn more than 8 mm from where that pose should have it, or a missed standard.
 
-Two house rules in `src/atlas/rules.js` run with it on every exercise, because each mistake once got past the eye:
+Three house rules in `src/atlas/rules.js` run with it on every exercise, because each mistake once got past the eye:
 
 - **Hands.** All five digits of a hand that lies on something touch it (3 mm off to 4 mm in). An open hand keeps its thumb level with the fingers. No thumb bends back behind the hand. From the front or from above a raised thumb looks right, so look from the side too.
+- **Straight arms.** Where the source says straight or extended, the elbow keeps no more than 28° of bend at that moment (a relaxed arm on this skeleton already measures about 10°). The rule covers the push-ups, planks, dips, bird dogs and others listed in `LONG`.
 - **Repetitions.** An exercise done in repetitions states in its own `time` how long its source holds the top, and the time matches the words on screen. Only positions, balances and stretches use the long default hold. The app counts a hold down, and says "demo hold" when it shows less than the real one.
 
 No arm may pass through the body: from the middle of the upper arm to the wrist, the bone has to stay outside the shirt.
@@ -103,7 +115,7 @@ Two limits. The lights show where the sole touches in this pose, not how hard it
 
 ## Add an exercise
 
-Add an entry to the file that fits (`machines.js`, `cables.js`, `standing.js`, `floor.js`, `cardio.js`, `bodyweight.js`, `functional.js`, `rehab.js`, `stretches.js`, `gym.js`, `strength.js`, `essentials.js`, `flow.js`, `extras.js`, `plyo.js`), its claims to `evidence.js`, and a row to `standards.js`. Then run the checks.
+Add an entry to the file that fits (`machines.js`, `cables.js`, `standing.js`, `floor.js`, `cardio.js`, `bodyweight.js`, `functional.js`, `rehab.js`, `stretches.js`, `gym.js`, `strength.js`, `essentials.js`, `flow.js`, `extras.js`, `progress.js`, `plyo.js`), its claims to `evidence.js`, and a row to `standards.js`. If it is an easier or harder version of another exercise and a source says so, add it to `src/coach/ladders.js`. Then run the checks.
 
 ## Loading and speed
 

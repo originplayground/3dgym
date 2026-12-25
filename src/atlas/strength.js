@@ -53,6 +53,7 @@ export const STRENGTH = {
 	inclinepushup: {
 		label: 'Incline push-up, hands raised', group: 'Bodyweight', kit: 'Bench or box', loads: none, view: { az: 1.05, el: 0.08 }, grip: false, startsTop: true, phases: { lower: 'Chest towards the edge, one line', pause: 'Elbows about 45° from the body', press: 'Push away from the bench', hold: 'Arms long, ribs down' }, muscles: { pecs: 0.9, triceps: 0.7, frontDelts: 0.45, serratus: 0.55, abs: 0.45 }, form: { height: { label: 'Bench height', min: 30, max: 60, step: 5, unit: 'cm', male: 45, female: 45 } }, rig: async () => K.group( K.box( { h: 0.45, l: 0.42, w: 0.95 } ) ),
 		setup( e, f ) { const h = f.height / 100, b = e.m.children[ 0 ]; b.scale.y = h / 0.45; handsHigh( e, h, 1.2 ); b.position.set( 0, h / 2, e.S.hz + 0.21 - 0.07 ); },
+		ready( e ) { const S = e.S; S.hi = e.long( ( x ) => { S.hi = x; }, S.hi - 0.01, S.hi + 0.10 ); },
 		pose( e, p ) { const S = e.S, r = e.line( { p: S.base, out: 0 }, lerp( S.lo, S.hi, p ), S.up.S ); return { hips: r.hips, q: eul( r.a, 0, 0 ), neck: [ - 5 ], foot: SIDES.map( ( s, i ) => ( { ...r.foot, p: V( sg( i ) * 0.09, 0, S.base.z ), pole: V( 0, - 1, 0.6 ) } ) ), hand: () => SIDES.map( ( s, i ) => ( { p: V( sg( i ) * S.gx, S.h, S.hz ), flat: UP, d: V( - sg( i ) * 0.10, 0, 1 ), pole: V( sg( i ) * 0.46, 0.25, - 0.9 ), scap: [ 0, lerp( - 6, 10, p ) ], reach: 0.999 } ) ) }; },
 	},
 	pikepushup: {
@@ -60,10 +61,10 @@ export const STRENGTH = {
 		setup( e ) { // the hips stay over the feet; the shoulders travel down and forward between the hands
 
 			const S = e.S, D = e.D; S.u = e.probe( 165, 65 ); S.foot = { p: V( 0.10, MAT, - 0.50 ), out: 0, pitch: 34 }; S.A = e.ankleAt( S.foot, 0 )[ 0 ].clone().setX( 0 ); S.R = D.leg * 0.9985; S.len = Math.hypot( S.u.S.y, S.u.S.z ); S.tip = Math.atan2( S.u.S.z, S.u.S.y ) / rad;
-			const h = V( 0, S.A.y + S.R * Math.cos( 23 * rad ), S.A.z + S.R * Math.sin( 23 * rad ) ), L = D.arm * 0.992, sy = MAT + D.palm + L * Math.cos( 22 * rad ); S.top = V( 0, sy, h.z + Math.sqrt( Math.max( 0.01, S.len ** 2 - ( h.y - sy ) ** 2 ) ) ); S.hz = S.top.z + L * Math.sin( 22 * rad ); S.low = 0.34; S.gx = D.shX * 1.2;
+			const h = V( 0, S.A.y + S.R * Math.cos( 23 * rad ), S.A.z + S.R * Math.sin( 23 * rad ) ), L0 = D.arm * 0.992; S.reach = ( x ) => { const L = L0 + x, sy = MAT + D.palm + L * Math.cos( 22 * rad ); S.top = V( 0, sy, h.z + Math.sqrt( Math.max( 0.01, S.len ** 2 - ( h.y - sy ) ** 2 ) ) ); S.hz = S.top.z + L * Math.sin( 22 * rad ); }; S.reach( 0 ); S.low = 0.34; S.gx = D.shX * 1.2;
 
 		},
-		ready( e ) { const S = e.S; S.low = e.press( ( x ) => { S.low = x; }, 0.2, 0.55, 'head', { p: 0, o: O, sink: - 0.03 } ); },
+		ready( e ) { const S = e.S; S.far = e.long( ( x ) => { S.reach( S.far = x ); }, - 0.01, 0.10 ); S.reach( S.far ); S.low = e.press( ( x ) => { S.low = x; }, 0.2, 0.55, 'head', { p: 0, o: O, sink: - 0.03 } ); },
 		pose( e, p ) {
 
 			const S = e.S, D = e.D, low = V( 0, S.low, S.hz - 0.045 ), s = low.clone().lerp( S.top, p ); s.z += 0.02 * Math.sin( Math.PI * p ); // two circles: legs about the ankles, trunk about the shoulders

@@ -98,4 +98,9 @@ export const PAGES = {
 	issapallof: { by: 'International Sports Sciences Association', title: 'Pallof press', url: 'https://www.issaonline.com/blogs/training-tips/pallof-press' },
 	ucsuper: { by: 'University of Calgary, Sport Injury Prevention Research Centre', title: 'SHRED injuries: superman holds', url: 'https://ucalgary.ca/shred-injuries/all-sports/field-hockey/superman-holds' },
 	dvbarlunge: USMC( 'Barbell reverse lunge', '549287/barbell-reverse-lunge' ), dvcross: USMC( 'Cross-over lunge', '551366/cross-over-lunge' ), dvlatsquat: USMC( 'Dumbbell lateral squat', '548454/dumbbell-lateral-squat' ),
+	fifa11: { by: 'FIFA Medical Assessment and Research Centre (F-MARC)', title: 'The “11+”: a complete warm-up programme to prevent injuries, manual', url: 'https://www.horacemann.org/uploaded/Athletics/sportsmedicine/strengthconditioning/11plus_workbook_fifa.pdf', pdf: true },
+	nasmplank: { by: 'National Academy of Sports Medicine', title: 'The plank: coaching, progressions and variations for every client', url: 'https://www.nasm.org/resource-center/blog/training/the-plank-coaching-progressions-and-variations-for-every-client' },
+	dcstab: { by: 'Dynamic Chiropractic', title: 'Spine stabilization and exercise (review of McGill and Karpowicz, 2009)', url: 'https://dynamicchiropractic.com/article/54182-spine-stabilization-and-exercise' },
+	watkins: { by: 'R. G. Watkins, spine surgeon', title: 'Trunk stabilization program (Watkins-Randall scale)', url: 'https://www.drpetrigliano.com/wp-content/uploads/2024/06/Watkins-Randall-Core-Stabilization-Program.pdf', pdf: true },
+	orthonc: { by: 'Orthopaedic Specialists of North Carolina', title: 'Bridging progression', url: 'https://orthonc.com/uploads/pdf/Bridging_Progression.pdf', pdf: true },
 };

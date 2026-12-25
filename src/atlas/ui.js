@@ -3,6 +3,7 @@ import { MOVES, formOf, thumbsOf } from './catalogue.js'; export { GROUPS } from
 import { LIMITS } from './move.js';
 import { pullsOf } from './stretch.js';
 import { THUMBS } from '../humans/grip.js';
+import { stepOf } from '../coach/ladders.js';
 import { byId, source, forMove, MUSCLES, CONDITIONS, GOALS, advise, plan, ask } from '../coach/coach.js';
 
 export const esc = ( s ) => String( s ).replace( /[&<>"]/g, ( c ) => ( { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } )[ c ] );
@@ -29,6 +30,16 @@ export function joints( samples, arm ) { // arm: the working hand of a drill sho
 const pct = ( k, v ) => Math.min( 100, Math.max( 0, ( v - LIMITS[ k ][ 0 ] ) / ( LIMITS[ k ][ 1 ] - LIMITS[ k ][ 0 ] ) * 100 ) );
 export function liveJoints( root, list, a ) { for ( const j of list ) { const o = root.querySelector( `[data-j=${ j.k }]` ); if ( ! o ) continue; const v = val( a, j.k, j.side ); o.querySelector( 's' ).style.left = `${ pct( j.k, v ) }%`; o.querySelector( '.num' ).textContent = `${ Math.round( v ) || 0 }°`; } }
 
+/** How hard, as bars: level of of. */
+export const rungs = ( n, of ) => `<i class="rungs" aria-hidden="true">${ Array.from( { length: of }, ( _, i ) => `<s${ i < n ? ' class="on"' : '' }></s>` ).join( '' ) }</i>`;
+/** The easier and harder versions, each one tap away. */
+function ladder( key ) {
+
+	const m = stepOf( key ); if ( ! m ) return ''; const c = byId[ m.claim ], up = byId[ m.up ];
+	return `<h2>Progressions: ${ esc( m.label.toLowerCase() ) }</h2><p class="soft" id="ladder-n">Level ${ m.level } of ${ m.of }. Start at 1 and move up. The levels compare these exercises with each other only.</p><ol class="ladder" aria-labelledby="ladder-n">${ m.steps.map( ( [ k, n ] ) => `<li><button data-go="${ k }" ${ k === key ? 'aria-current="step"' : '' }><span class="num"><span class="sr">Level </span>${ n }</span><b>${ esc( NAMES[ k ] ) }</b>${ rungs( n, m.of ) }</button></li>` ).join( '' ) }</ol>`
+		+ `<ul class="rows"><li class="claim"><p><b>Why here.</b> ${ esc( c.say ) }</p>${ cite( c ) }</li><li class="claim"><p><b>When to move up.</b> ${ esc( up.say ) }</p>${ cite( up ) }</li></ul>`;
+
+}
 export function formTab( S, live ) {
 
 	const X = MOVES[ S.key ], f = { ...formOf( X, S.who ), ...S.form }, T = thumbsOf( S.key ), loads = X.loads ?? [], load = S.load ?? X.start?.[ S.who ], i = loads.indexOf( load ), w = byId[ THUMB_CLAIM[ S.thumb ] ];
@@ -36,6 +47,7 @@ export function formTab( S, live ) {
 		+ ( loads.length ? `<div class="field first"><div><span>Load</span></div><div class="step"><button data-load="-1" aria-label="Lighter" ${ i <= 0 ? 'disabled' : '' }>−</button><output>${ load } ${ esc( X.unit ?? '' ) }</output><button data-load="1" aria-label="Heavier" ${ i >= loads.length - 1 ? 'disabled' : '' }>+</button></div></div>` : '' )
 		+ ( T.length ? `<div class="field ${ loads.length ? '' : 'first' }"><div><span>Thumb</span>${ T.length === 1 ? `<b>${ esc( THUMBS[ T[ 0 ] ].label ) }</b>` : '' }</div>${ T.length === 1 ? '' : `<div class="pick" role="group" aria-label="Thumb" style="margin-top:8px">${ T.map( ( k ) => `<button data-thumb="${ k }" ${ pressed( S.thumb === k ) }>${ esc( THUMBS[ k ].label ) }</button>` ).join( '' ) }</div>` }<div class="soft">${ esc( w.say ) }</div>${ cite( w ) }${ T.length === 1 ? `<p class="soft">${ esc( byId.open.say ) }</p>` : '' }</div>` : '' )
 		+ Object.entries( X.form ?? {} ).map( ( [ k, o ] ) => `<div class="field"><div><label for="f-${ k }">${ esc( o.label ) }</label><output data-o="${ k }">${ unitOf( o, f[ k ] ) }</output></div><input type="range" id="f-${ k }" data-form="${ k }" min="${ o.min }" max="${ o.max }" step="${ o.step }" value="${ f[ k ] }"></div>` ).join( '' )
+		+ ladder( S.key )
 		+ `<h2>Measured on the athlete</h2><div id="checks">${ checks( live ) }</div>`
 		+ `<h2>Joint angles now</h2><div id="joints">${ jointRows( live ) }</div><p class="soft" style="margin-top:10px">Full bar: the range the model may never leave. Shaded: the range this movement uses.</p>${ cite( byId.romdb ) }`
 		+ ( S.custom ? `<p style="margin-top:22px">Body from your Studio athlete, ${ esc( S.custom ) }. <button class="link" id="plain">Use the original</button></p>` : '' );

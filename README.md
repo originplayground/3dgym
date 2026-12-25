@@ -21,10 +21,10 @@ It is an education tool. It does not diagnose, treat or clear anyone to exercise
 <!-- made:numbers -->
 | What | How many |
 |---|---|
-| Exercises | **261**, 47 of them stretches |
+| Exercises | **278**, 47 of them stretches |
 | Sections | 23 |
-| Cited claims | **756**, from 416 sources |
-| Technique lines measured on the athlete | 295 |
+| Cited claims | **800**, from 430 sources |
+| Technique lines measured on the athlete | 322 |
 | Health conditions the coach adapts to | 28 |
 | Training goals for the week builder | 13 |
 | Ready-made builds, faces, outfits | 17, 7, 19 |
@@ -39,6 +39,7 @@ These numbers are counted from the code by `npm run readme`, and `npm run check:
 | In the atlas | What you see |
 |---|---|
 | **Form** | Load, thumb position, sliders for grip, stance or depth, live joint angles, and what was measured on the athlete against the cited standard |
+| **Progressions** | Easier and harder versions of the same exercise, each with its level, why it stands there and when to move up. The list shows the level next to the name, such as 3/5 |
 | **Why** | The muscles at work, step-by-step technique, and the evidence behind it |
 | **Close-up** | Hand and wrist exercises open near the working hand, so finger and thumb positions are easy to see |
 | **Coach** | Questions and answers, conditions to watch for, a week builder |
@@ -55,7 +56,7 @@ Some exercises appear in more than one section.
 <!-- made:exercises -->
 | Section | Count | Exercises |
 |---|---|---|
-| **Bodyweight** | 44 | Bodyweight squat, Wall press-up, Push-up from the knees, Prone row, Abdominal crunch, Side plank from the knees, Reverse lunge, Side lunge, Single-leg squat to box, Crossover lunge, Step-up, Sit to stand, Wall sit, Heel raise, Single-leg stance, Push-up, Close-grip push-up, Feet-elevated push-up, Bench dip, Parallel-bar dip, Pull-up, Chin-up, Inverted row, Hanging leg raise, Incline push-up, hands raised, Pike push-up, Single-leg calf raise, Bent-knee hip extension on all fours, Curl-up, Reverse crunch, High plank, Plank with arm and leg lift, Forearm plank, Side plank, Copenhagen side plank, Mountain climber, Bicycle crunch, Bird dog, Dead bug, Superman, Glute bridge, Single-leg bridge, Nordic hamstring curl, Side-lying clam |
+| **Bodyweight** | 62 | Bodyweight squat, Squat with toe raise, Wall press-up, Push-up from the knees, Prone row, Abdominal crunch, Side plank from the knees, Side plank with hip raise, Side plank with leg lift, Plank from the knees, Plank with forward tap, Plank with alternating leg lift, High plank with shoulder taps, Reverse lunge, Side lunge, Single-leg squat to box, Crossover lunge, Step-up, Sit to stand, Wall sit, Heel raise, Single-leg stance, Push-up, Close-grip push-up, Feet-elevated push-up, Bench dip, Parallel-bar dip, Pull-up, Chin-up, Inverted row, Inverted row, knees bent, Hanging leg raise, Incline push-up, hands raised, Pike push-up, Single-leg calf raise, Bent-knee hip extension on all fours, Curl-up, Reverse crunch, High plank, Plank with arm and leg lift, Forearm plank, Side plank, Copenhagen side plank, Mountain climber, Bicycle crunch, Bird dog, Bird dog, arm only, Bird dog, leg only, Bird dog, drawing squares, Dead bug, Dead bug, arms only, Dead bug, one leg at a time, Superman, Superman, arms only, Glute bridge, Marching bridge, Single-leg bridge, Nordic hamstring curl, Side-lying clam, Reverse clam, Clam, top leg level, Clam, hip straight |
 | **Functional** | 25 | Overhead squat, Kettlebell swing, Goblet squat, Front squat, Trap-bar deadlift, Rear-foot-elevated split squat, Split squat, Single-leg deadlift, Step-up, Farmer’s hold and march, Suitcase hold and march, Forward lunge, Barbell reverse lunge, Crossover lunge, Dumbbell lateral squat, Thruster, Dumbbell Romanian deadlift, Renegade row, Half-kneeling landmine press, One-arm kettlebell press, One-arm dumbbell row, Standing one-arm cable row, Cable chop, Pallof press, Sit to stand |
 | **Stretching** | 47 | Lying hamstring stretch, Seated hamstring stretch, Seated straddle stretch, Seated straddle side bend, Seated butterfly stretch, Standing hamstring stretch, Single-leg seated hamstring stretch, Standing forward bend, Side-lunge groin stretch, Standing outer-hip stretch, Standing quad stretch, Side-lying quad stretch, Half-kneeling hip-flexor stretch, Figure-four glute stretch, Seated twist glute stretch, Pigeon stretch, Lying crossover stretch, Knee to chest, Double knee to chest, Standing calf stretch, Bent-knee calf stretch, Towel calf stretch, Step calf stretch, Doorway chest stretch, Hands-behind-back chest stretch, Upper-back reach, Overhead triceps stretch, Seated biceps stretch, Kneeling lat stretch, Table lat stretch, Cross-body shoulder stretch, Sleeper stretch, Wrist flexor stretch, Wrist extensor stretch, Side neck stretch, Levator scapulae stretch, Neck turn, Standing side bend, Seated trunk rotation, Open book, Thread the needle, Cat-cow, Kneeling rock-back, Prone press-up, Upward-facing dog, Knee rolls, Downward-facing dog |
 | **Mobility** | 9 | Cat-cow, Open book, Knee rolls, Kneeling rock-back, Prone press-up, Upward-facing dog, Downward-facing dog, Forearm wall slide, Ankle pump |
@@ -71,11 +72,11 @@ Some exercises appear in more than one section.
 | **Pull** | 13 | Lat pulldown, Bent-over row, One-arm dumbbell row, Pull-up, Chest-supported machine row, High row, Lever pulldown, Standing one-arm cable row, Incline reverse fly, Cable face pull, Dumbbell pullover, Seated cable row, Straight-arm pulldown |
 | **Shoulders** | 7 | Shoulder press, Lateral raise, Dumbbell shrug, Dumbbell front raise, Cable lateral raise, Upright row, Bent-arm lateral raise |
 | **Arms** | 13 | Dumbbell curl, Barbell curl, Lying triceps extension, Machine biceps curl, Machine triceps extension, Cable triceps pushdown, Hammer curl, Close-grip bench press, Triceps kickback, Overhead cable triceps extension, Reverse curl, Incline dumbbell curl, Concentration curl |
-| **Core** | 14 | Forearm plank, Side plank, Bird dog, Dead bug, Machine crunch, Pallof press, Hanging leg raise, Copenhagen side plank, Curl-up, Reverse crunch, Russian twist, Abdominal crunch, Side plank from the knees, Plank with arm and leg lift |
+| **Core** | 25 | Forearm plank, Side plank, Bird dog, Dead bug, Machine crunch, Pallof press, Hanging leg raise, Copenhagen side plank, Curl-up, Reverse crunch, Russian twist, Abdominal crunch, Side plank from the knees, Plank with arm and leg lift, Plank from the knees, Plank with forward tap, Plank with alternating leg lift, High plank with shoulder taps, Bird dog, arm only, Bird dog, leg only, Bird dog, drawing squares, Side plank with hip raise, Side plank with leg lift, Dead bug, arms only, Dead bug, one leg at a time |
 | **Shoulder rehab** | 13 | Lying shoulder-blade punch, Prone arm raise, Cable external rotation at 90°, Pendulum swing, Cross-body shoulder stretch, Sleeper stretch, Forearm wall slide, Bent-over trapezius raise, Slow wrist lowering, Scaption, thumbs up, Side-lying external rotation, Cable external rotation, Cable internal rotation |
 | **Wrist, hand & elbow rehab** | 14 | Tendon glide: hook and fist, Tendon glide: tabletop, Finger spread, Thumb to each fingertip, Median nerve glide, Ball squeeze, Finger stretch with a band, Wrist handshake, Forearm turn, Wrist extension, palm down, Wrist flexion, palm up, Slow wrist lowering, Wrist flexor stretch, Wrist extensor stretch |
-| **Back & neck rehab** | 8 | Chin tuck, Neck turn, Pelvic tilt, Knee rolls, Bird dog, Knee to chest, Prone press-up, Prone hip extension |
-| **Hip & knee rehab** | 18 | Seated hip march, Reverse clam, Side-step with a band, Quad set, heel on a towel, Short-arc knee extension, Heel slide, Seated knee extension, Straight-leg raise, Standing quad stretch, Lateral step-down, Step-up, Sit to stand, Prone hip extension, Side-lying hip adduction, Side-lying hip abduction, Side-lying clam, Standing hip extension, Glute bridge |
+| **Back & neck rehab** | 13 | Chin tuck, Neck turn, Pelvic tilt, Knee rolls, Bird dog, Bird dog, arm only, Bird dog, leg only, Bird dog, drawing squares, Dead bug, arms only, Dead bug, one leg at a time, Knee to chest, Prone press-up, Prone hip extension |
+| **Hip & knee rehab** | 21 | Seated hip march, Reverse clam, Clam, top leg level, Clam, hip straight, Side-step with a band, Quad set, heel on a towel, Short-arc knee extension, Heel slide, Seated knee extension, Straight-leg raise, Standing quad stretch, Lateral step-down, Step-up, Sit to stand, Prone hip extension, Side-lying hip adduction, Side-lying hip abduction, Side-lying clam, Standing hip extension, Glute bridge, Marching bridge |
 | **Ankle rehab** | 8 | Ankle pump, Towel calf stretch, Standing calf stretch, Bent-knee calf stretch, Heel raise, Heel drop off a step, Toe raise, Single-leg stance |
 | **Cardio** | 5 | Treadmill walk, Treadmill run, Air bike, Rowing machine, Stair climber |
 <!-- /made -->
@@ -105,14 +106,14 @@ npm run dev
 | Check | What fails it |
 |---|---|
 | `npm run check:evidence` | A quote that is not in its source word for word, a retracted paper, or an exercise with fewer than two cited claims |
-| `npm run check:moves` | On either athlete: a joint past its limit, skin through equipment or floor, a hand off the bar, a raised or bent-back thumb, a finger off the surface the hand lies on, a set that freezes at the top, a jump between frames, a joint moving faster than a person's can, skin out of place in a fast movement, or a missed technique standard. Tested at both ends of every slider and load |
+| `npm run check:moves` | On either athlete: a joint past its limit, skin through equipment or floor, a hand off the bar, a raised or bent-back thumb, a finger off the surface the hand lies on, a bent arm where the source says straight, a set that freezes at the top, a jump between frames, a joint moving faster than a person's can, skin out of place in a fast movement, or a missed technique standard. Tested at both ends of every slider and load |
 | `npm run check:lab` | An angle that no recorded person showed, in 10 exercises and in walking and running, compared with open motion-capture recordings |
-| `npm run check:coach` | An answer without a source, or an emergency sign that is not answered first |
+| `npm run check:coach` | An answer without a source, an emergency sign that is not answered first, or a progression level with no claim behind it |
 | `npm run check:fits` | A stored body position that differs from a fresh measurement |
 | `npm run check:app`, `check:studio` | A broken control in a real browser, at desktop and phone sizes |
 | `npm run check:readme` | A number on this page that no longer matches the project |
 
-Sources include clinical guidelines and systematic reviews, studies on PubMed, the American Academy of Orthopaedic Surgeons, the NHS, the US Army training manual, US Marine Corps demonstration films, the American Council on Exercise, the National Academy of Sports Medicine, the International Sports Sciences Association and open excerpts from Human Kinetics books. [How a movement is held to its standard](docs/ATLAS.md#how-a-movement-is-held-to-its-standard).
+Sources include clinical guidelines and systematic reviews, studies on PubMed, the American Academy of Orthopaedic Surgeons, the NHS, the US Army training manual, US Marine Corps demonstration films, the American Council on Exercise, the National Academy of Sports Medicine, the International Sports Sciences Association, FIFA's 11+ warm-up manual and open excerpts from Human Kinetics books. [How a movement is held to its standard](docs/ATLAS.md#how-a-movement-is-held-to-its-standard).
 
 ## How it stays quick
 

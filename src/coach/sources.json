@@ -327,6 +327,14 @@
   "url": "https://doi.org/10.1519/JSC.0b013e31818546bb",
   "pmid": "19002072"
  },
+ "19154838": {
+  "t": "Exercises for spine stabilization: motion/motor patterns, stability progressions, and clinical technique",
+  "a": "McGill and Karpowicz",
+  "j": "Arch Phys Med Rehabil",
+  "y": 2009,
+  "url": "https://doi.org/10.1016/j.apmr.2008.06.026",
+  "pmid": "19154838"
+ },
  "19181982": {
   "t": "Motion of the shoulder complex during multiplanar humeral elevation",
   "a": "Ludewig et al.",
@@ -519,6 +527,14 @@
   "url": "https://doi.org/10.1123/jsr.20.4.428",
   "pmid": "22012497"
  },
+ "22034614": {
+  "t": "Electromyographic analysis of gluteus medius and gluteus maximus during rehabilitation exercises",
+  "a": "Boren et al.",
+  "j": "Int J Sports Phys Ther",
+  "y": 2011,
+  "url": "https://pubmed.ncbi.nlm.nih.gov/22034614/",
+  "pmid": "22034614"
+ },
  "22075193": {
   "t": "A kinematic method for footstrike pattern detection in barefoot and shod runners",
   "a": "Altman and Davis",
@@ -678,6 +694,14 @@
   "y": 2013,
   "url": "https://pubmed.ncbi.nlm.nih.gov/24377067/",
   "pmid": "24377067"
+ },
+ "24427426": {
+  "t": "Core stability training for injury prevention",
+  "a": "Huxel Bliven and Anderson",
+  "j": "Sports Health",
+  "y": 2013,
+  "url": "https://doi.org/10.1177/1941738113481200",
+  "pmid": "24427426"
  },
  "24560168": {
   "t": "Different hip rotations influence hip abductor muscles activity during isometric side-lying hip abduction in subjects with gluteus medius weakness",
@@ -1439,6 +1463,14 @@
   "url": "https://doi.org/10.1136/bjsports-2018-100045",
   "pmid": "30808663"
  },
+ "30849105": {
+  "t": "Effects of 8-week core training on core endurance and running economy",
+  "a": "Hung et al.",
+  "j": "PLoS One",
+  "y": 2019,
+  "url": "https://doi.org/10.1371/journal.pone.0213158",
+  "pmid": "30849105"
+ },
  "30855781": {
   "t": "Anatomy, Bony Pelvis and Lower Limb, Gluteus Maximus Muscle",
   "a": "Elzanie and Borger",
@@ -1583,6 +1615,14 @@
   "url": "https://doi.org/10.1016/j.jbiomech.2020.109649",
   "pmid": "32019680"
  },
+ "32048007": {
+  "t": "Progressions of core stabilization exercises based on postural control challenge assessment",
+  "a": "Vera-Garcia et al.",
+  "j": "Eur J Appl Physiol",
+  "y": 2020,
+  "url": "https://doi.org/10.1007/s00421-020-04313-9",
+  "pmid": "32048007"
+ },
  "32132843": {
   "t": "Gluteus Maximus Activation during Common Strength and Hypertrophy Exercises: A Systematic Review",
   "a": "Neto et al.",
@@ -1614,6 +1654,14 @@
   "y": 2020,
   "url": "https://doi.org/10.1080/15438627.2020.1777552",
   "pmid": "32567954"
+ },
+ "32751640": {
+  "t": "Short-Term Compound Training on Physical Performance in Young Soccer Players",
+  "a": "Trecroci et al.",
+  "j": "Sports (Basel)",
+  "y": 2020,
+  "url": "https://doi.org/10.3390/sports8080108",
+  "pmid": "32751640"
  },
  "32778907": {
   "t": "Active heel-slide exercise therapy facilitates the functional and proprioceptive enhancement following total knee arthroplasty compared to continuous passive motion",
@@ -1975,6 +2023,14 @@
   "url": "https://doi.org/10.1002/14651858.CD013258.pub2",
   "pmid": "36893804"
  },
+ "36910682": {
+  "t": "Gluteus medius muscle strengthening exercise effects on medial longitudinal arch height in individuals with flexible flatfoot: a randomized controlled trial",
+  "a": "Engkananuwat and Kanlayanaphotporn",
+  "j": "J Exerc Rehabil",
+  "y": 2023,
+  "url": "https://doi.org/10.12965/jer.2244572.286",
+  "pmid": "36910682"
+ },
  "36958952": {
   "t": "Supervised Exercise Training for Chronic Heart Failure With Preserved Ejection Fraction: A Scientific Statement From the American Heart Association and American College of Cardiology",
   "a": "Sachdev et al.",
@@ -2118,6 +2174,14 @@
   "y": 2024,
   "url": "https://doi.org/10.1016/j.jshs.2024.05.002",
   "pmid": "38735533"
+ },
+ "38863599": {
+  "t": "Shoulder Taps: Relationships Between a New Movement Screening Assessment with Body Composition and Physical Fitness in Law Enforcement Recruits",
+  "a": "Heredia et al.",
+  "j": "Int J Exerc Sci",
+  "y": 2024,
+  "url": "https://doi.org/10.70252/DFRS6310",
+  "pmid": "38863599"
  },
  "38863787": {
   "t": "Does Box Height Matter? A Comparative Analysis of Box Height on Box Jump Performance in Men and Women",
@@ -2350,6 +2414,14 @@
   "y": 2026,
   "url": "https://doi.org/10.3389/fresc.2026.1933740",
   "pmid": "42835374"
+ },
+ "42940426": {
+  "t": "Effects of Adding a Structured Exercise Programme to Ergonomics Training in Women Dairy Farmers: A Randomised Controlled Trial",
+  "a": "Şevgin et al.",
+  "j": "Healthcare (Basel)",
+  "y": 2026,
+  "url": "https://doi.org/10.3390/healthcare14203381",
+  "pmid": "42940426"
  },
  "dvslam": {
   "t": "Med ball slam (demonstration film)",
@@ -3168,5 +3240,30 @@
   "a": "US Marine Corps Training and Education Command",
   "y": 2017,
   "url": "https://www.dvidshub.net/video/548454/dumbbell-lateral-squat"
+ },
+ "fifa11": {
+  "t": "The “11+”: a complete warm-up programme to prevent injuries, manual",
+  "a": "FIFA Medical Assessment and Research Centre (F-MARC)",
+  "url": "https://www.horacemann.org/uploaded/Athletics/sportsmedicine/strengthconditioning/11plus_workbook_fifa.pdf"
+ },
+ "nasmplank": {
+  "t": "The plank: coaching, progressions and variations for every client",
+  "a": "National Academy of Sports Medicine",
+  "url": "https://www.nasm.org/resource-center/blog/training/the-plank-coaching-progressions-and-variations-for-every-client"
+ },
+ "dcstab": {
+  "t": "Spine stabilization and exercise (review of McGill and Karpowicz, 2009)",
+  "a": "Dynamic Chiropractic",
+  "url": "https://dynamicchiropractic.com/article/54182-spine-stabilization-and-exercise"
+ },
+ "watkins": {
+  "t": "Trunk stabilization program (Watkins-Randall scale)",
+  "a": "R. G. Watkins, spine surgeon",
+  "url": "https://www.drpetrigliano.com/wp-content/uploads/2024/06/Watkins-Randall-Core-Stabilization-Program.pdf"
+ },
+ "orthonc": {
+  "t": "Bridging progression",
+  "a": "Orthopaedic Specialists of North Carolina",
+  "url": "https://orthonc.com/uploads/pdf/Bridging_Progression.pdf"
  }
 }

@@ -57,6 +57,11 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px;
 
 #busy { position: fixed; } #loading { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; background: var(--set); text-align: center; transition: opacity .5s ease, visibility .5s; } #loading[hidden] { display: grid !important; opacity: 0; visibility: hidden; pointer-events: none; } #loading b { font-size: clamp(96px, 26vw, 300px); font-weight: 900; font-stretch: 62%; line-height: .8; letter-spacing: -.01em; } #loading p { margin-top: 22px; padding: 0 20px; font-variant-numeric: tabular-nums; }
 #loading.under { z-index: auto; inset: 66px var(--side) 118px 330px; } #loading.under b { font-size: clamp(56px, 12vw, 190px); } @media (max-width: 1280px) { #loading.under { left: 0; } } @media (max-width: 860px) { #loading.under { inset: 74px 0 52vh; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ladder { margin: 12px 0 14px; } .ladder button { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; width: 100%; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--rule); } .ladder li:last-child button { border-bottom: 1px solid var(--rule); }
+.ladder b { font-weight: 600; } .ladder [aria-current] b, .ladder [aria-current] .num { font-weight: 900; } .ladder [aria-current] b::after { content: "On show"; margin-left: 10px; font-size: 13px; font-weight: 500; color: var(--soft); white-space: nowrap; }
+.rungs { display: flex; align-items: flex-end; gap: 3px; height: 22px; } .rungs s { width: 5px; height: calc(7px + var(--h, 0) * 3px); background: var(--rule); } .rungs s.on { background: var(--ink); } .rungs s:nth-child(2) { --h: 1; } .rungs s:nth-child(3) { --h: 2; } .rungs s:nth-child(4) { --h: 3; } .rungs s:nth-child(5) { --h: 4; }
+#list small { position: relative; font-size: 12px; font-weight: 500; opacity: .8; font-variant-numeric: tabular-nums; margin-left: 5px; white-space: nowrap; }
 @media (hover: hover) { .words button:hover, #tabs [role=tab]:hover { opacity: 1; } #list button:hover, .day button:hover { text-decoration: underline 2px; text-underline-offset: 4px; } }
 
 @media (max-width: 1280px) {

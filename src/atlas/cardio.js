@@ -17,7 +17,7 @@ function stride( e, G, run ) {
 	const D = e.D, tilt = ( x ) => G.tilt ? curve( G.tilt, x ) : 13, /* not in the running data: with this tilt the thighs swing through the same angles to the vertical as those of ten other runners ( gait.json, riseSource ) */ N = 100, ank = [], base = e.footQ( 'L', run ? 3 : 7 );
 	// a sole with a curved, stiff front rolls over its rocker: the ball bends less, and the last of the stance is on the tip of the shoe
 	const { spring = 0, flex = 1 } = e.h.shoe, roll = ( x, ft, t ) => spring > 0 ? lerp( t, clamp( ( - ft - spring - 12 ) / flex, 0, t ), smooth( x, off * 0.72, off * 0.95 ) ) : t;
-	const toe = ( x, ft ) => roll( x, ft, clamp( - ft, 0, 46 ) ) * ( 1 - smooth( x, off - 0.02, off + 0.16 ) );
+	const toe = ( x, ft ) => roll( x, ft, clamp( - ft, 0, 46 ) ) * ( 1 - smooth( x, off + ( run ? 0.02 : - 0.02 ), off + ( run ? 0.22 : 0.16 ) ) ); // a runner's toes stay bent until they are clear of the ground
 	const off = run ? 0.36 : 0.62; // toe-off: walking about 60 % of the cycle, running before 40 %
 	// a chosen angle of the foot at landing changes the last of the swing and the first moments on the ground, and nothing else
 	const own = curve( G.hip, 0 ) - tilt( 0 ) - curve( G.knee, 0 ) + curve( G.ankle, 0 ), lands = ( u ) => { const x = wrap( u ); return ( ( e.S.strike ?? own ) - own ) * ( x > 0.5 ? smooth( x, 0.84, 0.97 ) : 1 - smooth( x, 0.01, 0.11 ) ); };
@@ -53,7 +53,7 @@ function gait( e, p, top ) {
 
 		const x = wrap( p + ( i ? 0.5 : 0 ) ), g = R.at( x, curve( R.heel, x ) ), st = smooth( x, 0, 0.08 ) * ( 1 - smooth( x, R.off * 0.72, R.off + 0.02 ) ), plan = R.z0 - R.v * ( x > 0.9 ? x - 1 : x ), a = g.a.clone(); a.z = lerp( a.z, plan, clamp( st, 0, 1 ) );
 		const q = e.footQ( s, run ? 3 : 7 ).multiply( eul( - g.ft, 0, - sg( i ) * tip( x, R.off, run ) ) ), y = hy + R.side( x ) + a.y; const lo = y + g.under, clear = top + R.clear( x ), fix = lo < clear || x < R.off * 0.97 ? clear - lo : ( clear - lo ) * ( 1 - smooth( x, R.off * 0.97, R.off + 0.06 ) );
-		return { at: V( sg( i ) * ( run ? 0.035 : 0.062 ), y + fix, S.z + a.z ), q, pole: V( sg( i ) * 0.08, 0.1, 1.4 ), toes: g.t };
+		return { at: V( sg( i ) * ( run ? 0.035 : 0.062 ), y + fix, S.z + a.z ), q, pole: V( sg( i ) * 0.08, 0.1, 1.4 ), toes: g.t, lay: 1 - smooth( x, R.off, R.off + 0.1 ) * ( 1 - smooth( x, 0.92, 0.99 ) ) }; // in the air no toe looks for the ground
 
 	} );
 	const swing = Math.cos( ( p - 0.0 ) * 2 * Math.PI ); // arms swing against the legs

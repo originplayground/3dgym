@@ -112,6 +112,12 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 				#else
 					vec2 sk = vMapUv * 1.62; float zone = 0.55;
 				#endif
+				#ifndef HEAD
+					{ // soles: thick, paler skin of one even tone, a little pink; the painted sheets have them blotched and yellow
+						float so = smoothstep( 0.115, 0.075, vRest.y ) * smoothstep( 0.45, -0.25, vRestN.y ); vec3 wide = texture2D( map, vMapUv, 5.0 ).rgb, c = diffuseColor.rgb; float l = mix( dot( wide, vec3( 0.3, 0.6, 0.1 ) ), dot( c, vec3( 0.3, 0.6, 0.1 ) ), 0.45 );
+						l = l / ( 1.0 + 0.55 * l ); diffuseColor.rgb = mix( c, l * vec3( 1.55, 0.80, 0.55 ), so * smoothstep( 0.02, 0.12, l ) );
+					}
+				#endif
 				{ // pigment: freckles, moles, paler patches the same on both sides
 					vec3 own = diffuseColor.rgb; float fk = clamp( spots( sk * 190.0, uSpots.x * zone * 0.85, 0.34, 0.6 ) + 0.75 * spots( sk * 120.0 + 5.0, uSpots.x * zone * 0.45, 0.28, 0.55 ), 0.0, 1.0 ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.62, 0.43, 0.32 ), fk * min( 1.0, uSpots.x * 1.6 ) * 0.85 );
 					if ( uSpots.y > 0.0 ) { float ml = spots( sk * 19.0 + 2.0, uSpots.y * 0.42, 0.062, 0.22 ); diffuseColor.rgb = mix( diffuseColor.rgb, own * vec3( 0.26, 0.17, 0.13 ), ml ); }

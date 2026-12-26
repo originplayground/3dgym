@@ -207,6 +207,7 @@ def build(who):
     hd, bim = sheets(im, c.get('bodySkin', c['skin']))
     for k, f in (c.get('skins', {}) if KIT == 'studio' else {}).items():  # other complexions to choose from, fetched when chosen
         a, b = sheets(Image.open(f'{RAW}/{f}').convert('RGB'), f); a.resize((1152, 2208), Image.LANCZOS).save(f'{OUT}/{who}-skin-{k}-head.webp', quality=82, method=6); b.resize((1536, 1536), Image.LANCZOS).save(f'{OUT}/{who}-skin-{k}-body.webp', quality=80, method=6)
+    if os.environ.get('SKINS'): raise SystemExit  # only the other complexions were asked for
     nr = height_normal(bim, 5.)
     if studio: nr = relief(nr, f'{RAW}/skins/mindfront_skin_male_african_middleage/skin_male_african_middleage_NRM.png', at, .62 if who == 'male' else .34)
     nh = crop(Image.open(f'{RAW}/{c["normal"]}').convert('RGB')).resize((1024, 1964), Image.LANCZOS) if c.get('normal') else height_normal(crop(im).resize((1024, 1964), Image.LANCZOS), 5.)
@@ -363,9 +364,10 @@ def even(b, seen, at):
     lin = np.clip(b, 0, 1) ** 2.2; k = np.asarray(Image.fromarray(seen).resize((2048, 2048))) if seen.shape[0] != 2048 else seen; n = b.shape[0]; k = np.asarray(Image.fromarray((k * 255).astype('u1')).resize((n, n))) > 127; on = np.asarray(Image.fromarray((at['on'] * 255).astype('u1')).resize((n, n))) > 127; limb = (np.arange(n)[:, None] < .845 * n) & on & k
     def low(s): m = gaussian_filter(limb.astype(float), s) + 1e-6; return np.stack([gaussian_filter(lin[..., c] * limb, s) for c in range(3)], 2) / m[..., None]
     lo = low(n * .0034); y = np.arange(n)[:, None] / n; tone = np.median(lin[limb & (y < .30)], 0); fade = np.clip((.845 - y) / .06, 0, 1)[..., None] * (1 - np.asarray(Image.fromarray((upneck(at) * 255).astype('u1')).resize((n, n)))[..., None] / 255.); out = lin * np.clip(tone / np.maximum(lo, 1e-4), .40, 2.4) ** (.94 * fade * limb[..., None])
-    lum = float(tone @ [.3, .6, .1]); light = np.clip((lum - .06) / .30, 0, 1); deep = np.array([.74, .70, .68]) * (1 - light) + np.array([.95, .74, .69]) * light; knee, elbow = [np.asarray(Image.fromarray((v * 255).astype('u1')).resize((n, n))) / 255. for v in joints3d(at)]
+    lum = float(tone @ [.3, .6, .1]); light = np.clip((lum - .06) / .30, 0, 1); deep = np.array([.74, .70, .68]) * (1 - light) + np.array([.96, .83, .79]) * light; knee, elbow = [np.asarray(Image.fromarray((v * 255).astype('u1')).resize((n, n))) / 255. for v in joints3d(at)]
     # the front of the chest is plain skin on every sheet
     p, jt = at['p'], at['jt']; ch = (np.abs(p[..., 0]) < .19) & (p[..., 1] < jt['spine01'][1] + .045) & (p[..., 1] > jt['spine03'][1] - .03) & (p[..., 2] > .02); ch = np.asarray(Image.fromarray((np.nan_to_num(ch) * 255).astype('u1')).resize((n, n))) / 255.; ch = gaussian_filter(ch, n * .006)[..., None]; out = out * (1 - ch) + tone * ch
+    kz = gaussian_filter(np.clip((knee + elbow) * 2, 0, 1), n * .008)[..., None]; kz = np.clip(kz * 1.6, 0, 1); grey = (out @ np.array([.3, .6, .1])) / lum; out = out * (1 - kz) + tone * np.clip(grey, .80, 1.12)[..., None] * kz  # some sheets have scraped-red knees painted in: only light and dark are kept there
     rng = np.random.default_rng(2); mott = gaussian_filter(rng.standard_normal((n, n)), n * .004); mott = np.clip(.8 + .35 * mott / mott.std(), .3, 1.3); a = np.clip((knee * .75 + elbow * .8) * mott, 0, 1)[..., None]; out = out * (1 - a) + out * deep * a
     blot = np.stack([sum(v / v.std() for v in [gaussian_filter(rng.standard_normal((n, n)), n * k) for k in (.010, .0035, .0014)]) / 1.7 for _ in range(2)], 2); out *= 1 + np.stack([blot[..., 0] * .012, blot[..., 0] * .012 - blot[..., 1] * .018, blot[..., 0] * .012 - blot[..., 1] * .020], 2) * limb[..., None]  # blood under the skin is never even
     core = distance_transform_edt(on) > 3.5; i = distance_transform_edt(~core, return_indices=True, return_distances=False); out = out[i[0], i[1]]  # no background colour bleeds in at the seams

@@ -32,7 +32,7 @@ await Promise.all( [ 'male', 'female' ].map( async ( who ) => {
 		for ( const k of [ 'curl', 'squat', 'pulldown', 'singlelegrdl', 'hamstretch' ].filter( Boolean ) ) { if ( ! await page.evaluate( ( k ) => window.__keys.includes( k ), k ) ) continue; const w = await run( '__whole', k ), lit = Math.max( ...w.work, ...w.draw ), want = Math.max( ...Object.values( w.now ).flat().map( Number ).filter( Number.isFinite ) ); t( w.seen && w.scan > 2, `${ who } ${ k }: the muscles are drawn` ); t( Math.abs( lit - Math.min( 1, want ) ) < 0.15, `${ who } ${ k }: brightest part ${ lit.toFixed( 2 ) }, the exercise says ${ want.toFixed( 2 ) }` ); }
 
 	}
-	if ( on( 'cloth' ) && shard === 1 ) for ( const p of [ 0, 1 ] ) for ( const [ at, deg, n ] of await run( '__smooth', 'curl', p ) ) t( n > 5 && deg < ( who === 'female' && at !== 'middle' ? 8 : 4 ), `${ who } cloth at the ${ at }: bends ${ deg.toFixed( 1 ) }° between two facets (under 8 on a curved chest, 4 on a flat one: no detail of the skin prints through)` );
+	if ( on( 'cloth' ) && shard === 1 ) for ( const p of [ 0, 1 ] ) for ( const [ at, deg, n ] of await run( '__smooth', 'curl', p ) ) t( n > 5 && deg < 4, `${ who } cloth at the ${ at }: bends ${ deg.toFixed( 1 ) }° between two facets (under 4: no detail of the skin prints through)` );
 	if ( on( 'cloth' ) ) { for ( const k of [ 'curl', 'squat', 'pulldown', 'reverselunge', 'run', 'birddog', 'press', 'ohsquat' ].filter( ( _, i ) => i % of === shard - 1 ) ) { const w = await run( '__peep', k ); t( w.cloth > 10000, `${ who } ${ k }: ${ w.cloth } pixels of cloth looked at` ); t( ! w.out.length, `${ who } ${ k }: skin shows through the cloth ${ JSON.stringify( w.out.slice( 0, 4 ) ) }` ); } }
 	await page.close();
 

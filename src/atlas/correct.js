@@ -3,7 +3,7 @@
 // delta mush, swell the working muscles, let the clothes slide and buckle over it, and store the difference to plain skinning as morph targets.
 // The arithmetic runs in a worker (shape.worker.js, spoken to by shaper.js) so that the picture never waits for it; here is the arithmetic itself.
 import * as THREE from 'three';
-import { moulded, carrier, BLUR } from '../humans/tailor.js';
+import { moulded, carrier, even, BLUR } from '../humans/tailor.js';
 import { Flesh, touchOf } from './flesh.js';
 
 const LOOSE = { top: 0.8, base: 0.45, socks: 0.5, crew: 1.35, short: 1.2, tank: 0.55, tights: 0.4 }, KEEP = /^(head|jaw|eye|finger|metacarpal|toe)/, STEPS = 16, FINE = 4; // fingers are thin: they are smoothed over a few millimetres, not over a few centimetres
@@ -63,7 +63,7 @@ export class Correctives {
 	}
 
 	hung( P ) { return new Map( this.softs.map( ( s ) => [ s, carrier( P, this.tri, s, ( x ) => smoothen( x, this.g, BLUR ), normals ) ] ) ); }
-	support( P ) { return moulded( { who: this.h.who, P, tri: this.tri, n: this.n, on: this.done, s1: this.h.pose.r( 'spine01' ), s3: this.h.pose.r( 'spine03' ), navel: true } ); }
+	support( P ) { const s = moulded( { who: this.h.who, P, tri: this.tri, n: this.n, on: this.done, s1: this.h.pose.r( 'spine01' ), s3: this.h.pose.r( 'spine03' ), navel: true } ); this.flat = s.flat; return s; }
 
 	/** Which muscle bellies rise. use: the exercise's muscle list. */
 	belly( use = {} ) {
@@ -153,6 +153,7 @@ export class Correctives {
 			for ( let j = 0; j < m; j ++ ) { const o = j * 3, dx = x[ o ] - y[ o ], dy = x[ o + 1 ] - y[ o + 1 ], dz = x[ o + 2 ] - y[ o + 2 ], h = dx * u[ o ] + dy * u[ o + 1 ] + dz * u[ o + 2 ], hc = Math.min( Math.max( h, p.thick[ j ] ), p.off[ j ] + ( p.g.userData?.soft ? 0.002 : 0.013 * loose ) ) - h * 0.9; x[ o ] = y[ o ] + dx * 0.9 + u[ o ] * hc; x[ o + 1 ] = y[ o + 1 ] + dy * 0.9 + u[ o + 1 ] * hc; x[ o + 2 ] = y[ o + 2 ] + dz * 0.9 + u[ o + 2 ] * hc; }
 
 		}
+		if ( p.g.userData?.soft && this.flat ) for ( const k of p.lie ??= this.flat.map( ( r ) => { let q = - 1, d = 0.01; for ( let j = 0; j < m; j ++ ) { const o = p.map[ p.rep[ j ] ] * 3, l = Math.hypot( this.P[ o ] - this.P[ r * 3 ], this.P[ o + 1 ] - this.P[ r * 3 + 1 ], this.P[ o + 2 ] - this.P[ r * 3 + 2 ] ); if ( l < d ) { d = l; q = j; } } return q; } ).filter( ( j ) => j >= 0 ) ) even( x, x.slice(), p.tri, p.all ??= new Uint8Array( m ).fill( 1 ), m, k );
 		const nn = normals( x, p.tri ), a3 = new Float32Array( m * 3 ), b3 = new Float32Array( m * 3 ); for ( let j = 0; j < m; j ++ ) { const o = j * 3; this.back( B, p.map[ p.rep[ j ] ], x[ o ], x[ o + 1 ], x[ o + 2 ], nn[ o ], nn[ o + 1 ], nn[ o + 2 ], p.P, p.N, j, a3, b3 ); }
 		const dp = new Float32Array( p.count * 3 ), dn = new Float32Array( p.count * 3 ); for ( let i = 0; i < p.count; i ++ ) for ( let c = 0; c < 3; c ++ ) { dp[ i * 3 + c ] = a3[ p.weld[ i ] * 3 + c ]; dn[ i * 3 + c ] = b3[ p.weld[ i ] * 3 + c ]; } return [ dp, dn ];
 

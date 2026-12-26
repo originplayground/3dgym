@@ -67,7 +67,7 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 
 		Object.assign( s.uniforms, u );
 		s.vertexShader = ( head ? '#define HEAD\n' : '#define GEAR\n' ) + s.vertexShader.replace( '#include <common>', '#include <common>\n' + VARY_V ).replace( '#include <begin_vertex>', VARY_SET )
-			.replace( '#include <project_vertex>', '#include <project_vertex>\n{ vec4 under = projectionMatrix * vec4( mvPosition.xy, mvPosition.z - 0.012 * smoothstep( 0.003, - 0.002, _field.x ), 1.0 ); gl_Position.z = under.z / under.w * gl_Position.w; }' ); // skin that lies under cloth is drawn a little behind it, so it can never print through where the body bends
+			.replace( '#include <project_vertex>', '#include <project_vertex>\n{ vec4 under = projectionMatrix * vec4( mvPosition.xy, mvPosition.z - 0.009 * smoothstep( 0.005, - 0.001, _field.x ), 1.0 ); gl_Position.z = under.z / under.w * gl_Position.w; }' ); // skin that lies under cloth is drawn a little behind it, so it can never print through where the body bends
 		s.fragmentShader = ( head ? '#define HEAD\n' : '#define GEAR\n' ) + ( detail ? '#define DETAIL\n' : '' ) + s.fragmentShader
 			.replace( '#include <common>', /* glsl */`#include <common>
 				varying vec4 vField; varying vec3 vRest, vRestN;
@@ -294,7 +294,7 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 					if ( hem < 0.0 ) discard;
 				#endif
 				vec3 col = cA; gRough = 0.86; gG = vec2( 0.0 ); gRib = vec2( 0.0, 1.0 ); gRibU = 0.0; gShade = 1.0; gH = 0.0;
-				gUv = ( an.x > an.z ? vRest.zy : vRest.xy ) * 46.0; float knit = 1.0;
+				gUv = ( an.y > max( an.x, an.z ) * 1.05 ? vRest.xz : an.x > an.z ? vRest.zy : vRest.xy ) * 46.0; float knit = 1.0; // seen from the side it faces, so that no thread is drawn out over the shoulder
 				#if KIND == 0
 					turned = vField.w; float nk = vField.z, seam = line( vField.y, 0.0007 );
 					float collar = 1.0 - smoothstep( 0.0205, 0.0215, nk );
@@ -424,7 +424,7 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 					#endif
 					col *= mix( 1.0, mix( 0.84, 1.05, kn4.b ), knit ); col *= mix( 0.66, 1.06, gRib.y ); col *= gShade;
 				#endif
-				if ( ! gl_FrontFacing ) col *= 0.45; // inside of the cloth, in the shade of the body it lies on
+				if ( ! gl_FrontFacing ) col *= 0.68; // inside of the cloth, in the shade of the body it lies on
 				diffuseColor.rgb = col;
 			` )
 			.replace( '#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;' )

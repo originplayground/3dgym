@@ -8,7 +8,7 @@
 //   node tools/check-mechanisms.mjs --asset leg-press-45[,smith-machine]
 //   node tools/check-mechanisms.mjs --no-stills       skip the before/after stills
 //
-// Own vite server on a free port, one headless browser, closed at the end.
+// Own vite server on a free port, a new headless browser for every step.
 // Stills: renders/mechanisms/<asset>-before.png / -after.png (+ results.json). Exit 1 on any failure.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -2111,8 +2111,8 @@ const server = await createServer( { root, configFile: join( root, 'vite.config.
 await server.listen();
 const base = server.resolvedUrls.local[ 0 ].replace( /\/$/, '' );
 if ( /:5180$/.test( base ) ) throw new Error( 'refusing to use port 5180 (a dev server is reserved on that port)' );
-const browser = await chromium.launch( { executablePath: process.env.CHROMIUM, headless: true, args: process.platform === 'win32' ? [ '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist' ] : [ '--use-angle=swiftshader', '--enable-unsafe-swiftshader' ] } );
-let fail = 0;
+const launch = () => chromium.launch( { executablePath: process.env.CHROMIUM, headless: true, args: process.platform === 'win32' ? [ '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist' ] : [ '--use-angle=swiftshader', '--enable-unsafe-swiftshader' ] } );
+let browser, fail = 0;
 const report = { created: new Date().toISOString(), assets: {} };
 const log = ( c, msg ) => {
 
@@ -2124,10 +2124,11 @@ const log = ( c, msg ) => {
 try {
 
 	let page, errors = [];
-	// every step really starts in a new tab: reloading one whose drawing is still queued after a long Play can stall for minutes on a computer without a graphics card
+	// every step starts in a new browser: after a long Play the drawing still queued is shared by all its tabs, and on a computer without a graphics card the next page can wait minutes for it
 	const fresh = async () => {
 
-		await page?.close();
+		await browser?.close();
+		browser = await launch();
 		page = await browser.newPage( { viewport: { width: 1280, height: 720 } } );
 		page.on( 'pageerror', ( e ) => errors.push( String( e ) ) );
 		page.on( 'console', ( m ) => {
@@ -2327,7 +2328,7 @@ try {
 
 } finally {
 
-	await browser.close();
+	await browser?.close();
 	await server.close();
 
 }

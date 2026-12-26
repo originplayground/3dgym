@@ -8,8 +8,6 @@ import { EXERCISES, assess, defaults, limits, tempoOf } from './library.js';
 import { Shaper } from '../atlas/shaper.js';
 import { namesOf, workOf } from '../atlas/work.js';
 import { Glow } from '../atlas/glow.js';
-import { Correctives } from '../atlas/correct.js';
-import { MuscleMap } from '../atlas/muscles.js';
 import { MOVES } from '../atlas/catalogue.js';
 import { setOf } from './sets.js';
 
@@ -40,14 +38,13 @@ export class Athlete {
 
 		const r = this.recipe = complete( { ...recipe, who: this.human.who } ), H = this.human, X = EXERCISES[ r.exercise ], key = `${ r.exercise }-${ r.load }`, rig = this.rigs[ key ] ??= await X.rig( H, r.load ), late = () => this.recipe !== r;
 		if ( late() ) return this.recipe; // a newer edit overtook this one
-		this.human.see( this.glass ); const shod = await this.editor.wear( r.look.shoeCut ); if ( late() ) return this.recipe; const dressed = this.editor.dress( r.look ) || shod, live = X.move || this.editor.tailored; if ( dressed ) { this.stop?.(); this.shaper?.w?.terminate(); this.shaper = null; this.sig = null; this.glow?.refit(); this.map = this.ch = this.laid = null; }
-		if ( ! live ) { await this.editor.exercise( r.exercise ); H.ease = 1; this.stop?.(); if ( late() ) return this.recipe; }
+		this.human.see( this.glass ); const shod = await this.editor.wear( r.look.shoeCut ); if ( late() ) return this.recipe; const dressed = this.editor.dress( r.look ) || shod; if ( dressed ) { this.stop?.(); this.shaper?.w?.terminate(); this.shaper = null; this.sig = null; this.glow?.refit(); this.ch = this.laid = null; }
 		const moved = this.editor.set( r.shape ), sig = JSON.stringify( [ key, r.form, r.look.shoeCut ] ); H.adorn( r.look, JSON.stringify( this.editor.values ) );
 		if ( moved || shod || sig !== this.sig ) {
 
 			if ( H.hair ) H.hair.backZ = undefined; let lift; if ( X.move ) { lift = await X.on( H, rig, r.form, r.load ); Object.assign( lift, { startsTop: lift.startsTop ?? X.startsTop, stick: lift.stick ?? X.stick, period: lift.period ?? X.period } ); } else lift = X.on( H, rig, r.form );
 			if ( rig !== this.rig ) { if ( this.rig ) this.group.remove( this.rig ); this.group.add( this.rig = rig ); for ( const k of Object.keys( this.rigs ).slice( 0, - 4 ) ) if ( this.rigs[ k ] !== rig ) { this.rigs[ k ].traverse( ( o ) => o.geometry?.dispose() ); delete this.rigs[ k ]; } }
-			if ( this.doing !== r.exercise ) this.perf = null; this.doing = r.exercise; this.sig = sig; this.lift = lift; this.report = assess( r.exercise, lift, 0 ); this.back = H.hair?.backZ; this.fr = X.move ? lift.frame() : null; if ( this.perf ) this.perf.press = lift; if ( live ) this.flesh( X, sig );
+			if ( this.doing !== r.exercise ) this.perf = null; this.doing = r.exercise; this.sig = sig; this.lift = lift; this.report = assess( r.exercise, lift, 0 ); this.back = H.hair?.backZ; this.fr = X.move ? lift.frame() : null; if ( this.perf ) this.perf.press = lift; this.flesh( X, sig );
 
 		}
 
@@ -56,7 +53,7 @@ export class Athlete {
 
 	}
 
-	/** Muscle, creases and cloth for an atlas exercise are worked out for this body, in a worker; the picture does not wait. onflesh() when they are on. */
+	/** Muscle, creases and cloth and soft hands are worked out for this body and every exercise, in a worker; the picture does not wait. onflesh() when they are on. */
 	flesh( X, id ) {
 
 		this.stop?.(); let off = false; this.stop = () => { off = true; }; const H = this.human, move = this.lift; if ( ! this.shaper || this.editor.ex ) { this.shaper?.w?.terminate(); this.editor.bare(); this.shaper = new Shaper( H, this.editor ); this.shaper.edit( this.editor ); H.ease = 0; }
@@ -70,7 +67,7 @@ export class Athlete {
 		if ( ! on && ! this.glow ) return; const key = this.doing, X = MOVES[ key ], g = this.glow ??= new Glow( this.human );
 		if ( on && this.laid !== this.sig ) {
 
-			const ch = this.ch?.of === key ? this.ch.ch : EXERCISES[ key ].move || this.editor.tailored ? null : ( this.ch = { of: key, ch: ( this.map ??= new MuscleMap( new Correctives( this.editor ) ) ).channels( namesOf( X ) ) } ).ch; if ( ! ch ) { if ( this.lay !== key ) g.clear(); return; }
+			const ch = this.ch?.of === key ? this.ch.ch : null; if ( ! ch ) { if ( this.lay !== key ) g.clear(); return; }
 			g.lay( namesOf( X ), ch, Object.keys( X.stretch ?? {} ) ); this.lay = key; this.laid = this.sig; this.work = workOf( key, this.lift );
 
 		}

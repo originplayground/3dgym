@@ -14,7 +14,7 @@ Rules for hands and repetitions (`src/atlas/rules.js`, run by `npm run check:mov
 - A hand that lies on something lies on it with all five digits. An open hand keeps its thumb level with the fingers. No thumb bends back behind the hand.
 - A closed hand fits the bar that is really there: right thickness, on its middle line. Read the bar from the model; do not type a radius from memory. A free weight or towel that turns with the hand is `loose: true`.
 - A hand on an edge closes over the edge (`edge` in `move.js`). No digit lies on air. If a hand hangs off a mat, use a wider mat.
-- After changing hands, bars or poses run `npm run fits`, `npm run check:moves` and `npm run check:hands`.
+- After changing hands, bars or poses run `npm run fits`, `npm run check:moves` and `npm run check:hands`, then the studio's own `hands` check: the atlas and the studio must show the same hands.
 - Arms the source calls straight are straight: add the exercise to `LONG` in `rules.js`.
 - An exercise that is an easier or harder version of another goes on its ladder in `src/coach/ladders.js`, with the claim that puts it there.
 - An exercise done in repetitions states in its own `time` how long its source holds the top. Only positions, balances and stretches may use the long default hold.

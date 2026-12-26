@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// Holds the studio to its promises, in a real browser.   node tools/studio/check-studio.mjs http://localhost:5173/ [chromium] [language|bodies|motion|claude|film|flow|library|styles|typing|people|backgrounds|backdrop|shoes]
+// Holds the studio to its promises, in a real browser.   node tools/studio/check-studio.mjs http://localhost:5173/ [chromium] [language|bodies|motion|claude|film|flow|library|styles|typing|people|backgrounds|backdrop|shoes|hands]
 //   library   every atlas exercise in the studio, on both people, passes its form checks; on a far-changed body it must solve, and any standard that body cannot meet on that equipment is listed as a note, as the form card shows it (SHARD=1/4 takes every fourth)
+//   hands     every exercise, on both people: the soft skin, contact shade and living fingers of the atlas run in the studio too, and the first and last shape are on at the ends of the rep
+//             (SHARD=1/4 takes every fourth, ONLY=squat,press names them)
 //   styles    every ready-made hairstyle grows from the scalp and leaves the face free; every preset is recognised, and undone in one step
 //   shoes     every shoe, on both people: stands on the ground, passes the form checks, rolls from heel to big toe in the run, is asked for in words, undone and saved
 //   typing    words with spaces in them can be typed everywhere, and pick an exercise
@@ -17,6 +19,8 @@ const [ url, exe, only ] = process.argv.slice( 2 ); let bad = 0; const ok = ( c,
 const b = await chromium.launch( { executablePath: exe || undefined, args: [ '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist' ] } );
 const open = async () => { const p = await b.newPage( { viewport: { width: 1280, height: 820 } } ); p.on( 'pageerror', ( e ) => t( false, `page error: ${ e.message }` ) ); await p.goto( `${ url }studio.html` ); await p.waitForFunction( 'window.__studio', null, { timeout: 90000 } ); return p; };
 const idle = ( p ) => p.waitForFunction( () => window.__studio.idle() && ! Object.values( window.__studio.S.status ).includes( 'working' ), null, { timeout: 90000 } );
+// Hands with no equipment under them, so no contact shade to look for: palms together or crossed, on the lifter's own body, folded over an edge, fists on a mat, one hand over the other.
+const BARE = { tree: 'LR', frontsquat: 'LR', curlup: 'LR', squatraise: 'LR', birdsquare: 'L', hipmarch: 'LR', plank: 'LR', pallof: 'R', chop: 'R' };
 const jobs = {
 	async backgrounds() {
 
@@ -172,6 +176,25 @@ const jobs = {
 			t( r.lift.length === 4 && r.lift.every( ( y ) => y > 0.25 && Math.abs( y - r.lift[ 0 ] ) < 1e-3 ) && r.carriage < 0.0015, `${ exercise } film: the chosen plates rise with the carriage (${ ( r.lift[ 0 ] * 100 ).toFixed( 0 ) } cm)` );
 
 		}
+
+	},
+	async hands() {
+
+		const [ shard, of ] = ( process.env.SHARD ?? '1/1' ).split( '/' ).map( Number ), pick = process.env.ONLY?.split( ',' ); await Promise.all( [ 'male', 'female' ].map( async ( who ) => {
+
+			const p = await open(), keys = await p.evaluate( async () => Object.keys( ( await import( '/src/humans/library.js' ) ).EXERCISES ) ); t( keys.length > 270, `${ keys.length } exercises in the studio` );
+			for ( const [ i, exercise ] of keys.entries() ) { if ( pick ? ! pick.includes( exercise ) : i % of !== shard - 1 ) continue; const r = await p.evaluate( async ( [ who, exercise, bare ] ) => {
+
+				const v = window.__studio.viewer, { touchOf } = await import( '/src/atlas/flesh.js' ); await v.apply( { who, exercise } ); const a = v.a, H = a.human, M = a.lift; await a.shaped; const out = [], W = () => Array.from( { length: 16 }, ( _, k ) => { const q = H.morphs[ `c${ k }` ]?.[ 0 ]; return q ? q[ 0 ].morphTargetInfluences[ q[ 1 ] ] : 0; } );
+				if ( ! H.marks || H.ease !== 1 ) return [ 'no live shapes' ]; const n = H.marks.n, end = H.marks.cyc ? 0 : n - 1; a.hold( 0 ); if ( W()[ 0 ] < 0.999 ) out.push( 'the first shape is not on at the start' ); a.hold( 1 ); if ( W()[ end ] < 0.999 ) out.push( `the last shape is not on at the end: ${ W().slice( 0, n ).map( ( x ) => x.toFixed( 1 ) ) }` );
+				const near = [ false, false ], shade = [ false, false ]; for ( const u of [ 0, 0.25, 0.5, 0.75, 1 ] ) { a.hold( u ); touchOf( M ).forEach( ( q, i ) => { if ( q ) near[ i ] = true; if ( H.shade?.on?.[ i ]?.ok ) shade[ i ] = true; } ); }
+				const names = H.pose.names; for ( const i of [ 0, 1 ] ) if ( near[ i ] ) { let most = 0; const s = i ? 'R' : 'L'; for ( let k = 0; k < n; k ++ ) for ( const [ m, at ] of H.morphs[ `c${ k }` ] ?? [] ) { const g = m.geometry, I = g.attributes.skinIndex, d = g.morphAttributes.position[ at ], own = m.userData.hand ??= Array.from( { length: I.count }, ( _, q ) => { const b = names[ I.getX( q ) ] ?? ''; return /^(finger|metacarpal|wrist)/.test( b ) ? b.slice( - 1 ) : ''; } ); own.forEach( ( b, q ) => { if ( b === s ) most = Math.max( most, Math.hypot( d.getX( q ), d.getY( q ), d.getZ( q ) ) ); } ); } if ( most * 1000 < 0.3 ) out.push( `${ s } hand: skin does not give (${ ( most * 1000 ).toFixed( 2 ) } mm)` ); if ( ! shade[ i ] && ! ( bare?.includes( s ) ) ) out.push( `${ s } hand: no contact shade` ); }
+				let life = 0; for ( let k = 0; k < 60; k ++ ) { a.update( 1 / 20, null ); const L = M.life; if ( L ) life = Math.max( life, ...[ L.hold, L.free ].flat( 4 ).map( ( x ) => Math.abs( x ) ) ); } if ( ! ( life > 0.2 ) ) out.push( 'the hands are lifeless' ); return out;
+
+			}, [ who, exercise, BARE[ exercise ] ] ).catch( ( e ) => [ e.message.slice( 0, 200 ) ] ); t( ! r.length, `${ who } ${ exercise }: ${ r.join( '; ' ) || 'soft, shaded and living hands' }` ); }
+			await p.close();
+
+		} ) );
 
 	},
 	async library() {

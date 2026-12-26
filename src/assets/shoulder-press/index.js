@@ -593,7 +593,7 @@ export function build( options = {} ) {
 
 			// handle: stub welded to the rail, foam grip round the elbow, aluminium collar and domed end
 			const hp = bentPath( [ V( s * 0.5, 1.018, 0.205 ), V( s * 0.297, 1.07, 0.236 ), V( s * 0.284, 1.0, 0.4 ) ], 0.052, 14 );
-			const HL = polyLength( hp ), sc = 0.07;
+			const HL = polyLength( hp ), sc = 0.036; // the rubber begins 3.6 cm from the rail: room for the whole of a large hand held out wide
 			arm.add( 'arm', roundTubeGeometry( trim( hp, 0, sc + 0.01 ), 0.0127, 24 ) );
 			arm.add( 'grip', roundTubeGeometry( trim( hp, sc + 0.008, HL - 0.012 ), 0.019, 28 ) );
 			const cut = trim( hp, sc, sc + 0.02 ), end = trim( hp, HL - 0.016, HL );

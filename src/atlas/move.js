@@ -2,7 +2,6 @@
 // goes; this file turns that into a skeleton, puts the equipment in the hands, and reads the joint angles back the way a clinic would.
 import * as THREE from 'three';
 import { eul, between } from '../humans/pose.js';
-import { Correctives } from './correct.js';
 import { hit } from './kit.js';
 import { Exercise, swivel } from '../humans/exercise.js';
 import { PALM } from '../humans/grip.js';
@@ -338,7 +337,7 @@ export class Move extends Exercise {
 
 	}
 
-	solve( o ) { this.now = o; this.h.doing = this; const T = this.X.pose( this, o.p, o ); const r = this.settle( T, o ); Correctives.blend( this.h, o.p ); return { ...r, hands: this.held }; }
+	solve( o ) { this.now = o; this.h.doing = this; const T = this.X.pose( this, o.p, o ); const r = this.settle( T, o ); this.h.shapes( o.p ); return { ...r, hands: this.held }; }
 
 	// ------------------------------------------------------------------ what a motion lab would report
 	angles() {

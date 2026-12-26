@@ -73,3 +73,17 @@ export function heldRadius( e, i ) {
 	return { want: e.barR, seen: out.sort( ( x, y ) => x - y ) };
 
 }
+
+/** The same under each of the four fingers by itself, where its middle bone crosses the bar: a hand that hangs over the end of a rubber sleeve has a finger on thinner steel. Millimetres, index to little finger; null where nothing was met. */
+export function heldAlong( e, i ) {
+
+	const g = e.held?.[ i ]; if ( ! e.gripping?.[ i ] || ! g?.p || ! g.a ) return null; const s = SIDES[ i ], P = e.h.pose, a = ( g.bar ?? g.a ).clone().normalize(), far = 0.05;
+	return [ 2, 3, 4, 5 ].map( ( k ) => {
+
+		const j = P.at( `finger${ k }-2.${ s }` ).clone().add( P.at( `finger${ k }-3.${ s }` ) ).multiplyScalar( 0.5 ), d = j.sub( g.p ), along = d.dot( a ), out = []; d.addScaledVector( a, - along ).normalize();
+		for ( let n = - 2; n <= 2; n ++ ) { const q = d.clone().applyAxisAngle( a, n * 0.35 ); cast.set( g.p.clone().addScaledVector( a, along ).addScaledVector( q, far ), q.negate() ); cast.near = 0; cast.far = far; const h = cast.intersectObject( e.m, true ).find( ( x ) => x.object.visible && ! x.object.isLine && ! /mat|floor/i.test( x.object.name ) ); if ( h ) out.push( ( far - h.distance ) * 1000 ); }
+		return out.length > 2 ? out.sort( ( x, y ) => x - y )[ out.length >> 1 ] : null;
+
+	} );
+
+}

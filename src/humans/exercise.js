@@ -57,8 +57,8 @@ export class Exercise {
 
 	}
 
-	/** Baked correctives (muscle, joint creases, cloth), sampled at six rep positions. */
-	correct( p ) { const c = clamp( p, 0, 1 ) * 5; for ( let k = 0; k < 6; k ++ ) this.h.setMorph( `c${ k }`, this.raw ? 0 : Math.max( 0, 1 - Math.abs( c - k ) ) * ( this.h.ease ?? 1 ) ); }
+	/** Muscle, joint creases, cloth: the shapes worked out live where there are any; else, for the films, the baked ones, sampled at six rep positions. */
+	correct( p ) { if ( ! this.raw && this.h.shapes( p ) ) return; const c = clamp( p, 0, 1 ) * 5; for ( let k = 0; k < 6; k ++ ) this.h.setMorph( `c${ k }`, this.raw ? 0 : Math.max( 0, 1 - Math.abs( c - k ) ) * ( this.h.ease ?? 1 ) ); }
 
 	/** Joint angles in degrees and distances in metres, read back from the solved skeleton: what a motion lab would report. */
 	measure() {

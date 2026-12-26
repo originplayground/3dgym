@@ -7,7 +7,7 @@ import { LOOK } from '../humans/athlete.js';
 import { Correctives } from './correct.js';
 import { touchOf, FLESH } from './flesh.js';
 import { HandLife, LIMIT } from '../humans/handlife.js';
-import { handsWrong, armsWrong, tempoWrong, heldRadius, under, airWrong } from './rules.js';
+import { handsWrong, armsWrong, tempoWrong, heldRadius, heldAlong, under, airWrong } from './rules.js';
 import { MOVES, makeMove, thumbsOf } from './catalogue.js';
 import { measure } from './standards.js';
 import { contacts, clashes, armsInside } from './contact.js';
@@ -81,6 +81,8 @@ window.__fit = async ( key, check ) => {
 };
 
 /** The bar under each closed hand, measured. */
+/** What each finger of each closed hand lies on, at both ends of the movement. */
+window.__along = async ( key ) => { const e = await window.__use( key ); return [ 0, 1 ].map( ( p ) => { e.solve( { p } ); e.m.updateMatrixWorld( true ); return [ 0, 1 ].map( ( i ) => ( { r: heldAlong( e, i ), want: e.barR * 1000 } ) ); } ); };
 window.__bars = async ( key ) => { const e = await window.__use( key ); return [ 0, 0.5, 1 ].map( ( p ) => { e.solve( { p } ); e.m.updateMatrixWorld( true ); return [ 0, 1 ].map( ( i ) => heldRadius( e, i ) ); } ); };
 /** What lies under each flat hand. */
 window.__under = async ( key ) => { const e = await window.__use( key ); return [ 0, 0.5, 1 ].map( ( p ) => { e.solve( { p } ); e.m.updateMatrixWorld( true ); return [ 0, 1 ].map( ( i ) => under( e, i ) ); } ); };

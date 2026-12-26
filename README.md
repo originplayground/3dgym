@@ -106,12 +106,12 @@ npm run dev
 | Check | What fails it |
 |---|---|
 | `npm run check:evidence` | A quote that is not in its source word for word, a retracted paper, or an exercise with fewer than two cited claims |
-| `npm run check:moves` | On either athlete: a joint past its limit, skin through equipment or floor, a hand off the bar, a grip that does not match the bar's real thickness, fingers closed on air, a raised or bent-back thumb, a finger off the surface the hand lies on, a bent arm where the source says straight, a set that freezes at the top, a jump between frames, a joint moving faster than a person's can, skin out of place in a fast movement, or a missed technique standard. Tested at both ends of every slider and load |
+| `npm run check:moves` | On either athlete: a joint past its limit, skin through equipment or floor, a hand off the bar, a grip that does not match the bar's real thickness, a finger over the end of its sleeve, fingers closed on air, a raised or bent-back thumb, a finger off the surface the hand lies on, a bent arm where the source says straight, a set that freezes at the top, a jump between frames, a joint moving faster than a person's can, skin out of place in a fast movement, or a missed technique standard. Tested at both ends of every slider and load |
 | `npm run check:hands` | On either athlete, in every exercise: skin of a hand left inside a bar, floor or bench, skin torn or bulging where it is pressed, or fingers that jump while they tighten or settle |
 | `npm run check:lab` | An angle that no recorded person showed, in 10 exercises and in walking and running, compared with open motion-capture recordings |
 | `npm run check:coach` | An answer without a source, a claim whose source the site has no record of, an emergency sign that is not answered first, or a progression level with no claim behind it |
 | `npm run check:fits` | A stored body position that differs from a fresh measurement |
-| `npm run check:app`, `check:studio` | A broken control in a real browser, at desktop and phone sizes |
+| `npm run check:app`, `check:studio` | A broken control in a real browser, at desktop and phone sizes; in the studio, any exercise whose hands lack the atlas's soft skin, contact shadow or movement |
 | `npm run check:readme` | A number on this page that no longer matches the project |
 
 Sources include clinical guidelines and systematic reviews, studies on PubMed, the American Academy of Orthopaedic Surgeons, the NHS, the US Army training manual, US Marine Corps demonstration films, the American Council on Exercise, the National Academy of Sports Medicine, the International Sports Sciences Association, FIFA's 11+ warm-up manual and open excerpts from Human Kinetics books. [How a movement is held to its standard](docs/ATLAS.md#how-a-movement-is-held-to-its-standard).

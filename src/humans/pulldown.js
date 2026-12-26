@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { sitting } from './skin.js';
 import { DIM } from '../assets/lat-pulldown/index.js';
+import { bentPath } from '../assets/_shared/swept-tube.js';
 import { eul } from './pose.js';
 import { Exercise, swivel } from './exercise.js';
 
@@ -24,9 +25,11 @@ export class LatPulldown extends Exercise {
 
 		this.D = undefined;
 		this.width = width; const P = this.h.pose, B = DIM.bar, drop = B.drop * Math.PI / 180, m = this.m;
-		const half = P.r( 'upperarm01.L' ).x * width, s = Math.max( ( half - B.half ) / Math.cos( drop ), 0 );
-		// grip centres on the sloped ends, in the bar's own frame (the machine is turned to face the lifter, so left and right swap)
-		this.gripLocal = [ - 1, 1 ].map( ( x ) => V( x * ( B.half + s * Math.cos( drop ) ), - B.hang - s * Math.sin( drop ), 0 ) ); this.axisLocal = [ - 1, 1 ].map( ( x ) => V( x * Math.cos( drop ), - Math.sin( drop ), 0 ) );
+		// where the hand really is: on the middle line of the bar, bend and all ( the machine is turned to face the lifter, so left and right swap ). Over the width of a hand the bar is taken as the chord that fits it best.
+		const half = P.r( 'upperarm01.L' ).x * width, line = bentPath( [ V( 0, - B.hang, 0 ), V( B.half, - B.hang, 0 ), V( B.half + B.endLen * Math.cos( drop ), - B.hang - B.endLen * Math.sin( drop ), 0 ) ], 0.07, 24 );
+		const at = ( d ) => { let k = 1; for ( ; k < line.length - 1; k ++ ) { const l = line[ k ].distanceTo( line[ k - 1 ] ); if ( d <= l ) break; d -= l; } const u = line[ k ].clone().sub( line[ k - 1 ] ).normalize(); return line[ k - 1 ].clone().addScaledVector( u, d ); };
+		const s = half <= B.half ? half : B.half + ( half - B.half ) / Math.cos( drop ), a = at( s - 0.03 ), c = at( s + 0.03 ), g = a.clone().add( c ).add( at( s ) ).divideScalar( 3 ), t = c.clone().sub( a ).normalize();
+		this.gripLocal = [ - 1, 1 ].map( ( x ) => V( x * g.x, g.y, 0 ) ); this.axisLocal = [ - 1, 1 ].map( ( x ) => V( x * t.x, t.y, 0 ) );
 		this.wrap(); this.plant = null; this.legs = 0;
 		const ray = new THREE.Raycaster(), pads = []; m.traverse( ( o ) => { if ( o.isMesh && /seat|pad/i.test( o.name ) && ! /thigh|roller/i.test( o.name ) ) pads.push( o ); } );
 		ray.set( V( 0, 0.75, - DIM.seat.z ), V( 0, - 1, 0 ) ); this.seatY = ray.intersectObjects( pads, false )[ 0 ]?.point.y ?? 0.5;

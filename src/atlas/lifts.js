@@ -22,7 +22,7 @@ export function makeLift( X, human, form, m, tape ) {
 	}
 	 if ( thumb ) { e.thumb = thumb; e.wrap(); }
 	borrow( e ); const inner = e.solve.bind( e ); e.X = X; e.form = form; e.rig = m; e.m = m;
-	e.solve = ( o ) => { const r = inner( o ), slack = r.slack ?? 0; e.slack = slack; e.held = r.hands ?? []; e.contacts = [ 0, 1 ].map( ( i ) => ( { kind: 'hand', i, miss: slack } ) ); return { ...r, slack }; };
+	e.solve = ( o ) => { const r = inner( o ), slack = r.slack ?? 0; e.slack = slack; e.contacts = [ 0, 1 ].map( ( i ) => ( { kind: 'hand', i, miss: slack } ) ); return { ...r, slack }; };
 	return e;
 
 }

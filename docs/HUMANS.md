@@ -64,7 +64,9 @@ The largest remaining gains, in order: **scanned faces**, **captured motion**, t
 - *Pads that give* (`src/atlas/flesh.js`). Skin that meets a bar, floor or bench lies flat against it, and the flesh beside it swells a little, 2.8 mm at most.
 - *Grips that follow the handle* (`src/humans/grip.js`). When a handle crosses the palm at a slant, each finger closes on it at that slant instead of straight across.
 - *Effort and rest* (`src/humans/handlife.js`). A closed hand tightens just before the lift and eases after it, by 1.2° at most. A free hand breathes and settles, outer fingers last, by 8° at most.
-- *A contact shadow* (`src/humans/shade.js`) under the fingers and palm, so a hand never seems to hover.
+- *A contact shadow* (`src/humans/shade.js`) under the fingers and palm, so a hand never seems to hover. On a curved handle it bends with the bar.
+
+The atlas and the studio share all four, for every exercise and any body shape: `Human.shapes()` blends the shapes for both, and `check:studio … hands` proves it exercise by exercise.
 
 The ideas came from studying [handcraft](https://github.com/kevintngo/handcraft) (MIT, © 2026 Kevin Ngo): soft contact, squeezing before the load moves, a different share for each finger, outer fingers settling last. Its hands are robot shells, so there was no skin to borrow, and no code, models or animation from it are included here. One habit was left out on purpose: its wrists bend under load, and here the wrist stays where the exercise puts it. The sizes are working values chosen by eye.
 
@@ -99,7 +101,7 @@ humans-review.html                  development page: any pose, any close-up
 
 ### Adding another machine
 
-`press.js` is the pattern: read the contact points from the machine, then place pelvis, spine, hands and feet. `pose.js`, `performance.js`, clothing and hair carry over. Each exercise needs its own baked creases: run `export-poses.mjs`, then `build.py`.
+`press.js` is the pattern: read the contact points from the machine, then place pelvis, spine, hands and feet. `pose.js`, `performance.js`, clothing and hair carry over. In the browser the creases are worked out live; a rendered film still needs its own baked ones: run `export-poses.mjs`, then `build.py`.
 
 ### Controlling it from a host page or app
 

@@ -75,7 +75,7 @@ export class Correctives {
 	/** Bone matrices (3 x 4) of the pose as it stands. */
 	static bones( pose ) { const m = new Float32Array( pose.names.length * 12 ), R = new THREE.Matrix4(), t = new THREE.Vector3(); pose.names.forEach( ( _, i ) => { const q = pose.q[ i ], r = pose.rest[ i ], e = R.makeRotationFromQuaternion( q ).elements; t.copy( r ).applyQuaternion( q ); const p = pose.p[ i ]; m.set( [ e[ 0 ], e[ 4 ], e[ 8 ], p.x - t.x, e[ 1 ], e[ 5 ], e[ 9 ], p.y - t.y, e[ 2 ], e[ 6 ], e[ 10 ], p.z - t.z ], i * 12 ); } ); return m; }
 	/** Eight moments of a movement ( sixteen of a quick one ), and what else the arithmetic needs to know about it. The moments are not even in time: they are the poses between which
-	 *  the body moves most nearly straight, so a throw that takes a tenth of the cycle gets as many of them as it needs. marks: what blend() reads. */
+	 *  the body moves most nearly straight, so a throw that takes a tenth of the cycle gets as many of them as it needs. marks: what Human.shapes() reads. */
 	static task( move, muscles = {} ) { const r = Correctives.raw( move, muscles ); for ( let i = 0; i <= r.n; i ++ ) Correctives.look( move, r, i ); return Correctives.pick( r ); }
 	/** The same, a few moments at a time so that the picture keeps moving; the choosing is left to whoever solves the shapes. */
 	static async gather( move, muscles, stop, nap ) {
@@ -165,14 +165,6 @@ export class Correctives {
 
 		const H = E.h; E.ex = null; for ( let k = 0; k < STEPS; k ++ ) H.morphs[ `c${ k }` ] = ( H.morphs[ `c${ k }` ] ?? [] ).filter( ( [ m ] ) => ! pieces.some( ( p, i ) => out[ i ] && p.m === m ) );
 		pieces.forEach( ( p, i ) => { if ( ! out[ i ] ) return; const { m, g } = p, own = E[ `own-${ p.k }` ] ??= { p: g.morphAttributes.position ?? [], n: g.morphAttributes.normal ?? [], d: { ...m.morphTargetDictionary }, i: m.morphTargetInfluences?.length ?? 0 }, dict = { ...own.d }, P = own.p.slice(), N = own.n.slice(), old = m.morphTargetInfluences ?? [], all = out[ i ].slice(); while ( all.length < STEPS ) { const z = p.nil ??= new Float32Array( p.count * 3 ); all.push( [ z, z ] ); /* always the same number, or the shaders are built again */ } all.forEach( ( [ dp, dn ], k ) => { dict[ `c${ k }` ] = P.length; H.morphs[ `c${ k }` ].push( [ m, P.length ] ); P.push( new THREE.BufferAttribute( dp, 3 ) ); N.push( new THREE.BufferAttribute( dn, 3 ) ); } ); g.dispose(); g.morphAttributes.position = P; g.morphAttributes.normal = N; g.morphTargetsRelative = true; m.morphTargetDictionary = dict; m.morphTargetInfluences = P.map( ( _, j ) => j < own.i ? old[ j ] ?? 0 : 0 ); } );
-
-	}
-
-	/** Blend for a moment of the movement: between the two kept poses it lies between, wrapped round for cyclic work. */
-	static blend( human, p ) {
-
-		const M = human.marks; if ( ! M ) return; const N = M.table.length - 1, x = ( M.cyc ? ( ( p % 1 ) + 1 ) % 1 : Math.min( 1, Math.max( 0, p ) ) ) * N, i = Math.min( N - 1, Math.floor( x ) ), c = M.table[ i ] + ( M.table[ i + 1 ] - M.table[ i ] ) * ( x - i ), on = human.ease ?? 1;
-		for ( let k = 0; k < STEPS; k ++ ) { let d = Math.abs( c - k ); if ( M.cyc ) d = Math.min( d, Math.abs( M.n - d ) ); human.setMorph( `c${ k }`, Math.max( 0, 1 - d ) * on ); }
 
 	}
 

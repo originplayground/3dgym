@@ -84,6 +84,14 @@ export class Human {
 
 	restPose() { const P = this.pose; this.doing = null; P.begin( P.r( 'root' ), new THREE.Quaternion() ); P.fk(); }
 
+	/** Muscle, crease, cloth and soft-hand shapes worked out for a movement, blended for this moment of it: between the two kept poses it lies between, wrapped round for cyclic work. marks says which;
+	 *  every exercise in the atlas and the studio comes through here. False when there are none. */
+	shapes( p ) {
+
+		const M = this.marks; if ( ! M ) return false; const N = M.table.length - 1, x = ( M.cyc ? ( ( p % 1 ) + 1 ) % 1 : Math.min( 1, Math.max( 0, p ) ) ) * N, i = Math.min( N - 1, Math.floor( x ) ), c = M.table[ i ] + ( M.table[ i + 1 ] - M.table[ i ] ) * ( x - i ), on = this.ease ?? 1;
+		for ( let k = 0; k < 16; k ++ ) { let d = Math.abs( c - k ); if ( M.cyc ) d = Math.min( d, Math.abs( M.n - d ) ); this.setMorph( `c${ k }`, Math.max( 0, 1 - d ) * on ); } return true;
+
+	}
 	setMorph( name, v ) { for ( const [ m, i ] of this.morphs[ name ] ?? [] ) m.morphTargetInfluences[ i ] = v; }
 
 	/** Dye everything worn. w = a WORLDS entry, or any blend of two. */

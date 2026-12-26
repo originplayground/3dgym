@@ -92,3 +92,12 @@ export function heldAlong( e, i ) {
 	} );
 
 }
+
+/** Lying or sitting with the back on a pad, the shoulder blades are on it, not just the loin: an athlete who hunches forward off the pad still touches it lower down. Left out: chest on the pad, lying on the front, and moves where the source lifts or turns the shoulders. */
+const BLADES_OFF = new Set( [ 'machinerow', 'pronehabd', 'hundred', 'onelegstretch', 'kneeroll' ] );
+export function bladesWrong( key, e, rests ) {
+
+	if ( ! /(^| )back( |$)/.test( rests ?? '' ) || BLADES_OFF.has( key ) || ! e.gap ) return [];
+	return [ 0, 0.5, 1 ].flatMap( ( p ) => { e.solve( { p } ); const g = Math.round( e.gap( 'blades', e.solid( /./ ) ) * 1000 ); return g > 3 ? [ `shoulder blades ${ g >= 50 ? '50 or more' : g } mm off the pad at ${ p }` ] : []; } );
+
+}

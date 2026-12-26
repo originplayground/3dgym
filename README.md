@@ -106,7 +106,7 @@ npm run dev
 | Check | What fails it |
 |---|---|
 | `npm run check:evidence` | A quote that is not in its source word for word, a retracted paper, or an exercise with fewer than two cited claims |
-| `npm run check:moves` | On either athlete: a joint past its limit, skin through equipment or floor, a hand off the bar, a grip that does not match the bar's real thickness, a finger over the end of its sleeve, fingers closed on air, a raised or bent-back thumb, a finger off the surface the hand lies on, a bent arm where the source says straight, a set that freezes at the top, a jump between frames, a joint moving faster than a person's can, skin out of place in a fast movement, or a missed technique standard. Tested at both ends of every slider and load |
+| `npm run check:moves` | On either athlete: a joint past its limit, skin through equipment or floor, a hand off the bar, a grip that does not match the bar's real thickness, a finger over the end of its sleeve, fingers closed on air, a raised or bent-back thumb, a finger off the surface the hand lies on, a hand, bar or weight sunk into the athlete's own body, a back that leaves its pad at the shoulder blades, a bent arm where the source says straight, a set that freezes at the top, a jump between frames, a joint moving faster than a person's can, skin out of place in a fast movement, or a missed technique standard. Tested at both ends of every slider and load |
 | `npm run check:hands` | On either athlete, in every exercise: skin of a hand left inside a bar, floor or bench, skin torn or bulging where it is pressed, or fingers that jump while they tighten or settle |
 | `npm run check:alive` | Arms that do not swing with the lunge or the run, a curl that swings the weight, a grin instead of a small smile, skin or its detail showing through the clothes, or a muscle the whole-body view cannot show |
 | `npm run check:lab` | An angle that no recorded person showed, in 10 exercises and in walking and running, compared with open motion-capture recordings |
@@ -120,7 +120,7 @@ Sources include clinical guidelines and systematic reviews, studies on PubMed, t
 ## How it stays quick
 
 - The athlete arrives in pieces: a first picture needs the body and part of the hair, and the rest follows while you look.
-- Body shaping data loads only when you open the studio or change a shape.
+- Body shaping data (1.4 MB) arrives beside the athlete, because the training kit is cut to the body in the browser. The maps of the whole-body muscle view (1.9 MB) load only when that view is opened.
 - Each exercise carries stored contact readings, so it opens without measuring the body again.
 - On a slow graphics chip the picture steps down in resolution until the movement is smooth, and remembers that for the next visit.
 

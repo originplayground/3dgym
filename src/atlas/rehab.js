@@ -47,7 +47,7 @@ export const REHAB = {
 		pose( e, p ) { const S = e.S, D = e.D, f = e.plant( { stance: 0.9, toes: 8 } ), pl = lerp( 101, S.a, p ), el = 84, u = e.arm( 0, el, pl ); return { hips: V( 0, e.tall( f[ 0 ] ), 0.01 ), q: eul( 0, 0, 0 ), foot: f, hand: () => { // the helping hand holds the upper arm, just above the elbow and never on it
 
 			const sh = V( D.shX, 0, 0 ).add( e.h.pose.at( 'upperarm01.L' ).clone().setX( 0 ) ), c = e.h.pose.at( 'upperarm01.L' ).clone().addScaledVector( u, D.upper * 0.80 ), out = V( u.z, 0, - u.x ).normalize(), n = S.n = out.multiplyScalar( 1 ).add( V( 0, - 0.35, 0 ) ).addScaledVector( u, - n0( u, out ) ).normalize(); void sh;
-			return [ { u, w: V( - 0.6, 0.35, - 0.1 ), elbow: 14, palm: V( 0, - 1, 0.2 ), rest: true, scap: [ - 2, lerp( 6, 14, p ) ] }, { p: c.addScaledVector( n, S.r ), flat: n, ball: true, fl: 0, d: V( 0.3, 1, 0.1 ), pole: V( - 0.75, - 0.55, 0.25 ), scap: [ 0, 10 ], reach: 0.999 } ]; } }; },
+			return [ { u, w: V( - 0.6, 0.35, - 0.1 ), elbow: 14, palm: V( 0, - 1, 0.2 ), rest: true, scap: [ - 2, lerp( 6, 14, p ) ] }, { p: c.addScaledVector( n, S.r ), flat: n, ball: true, fl: 0, d: V( 0.4, 1, 0.1 ), pole: V( - 0.75, - 0.55, 0.25 ), scap: [ 0, 10 ], reach: 0.999 } ]; } }; },
 	},
 	sleeper: {
 		label: 'Sleeper stretch', group: SHOULDER, kit: 'Mat, pillow', loads: none, view: { az: 2.9, el: 0.45 }, grip: false, still: 'hold', phases: { press: 'Press the forearm down gently', hold: 'Stop at the first stretch, hold 30 seconds', lower: 'Let it come back up', pause: 'Relax' }, muscles: { rotatorCuff: 1, rearDelts: 0.6 }, stretch: { rotatorCuff: [ 1, 'L' ], rearDelts: [ 0.6, 'L', 2 ] }, form: { turn: deg( 'Rotation', 25, 50, 42 ) }, rig: async () => { const g = await sideMat(), p = K.pillow( { w: 0.34, h: 0.10, l: 0.46 } ); g.add( p ); g.userData.pillow = p; return g; },
@@ -102,7 +102,7 @@ export const REHAB = {
 	},
 	sideadd: {
 		label: 'Side-lying hip adduction', group: KNEE, kit: 'Mat', loads: none, view: { az: 0.2, el: 0.18 }, grip: false, time: { up: 1.4, hold: 5, down: 2, pause: 0.8 }, phases: { press: 'Lift the lower leg, knee straight', hold: 'Hips stacked', lower: 'Lower slowly', pause: 'Rest' }, muscles: { adductors: 1, quads: 0.3 }, form: { height: deg( 'Height', 7, 15, 12 ) }, rig: sideMat,
-		setup( e, f ) { Object.assign( e.S, { a: f.height, hy: 0.2, tilt: 0, abd: 0, dy: 0 } ); }, ready( e ) { const S = e.S; lieSide( e ); S.dy = e.press( ( x ) => { S.dy = x; }, - 0.0055, 0.02, 'seat', { p: 1, o: O, sink: 0.004 } ); },
+		setup( e, f ) { Object.assign( e.S, { a: f.height, hy: 0.2, tilt: 0, abd: 0, dy: 0 } ); }, ready( e ) { const S = e.S; lieSide( e ); S.dy = e.press( ( x ) => { S.dy = x; }, - 0.014, 0.02, 'seat', { p: 1, o: O, sink: 0.004 } ); },
 		pose( e, p ) { const D = e.D, S = e.S, q = new THREE.Quaternion().setFromAxisAngle( V( 0, 0, 1 ), - 90 * rad ); return { hips: V( - 0.1, S.hy + S.dy * p, 0 ), q, spine: [ 0, S.tilt * 1.7 ], neck: [ 0, 0, S.head ?? 0 ], foot: [ { dir: e.thighDir( 0, 0, S.abd - S.a * p ), knee: 2, ankle: 4 }, { p: V( - 0.1 - D.thigh * 0.62, MAT, D.thigh * 0.62 ), out: 48, pole: V( - 0.1, 1.2, 0.75 ) } ], hand: () => [ FLOOR.sidelift.pose( e, 0 ).hand()[ 0 ], { p: V( - 0.1 + D.trunk * 0.62, MAT, D.arm * 0.56 ), flat: UP, d: V( - 0.1, 0, 1 ), pole: V( - 0.4, 0.2, 0.6 ) } ] }; },
 	},
 	hipextstand: {

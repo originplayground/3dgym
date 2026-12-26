@@ -8,7 +8,8 @@ import { LOOK } from '../humans/athlete.js';
 import { Correctives } from './correct.js';
 import { touchOf, FLESH } from './flesh.js';
 import { HandLife, LIMIT } from '../humans/handlife.js';
-import { handsWrong, armsWrong, tempoWrong, heldRadius, heldAlong, under, airWrong, bodyWrong } from './rules.js';
+import { handsWrong, armsWrong, tempoWrong, heldRadius, heldAlong, under, airWrong, bodyWrong, bladesWrong } from './rules.js';
+import { RESTS } from './rests.js';
 import { MOVES, makeMove, thumbsOf } from './catalogue.js';
 import { measure } from './standards.js';
 import { contacts, clashes, armsInside, samples } from './contact.js';
@@ -178,4 +179,4 @@ let own = null; window.__sunk = async ( key, ps = [ 0, 0.25, 0.5, 0.75, 1 ], o =
 
 };
 /** The rule about the athlete's own body, all through the movement: closer together where it runs in a cycle or is quick. */
-window.__body = async ( key ) => { const e = await window.__use( key ), n = e.cycle || e.X.quick ? 12 : 4; return bodyWrong( await window.__sunk( key, Array.from( { length: n + 1 }, ( _, i ) => i / n ) ) ); };
+window.__body = async ( key ) => { const e = await window.__use( key ), n = e.cycle || e.X.quick ? 12 : 4; return [ ...bladesWrong( key, e, RESTS[ key ] ), ...bodyWrong( await window.__sunk( key, Array.from( { length: n + 1 }, ( _, i ) => i / n ) ) ) ]; };

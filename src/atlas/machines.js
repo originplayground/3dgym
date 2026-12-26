@@ -279,7 +279,7 @@ function seatToAxis( e ) { const S = e.S, seat = e.solid( /seat.*vinyl/ ); for (
 /** The arm pad is set to the thickness of these arms, once the range is known. */
 function fitPad( e ) {
 
-	const S = e.S;const pad = []; e.m.traverse( ( o ) => { if ( o.isMesh && /^arm pad/.test( o.name ) ) { home( o ); pad.push( o ); } } ); for ( let n = 0; n < 6; n ++ ) { const g = [ 0, 0.5, 1 ].map( ( p ) => { e.solve( { p } ); const on = e.solid( /^arm pad/ ); return Math.max( e.gap( 'upper', on, 'L' ), e.gap( 'upper', on, 'R' ) ); } ), k = clamp( Math.min( - ( e.X.sunk ?? 0.010 ) - ( Math.min( ...g ) + Math.max( ...g ) ) / 2, ( e.X.sunk ? 0.001 : - 0.001 ) - Math.max( ...g ) ), - 0.02, 0.02 ); if ( Math.abs( k ) < 0.001 ) break; const t = S.elev * rad; for ( const o of pad ) o.position.add( V( 0, - Math.sin( t ), - Math.cos( t ) ).multiplyScalar( k ).applyQuaternion( o.parent.getWorldQuaternion( new THREE.Quaternion() ).invert() ) ); }
+	const S = e.S;const pad = []; e.m.traverse( ( o ) => { if ( o.isMesh && /^arm pad/.test( o.name ) ) { home( o ); pad.push( o ); } } ); for ( let n = 0; n < 6; n ++ ) { const g = [ 0, 0.5, 1 ].map( ( p ) => { e.solve( { p } ); const on = e.solid( /^arm pad/ ); return Math.max( e.gap( 'upper', on, 'L' ), e.gap( 'upper', on, 'R' ) ); } ), k = clamp( Math.min( - ( e.X.sunk ?? 0.010 ) - ( Math.min( ...g ) + Math.max( ...g ) ) / 2, ( e.X.sunk ? - 0.0008 : - 0.001 ) - Math.max( ...g ) ), - 0.02, 0.02 ); if ( Math.abs( k ) < 0.001 ) break; const t = S.elev * rad; for ( const o of pad ) o.position.add( V( 0, - Math.sin( t ), - Math.cos( t ) ).multiplyScalar( k ).applyQuaternion( o.parent.getWorldQuaternion( new THREE.Quaternion() ).invert() ) ); }
 
 
 }

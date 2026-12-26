@@ -82,11 +82,13 @@ Hands close joint by joint until each finger rests on the bar and its neighbour.
 
 `npm run check:moves` solves every exercise on both athletes, at both ends of every slider, the lightest and heaviest load and every thumb position. It fails on a joint past its limit, a limb through a machine or the body, a hand off the bar, fingers apart, a jump between frames, a joint turning faster than a person's can (working limits in `FAST`, `src/atlas/review.js`), skin of a quick exercise drawn more than 8 mm from where that pose should have it, or a missed standard.
 
-Three house rules in `src/atlas/rules.js` run with it on every exercise, because each mistake once got past the eye:
+Five house rules in `src/atlas/rules.js` run with it on every exercise, because each mistake once got past the eye:
 
 - **Hands.** All five digits of a hand that lies on something touch it (3 mm off to 4 mm in). An open hand keeps its thumb level with the fingers. No thumb bends back behind the hand. A closed hand matches the real bar: its thickness is measured with rays and has to agree within 1.2 mm, and the hand has to sit on the bar's middle line. A hand on an edge closes over that edge. No digit lies on air. From the front or from above a raised thumb looks right, so look from the side too.
 - **Straight arms.** Where the source says straight or extended, the elbow keeps no more than 28° of bend at that moment (a relaxed arm on this skeleton already measures about 10°). The rule covers the push-ups, planks, dips, bird dogs and others listed in `LONG`.
 - **Repetitions.** An exercise done in repetitions states in its own `time` how long its source holds the top, and the time matches the words on screen. Only positions, balances and stretches use the long default hold. The app counts a hold down, and says "demo hold" when it shows less than the real one.
+- **Hands, bars and weights against the athlete's own body.** No hand, bar or dumbbell may be more than 12 mm inside the athlete's own trunk, hips or legs, or inside the other hand or arm (`FLESH`; a working value for how far flesh gives, chosen by eye, not a published one). Repetitions are measured at 5 moments, running and other fast movements at 13.
+- **Shoulder blades on the pad.** Who lies or sits with the back on a pad has the shoulder blades on it (3 mm at most), not only the lower back. The rule was added after Kai was found leaning forward off the pad of the chest press machine while his lower back still touched it.
 
 No arm may pass through the body: from the middle of the upper arm to the wrist, the bone has to stay outside the shirt.
 

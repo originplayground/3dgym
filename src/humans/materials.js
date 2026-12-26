@@ -101,7 +101,7 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 			.replace( '#include <lights_fragment_begin>', lightsBegin( 'skinShadow' ) )
 			.replace( '#include <map_fragment>', /* glsl */`#include <map_fragment>
 				float cover = - vField.x; // + under cloth
-				if ( cover > 0.010 ) discard;
+				if ( cover > 0.030 ) discard;
 				vec3 mask = vec3( 0.0 );
 				#ifdef HEAD
 					mask = texture2D( tMask, vMapUv ).rgb;
@@ -281,7 +281,7 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 				float band( float x, float lo, float hi ) { float a = aaw( x ); return smoothstep( lo - a, lo + a, x ) * ( 1.0 - smoothstep( hi - a, hi + a, x ) ); }
 				// raised rib: x in ribs; returns ( slope, height ), fading out before it can shimmer
 				vec2 ribs( float x ) { float k = 1.0 - smoothstep( 0.25, 0.7, fwidth( x ) ), a = fract( x ) * 6.2832; return vec2( - sin( a ), 0.5 + 0.5 * cos( a ) ) * k + vec2( 0.0, 0.5 * ( 1.0 - k ) ); }
-				float gRough; vec2 gG, gRib; vec2 gUv; float gRibU, gShade, gH;
+				float gRough; vec3 gInside; vec2 gG, gRib; vec2 gUv; float gRibU, gShade, gH;
 				uniform float uFab, uPat, uStock, uZip, uLower, uShoe; uniform vec3 cB, cSole; uniform vec2 uTrim; uniform vec4 uBits; // cloth, pattern, own cut or as built, zip length; second colour, sole; rib at hems and collar; pocket, cords, print, side stripe
 				float h31( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yzx + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }
 				float ns( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( mix( h31( i ), h31( i + vec3( 1, 0, 0 ) ), f.x ), mix( h31( i + vec3( 0, 1, 0 ) ), h31( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( h31( i + vec3( 0, 0, 1 ) ), h31( i + vec3( 1, 0, 1 ) ), f.x ), mix( h31( i + vec3( 0, 1, 1 ) ), h31( i + 1.0 ), f.x ), f.y ), f.z ); }
@@ -293,7 +293,7 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 				#if ( KIND >= 3 && KIND <= 5 ) || KIND == 7
 					if ( hem < 0.0 ) discard;
 				#endif
-				vec3 col = cA; gRough = 0.86; gG = vec2( 0.0 ); gRib = vec2( 0.0, 1.0 ); gRibU = 0.0; gShade = 1.0; gH = 0.0;
+				vec3 col = cA; gRough = 0.86; gG = vec2( 0.0 ); gRib = vec2( 0.0, 1.0 ); gRibU = 0.0; gShade = 1.0; gH = 0.0; gInside = vec3( 0.0 );
 				gUv = ( an.y > max( an.x, an.z ) * 1.05 ? vRest.xz : an.x > an.z ? vRest.zy : vRest.xy ) * 46.0; float knit = 1.0; // seen from the side it faces, so that no thread is drawn out over the shoulder
 				#if KIND == 0
 					turned = vField.w; float nk = vField.z, seam = line( vField.y, 0.0007 );
@@ -424,7 +424,7 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 					#endif
 					col *= mix( 1.0, mix( 0.84, 1.05, kn4.b ), knit ); col *= mix( 0.66, 1.06, gRib.y ); col *= gShade;
 				#endif
-				if ( ! gl_FrontFacing ) col *= 0.68; // inside of the cloth, in the shade of the body it lies on
+				if ( ! gl_FrontFacing ) col *= 0.68; gInside = gl_FrontFacing ? vec3( 0.0 ) : col * 0.55; // inside of the cloth, in the shade of the body it lies on: light comes through the knit, so it is never black
 				diffuseColor.rgb = col;
 			` )
 			.replace( '#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;' )
@@ -443,6 +443,7 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 				#ifdef USE_SHEEN
 					sheenSpecularIndirect *= ao; sheenSpecularDirect *= ao;
 				#endif
+				totalEmissiveRadiance += gInside;
 			` );
 
 	} );

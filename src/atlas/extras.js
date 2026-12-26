@@ -49,7 +49,7 @@ export const EXTRAS = {
 
 			const S = e.S, D = e.D, hips = V( 0, S.top + S.sit, 0 ), z = Math.sqrt( Math.max( 0.01, D.thigh ** 2 - ( S.fx - D.hipX ) ** 2 - ( hips.y - D.ankle - D.shank * 0.998 ) ** 2 ) );
 			return { hips, q: eul( S.lean, 0, 0 ), spine: [ 6, 0, - 6 ], neck: [ 0, 14, 0 ], foot: SIDES.map( ( s, i ) => ( { p: V( sg( i ) * S.fx, 0, z ), out: S.c[ 4 ], pole: V( sg( i ) * S.c[ 3 ], 0.7, 1.2 ) } ) ), hand: () => { const P = e.h.pose, c = spot( e, 0, 'thigh', S.at ), m = c.side.clone().negate(); m.addScaledVector( c.dir, - m.dot( c.dir ) ).normalize(); S.m = m; S.E = c.c.clone().addScaledVector( m, S.r[ 0 ] ).addScaledVector( c.front, 0.01 ); const u = S.E.clone().sub( P.at( 'upperarm01.L' ) ).normalize(), w = V( S.c[ 1 ], S.c[ 2 ], 0.9 ); w.addScaledVector( u, - w.dot( u ) ).normalize(); const k = lerp( 8, 116, p ) * rad, r = spot( e, 1, 'thigh', 0.72, 0.15 );
-				return [ { world: true, u, w, elbow: k / rad, palm: u.clone().multiplyScalar( - Math.sin( k ) ).addScaledVector( w, Math.cos( k ) ), scap: [ - 2, 6 ] }, { ...lay( e, 1, r, { d: r.dir.clone().addScaledVector( r.side, - 1.7 ), pole: V( - 1, 0, - 0.3 ), scap: [ 2, 4 ] } ) } ]; }, after: () => { e.carry( e.m.userData.d[ 0 ], 0 ); e.gripping[ 1 ] = false; } };
+				return [ { world: true, u, w, elbow: k / rad, palm: u.clone().multiplyScalar( - Math.sin( k ) ).addScaledVector( w, Math.cos( k ) ), scap: [ - 2, 6 ] }, { ...lay( e, 1, r, { d: r.dir.clone().addScaledVector( r.side, - 1.7 ), pole: V( - 1, 0.6, - 0.3 ), scap: [ 2, 4 ] } ) } ]; }, after: () => { e.carry( e.m.userData.d[ 0 ], 0 ); e.gripping[ 1 ] = false; } };
 
 		},
 	},

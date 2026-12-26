@@ -33,6 +33,7 @@ SOFTWARE.
 | What | From | Licence |
 |---|---|---|
 | Bodies, body and face targets, eyes, teeth, lashes, brows, skins | [MakeHuman community](https://static.makehumancommunity.org/) | CC0 |
+| Relief of the whole-body muscle view and of the muscles under the skin | Muscle normal map of the MakeHuman skin [`skin_male_african_middleage` by Mindfront](https://static.makehumancommunity.org/); the outline of each muscle was drawn for this project | CC0 |
 | Archivo typeface | [Omnibus-Type](https://github.com/Omnibus-Type/Archivo) | SIL OFL 1.1 |
 | Joint angles behind the walk and the run | Fukuchi et al., [walking](https://doi.org/10.7717/peerj.4640) and [running](https://doi.org/10.7717/peerj.3298) data sets | CC BY 4.0, averaged and resampled |
 

@@ -132,7 +132,7 @@ Change a body, face or skin in `tools/humans/people.json`, and a garment's cut i
 ## Credits and licences
 
 - Base mesh, body targets, eyes, teeth, lashes, brows and the `young_african_*` skins: MakeHuman community, CC0.
-- Kai's face: `skin_male_african_middleage` by Mindfront, CC0. Nova's skin: `midtoned_female` by callharvey3d, CC0.
+- Kai's face, and the relief of the whole-body muscle view on both athletes: `skin_male_african_middleage` by Mindfront, CC0. The muscle outlines on it were drawn by hand for this project (`tools/humans/anatomy.py`); they are not scanned anatomy. Nova's skin: `midtoned_female` by callharvey3d, CC0.
 - Nova's skin is [listed as CC0](https://static.makehumancommunity.org/assets/assetpacks/skins01.html) by the MakeHuman community, but the small material file beside it still has an old AGPL header, apparently copied from a template. That file is not used or shipped. If your lawyers want no ambiguity, change `skin` in `people.json` and rebuild.
 - Lettering and interface: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License (`src/humans/assets/archivo-LICENSE.txt`).
 - MPFB is GPL. It is used as a tool and none of its code is in this repository.

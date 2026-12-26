@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { V, eul, lerp, clamp, smooth, rad, SIDES } from './move.js';
 import * as K from './kit.js';
-import { midfoot, width, deg, hang } from './standing.js';
+import { midfoot, width, deg, hang, stride } from './standing.js';
 import { matRig, supine, lieDown, hook, beside, pillow, lieSide, through, FLOOR } from './floor.js';
 
 const sg = ( i ) => i ? - 1 : 1, X = V( 1, 0, 0 ), UP = V( 0, 1, 0 ), DOWN = V( 0, - 1, 0 ), MAT = 0.018, none = [];
@@ -41,7 +41,7 @@ export const BODYWEIGHT = {
 	reverselunge: {
 		label: 'Reverse lunge', group: 'Bodyweight', kit: 'No equipment', loads: none, view: { az: 1.1, el: 0.04, dist: 4.4, at: [ 0, 0.85, - 0.2 ] }, startsTop: true, grip: false, stick: 0.3,
 		phases: { lower: 'Step back, then straight down', pause: 'Back knee just off the floor', press: 'Drive through the front heel', hold: 'Tall, feet together' }, muscles: { quads: 0.9, glutes: 0.95, hams: 0.5, adductors: 0.45, calves: 0.35, abs: 0.3 }, form: { step: { label: 'Step length', min: 0.7, max: 0.9, step: 0.02, unit: '× leg', male: 0.84, female: 0.84 } }, rig: bare,
-		setup( e, f ) { e.S.l = f.step * e.D.leg; }, ready: kneeLow, pose: ( e, p ) => ( { ...lunge( e, p ), hand: () => reach( p, 38 ) } ),
+		setup( e, f ) { e.S.l = f.step * e.D.leg; }, ready: kneeLow, pose: ( e, p, { swing = 0 } = {} ) => ( { ...lunge( e, p ), hand: () => stride( 1 - p, swing, 1 ) } ),
 	},
 	sidelunge: {
 		label: 'Side lunge', group: 'Bodyweight', kit: 'No equipment', loads: none, view: { az: 0.15, el: 0.05, dist: 4.4, at: [ 0.25, 0.85, 0 ] }, startsTop: true, grip: false, stick: 0.3,

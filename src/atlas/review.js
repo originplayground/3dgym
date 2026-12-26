@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createEnvironment } from '../core/environment.js';
 import { loadHuman } from '../humans/human.js';
 import { Editor } from '../humans/editor.js';
+import { SLOT } from '../humans/tailor.js';
 import { LOOK } from '../humans/athlete.js';
 import { Correctives } from './correct.js';
 import { touchOf, FLESH } from './flesh.js';
@@ -13,6 +14,9 @@ import { measure } from './standards.js';
 import { contacts, clashes, armsInside } from './contact.js';
 import { judge } from './rests.js';
 import { Glow } from './glow.js';
+import { Anatomy, partsOf } from './anatomy.js';
+import { DEEP } from './deep.js';
+import { Performance } from '../humans/performance.js';
 import { MuscleMap } from './muscles.js';
 import { workOf, namesOf } from './work.js';
 import { pullOf } from './stretch.js';
@@ -70,6 +74,51 @@ window.__lit = async ( key, p, o = {} ) => { const e = await window.__use( key )
 /** How far every lit muscle lengthens, in degrees of joint travel. */
 window.__pull = async ( key ) => { const e = await window.__use( key ); return MOVES[ key ].stretch ? pullOf( MOVES[ key ], e ).gain : {}; };
 window.__arms = async ( key, o ) => armsInside( await window.__use( key, o ) );
+/** Bare skin that shows through cloth: small islands of skin with cloth all round them. Everything is drawn in one flat colour per piece, by its own material, so what the material leaves out stays out. Returns pixels per picture. */
+let flat = false; window.__peep = async ( key, ps = [ 0, 0.5, 1 ] ) => {
+
+	const e = await window.__use( key ); if ( q.get( 'c' ) === null ) { fix ??= new Correctives( ed ); await fix.run( e, { muscles: e.X.muscles } ); } if ( ! flat ) { flat = true; scene.background = new THREE.Color( 0 ); renderer.shadowMap.enabled = false; const cloth = Object.values( SLOT[ who ] ).map( ( k ) => human.meshes[ k ] ); for ( const m of Object.values( human.meshes ) ) if ( m !== human.meshes.body && ! cloth.includes( m ) ) m.visible = false; else {
+
+		const c = m === human.meshes.body ? '1.0, 0.0' : '0.0, 1.0', M = m.material, own = M.onBeforeCompile, id = M.customProgramCacheKey(); M.onBeforeCompile = ( s, r ) => { own.call( M, s, r ); s.fragmentShader = s.fragmentShader.replace( /}\s*$/, `gl_FragColor = vec4( ${ c }, ( vViewPosition.z - 2.0 ) * 0.5, 1.0 ); }` ); }; M.customProgramCacheKey = () => `${ id }flat${ c }`; M.needsUpdate = true;
+
+	} }
+	env.stage.visible = false; e.m.visible = false; const body = Object.values( human.meshes ).filter( ( m ) => m.visible );
+	const out = [], gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array( W * H * 4 ); let cloth = 0;
+	for ( const p of ps ) for ( const az of [ 0, 1.3, 2.4, 3.9, 5.2 ] ) {
+
+		await window.__show( key, p, { az, el: 0.1, on: 'spine05', dist: 3 } ); gl.readPixels( 0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px ); const kind = ( i ) => px[ i * 4 + 1 ] > 128 ? 2 : px[ i * 4 ] > 128 ? 1 : 0, seen = new Uint8Array( W * H );
+		for ( let i = 0; i < W * H; i ++ ) { if ( kind( i ) === 2 ) cloth ++; if ( seen[ i ] || kind( i ) !== 1 ) continue; const st = [ i ]; seen[ i ] = 1; let n = 0, open = false, away = 0, rim = 0; while ( st.length ) { const j = st.pop(), x = j % W; n ++; for ( const k of [ x ? j - 1 : - 1, x < W - 1 ? j + 1 : - 1, j - W, j + W ] ) { if ( k < 0 || k >= W * H ) { open = true; continue; } const t = kind( k ); if ( t === 0 ) open = true; if ( t === 2 ) { rim ++; if ( Math.abs( px[ k * 4 + 2 ] - px[ j * 4 + 2 ] ) > 4 ) away ++; /* over 3 cm behind or before: another limb, seen between two pieces of cloth */ } if ( t === 1 && ! seen[ k ] ) { seen[ k ] = 1; st.push( k ); } } } if ( ! open && n > 1 && n < 400 && away < rim * 0.5 ) out.push( { p, az, n, at: [ i % W, Math.floor( i / W ) ] } ); }
+
+	}
+	e.m.visible = true; return { out, cloth, W, H, drawn: body.map( ( m ) => m.name ) };
+
+};
+/** How smooth the cloth on the trunk lies where the skin under it has its finest detail: the sharpest bend between two neighbouring facets within 1.5 cm, in degrees, as drawn. */
+window.__smooth = async ( key, p = 0 ) => {
+
+	const e = await window.__use( key ); fix ??= new Correctives( ed ); await fix.run( e, { muscles: e.X.muscles } ); e.solve( { p } ); human.commit( 0, 0 ); human.root.updateMatrixWorld( true ); const out = [], T = ed.cutter(), { P, n, tri } = T, area = new Float32Array( n ), v = [ 0, 1, 2 ].map( () => new THREE.Vector3() ), s1 = human.pose.r( 'spine01' ).y, s3 = human.pose.r( 'spine03' ).y;
+	for ( let i = 0; i < tri.length; i += 3 ) { v.forEach( ( q, c ) => q.fromArray( P, tri[ i + c ] * 3 ) ); const w = v[ 1 ].sub( v[ 0 ] ).cross( v[ 2 ].sub( v[ 0 ] ) ).length(); for ( let c = 0; c < 3; c ++ ) area[ tri[ i + c ] ] += w; }
+	for ( const [ name, ok ] of [ [ 'left', ( x, y ) => x > 0.06 && x < 0.16 && y > s3 - 0.05 && y < s1 + 0.02 ], [ 'right', ( x, y ) => x < - 0.06 && x > - 0.16 && y > s3 - 0.05 && y < s1 + 0.02 ], [ 'middle', ( x, y ) => Math.abs( x ) < 0.02 && y > s3 - 0.30 && y < s3 + 0.02 ] ] ) {
+
+		let k = - 1, a = 9; for ( let i = 0; i < n; i ++ ) if ( T.on[ i ] && area[ i ] < a && P[ i * 3 + 2 ] > 0.05 && ok( P[ i * 3 ], P[ i * 3 + 1 ] ) ) { a = area[ i ]; k = i; } const slot = SLOT[ who ].topCut, m = human.meshes[ slot ], g = m.geometry, map = ed.map[ slot ], ix = g.index.array, near = new Map(), edge = new Map(); let worst = 0;
+		for ( let i = 0; i < map.length; i ++ ) { const r = map[ i ]; if ( Math.hypot( P[ r * 3 ] - P[ k * 3 ], P[ r * 3 + 1 ] - P[ k * 3 + 1 ], P[ r * 3 + 2 ] - P[ k * 3 + 2 ] ) < 0.015 ) near.set( i, m.getVertexPosition( i, new THREE.Vector3() ) ); }
+		for ( let i = 0; i < ix.length; i += 3 ) { const t = [ ix[ i ], ix[ i + 1 ], ix[ i + 2 ] ]; if ( ! t.every( ( q ) => near.has( q ) ) ) continue; const N = near.get( t[ 1 ] ).clone().sub( near.get( t[ 0 ] ) ).cross( near.get( t[ 2 ] ).clone().sub( near.get( t[ 0 ] ) ) ).normalize(); for ( let c = 0; c < 3; c ++ ) { const u = t[ c ], w = t[ ( c + 1 ) % 3 ], id = u < w ? `${ u }_${ w }` : `${ w }_${ u }`; if ( edge.has( id ) ) worst = Math.max( worst, edge.get( id ).angleTo( N ) * 57.3 ); else edge.set( id, N ); } } out.push( [ name, worst, near.size ] );
+
+	} return out;
+
+};
+/** One and a half sets played at 60 pictures a second: what the arms, the trunk and the face do. */
+window.__play = async ( key, secs = 40 ) => {
+
+	const e = await window.__use( key ), P = human.pose, keep = human.commit, act = new Performance( human, e, { reps: 4, rest: 4, seed: 3 } ), row = [], morph = ( k ) => { const l = human.morphs[ k ]?.[ 0 ]; return l ? l[ 0 ].morphTargetInfluences[ l[ 1 ] ] : 0; }, a = new THREE.Vector3(), b = new THREE.Vector3(); human.commit = () => {};
+	const arm = ( s ) => { a.copy( P.at( `lowerarm01.${ s }` ) ).sub( P.at( `upperarm01.${ s }` ) ); return Math.atan2( a.z, - a.y ) * 57.3; }, hand = ( s ) => P.at( `wrist.${ s }` ).z - P.at( `upperarm01.${ s }` ).z, trunk = () => { a.copy( P.at( 'neck01' ) ).sub( P.at( 'spine05' ) ); return Math.atan2( a.z, a.y ) * 57.3; };
+	for ( let i = 0; i < secs * 60; i ++ ) { const r = act.update( 1 / 60, cam ); row.push( { n: r.name, p: act.p, rep: act.rep, set: act.set, sw: act.swing, L: arm( 'L' ), R: arm( 'R' ), hL: hand( 'L' ), hR: hand( 'R' ), t: trunk(), e: act.s.effort.x, sL: morph( 'smileL' ), sR: morph( 'smileR' ), bl: morph( 'blinkL' ) } ); }
+	human.commit = keep; const still = [ 0, 1 ].map( ( p ) => { e.solve( { p } ); const A = arm( 'R' ); e.solve( { p, swing: 0 } ); return Math.abs( arm( 'R' ) - A ); } ); return { row, still };
+
+};
+/** Every muscle an exercise names, and whether the body without skin can show it. */
+window.__parts = async () => { const gone = new Set(), some = Object.values( MOVES ).flatMap( ( X ) => namesOf( X ) ); for ( const m of new Set( some ) ) if ( ! partsOf( m ).length && ! ( m in DEEP ) ) gone.add( m ); return [ ...gone ]; };
+window.__whole = async ( key, p = 0.6 ) => { const e = await window.__use( key ), g = human.glow ??= new Glow( human ), A = human.ana ??= await Anatomy.open( ed, g ), X = MOVES[ key ], n = namesOf( X ); human.map ??= new MuscleMap( new Correctives( ed ) ); g.lay( n, human.map.channels( n ), Object.keys( X.stretch ?? {} ) ); A.lay( n ); A.want = 1; g.want = 1; fix = new Correctives( ed ); await fix.run( e, { muscles: X.muscles } ); const now = workOf( key, e )( p, 'press' ); for ( let i = 0; i < 40; i ++ ) { g.set( now, 0.1 ); A.set( now, 0.1, Object.keys( X.stretch ?? {} ) ); } await window.__show( key, p, {} ); return { now, work: [ ...A.u.uWork.value ], draw: [ ...A.u.uDraw.value ], seen: A.mesh.visible, scan: A.scan }; };
 window.__ready = true;
 /** Record the contact readings of a default setup, or compare a setup from the record with a measured one. */
 window.__fit = async ( key, check ) => {

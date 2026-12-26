@@ -57,7 +57,7 @@ function gait( e, p, top ) {
 
 	} );
 	const swing = Math.cos( ( p - 0.0 ) * 2 * Math.PI ); // arms swing against the legs
-	return { hips: V( shift, hy, S.z ), q: eul( run ? 7 : 3, turn, list ), spine: [ run ? 2 : 0, 0, - turn * ( run ? 1.9 : 1.6 ) ], neck: [ run ? - 6 : - 2, turn * 0.9, 0 ], foot, hand: () => SIDES.map( ( s, i ) => { const w = ( i ? 1 : - 1 ) * swing, f = run ? 0 + w * 34 : 4 + w * 19; return { u: V( sg( i ) * 0.14, - Math.cos( f * rad ), Math.sin( f * rad ) ), w: V( - sg( i ) * ( run ? 0.28 : 0.12 ), 0.1, 1 ), elbow: run ? 92 + w * 14 : 20 + w * 12, palm: V( - sg( i ), 0, run ? 0 : - 0.25 ), rest: true, scap: [ 0, w * 3 ] }; } ) };
+	return { hips: V( shift, hy, S.z ), q: eul( run ? 7 : 3, turn, list ), spine: [ run ? 2 : 0, 0, - turn * ( run ? 1.9 : 1.6 ) ], neck: [ run ? - 6 : - 2, turn * 0.9, 0 ], foot, hand: () => SIDES.map( ( s, i ) => { const w = ( i ? 1 : - 1 ) * swing, f = run ? - 5 + w * 38 : 4 + w * 19; return { u: V( sg( i ) * 0.14, - Math.cos( f * rad ), Math.sin( f * rad ) ), w: V( - sg( i ) * ( run ? 0.28 : 0.12 ), 0.1, 1 ), elbow: run ? 92 + w * 17 : 20 + w * 12, palm: V( - sg( i ), 0, run ? 0 : - 0.25 ), rest: true, scap: [ 0, w * ( run ? 5 : 3 ) ] }; } ) };
 
 }
 const tread = ( key, run, o ) => ( {

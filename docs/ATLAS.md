@@ -98,11 +98,33 @@ Spotter arms in the squat rack hang at least 2.5 cm below the lowest point the b
 
 Muscle bars are a coaching judgement of relative emphasis, not recordings.
 
+## Whole-body muscle view
+
+The **Muscles** button has two views. **On the skin** lights the working muscle over the skin and the clothes. **Whole body** takes the skin away and shows every surface muscle, each in the colour of its own effort, on a dark floor with a grid. Both use the same scale: deep red at rest, then red, orange and yellow as a muscle works harder. Bars beside the athlete give the same levels in words and numbers.
+
+- The drawing is this project's own (`tools/humans/anatomy.py`): outlines from origin to insertion, laid over the sculpted relief of a CC0 MakeHuman skin. It is a teaching picture, not a scan or a dissection.
+- Deep muscles, such as the piriformis or the rhomboids, shine through what covers them, dotted.
+- Head, hands and feet keep their skin.
+- The levels are the same working estimates per phase as before. They are not measured forces.
+
+## Small movements that make it human
+
+No one lifts like a machine. These are added while the athlete plays; stills, fits and standards are measured without them.
+
+| What moves | Why |
+| --- | --- |
+| In the reverse lunge the arm opposite the front leg goes ahead with it, swings past on the way up and settles | The University of Calgary's lunge page asks for opposing arm and leg together |
+| In running the arms swing against the legs | Arellano and Kram 2014: it saves energy and keeps the trunk from twisting |
+| In the dumbbell and hammer curl the upper arm sits a little behind the body at the bottom and drifts forward at the top, the shoulders rise slightly and the trunk gives about 3° | Watched in film of people training. No source found measures it, so the size is a working value, kept small enough that the weight is not swung up |
+| Dumbbells in the forward lunge lag and swing a little | A hanging weight does |
+
+The swing is one damped pendulum, pushed by the speed of the movement (`src/humans/performance.js`). `npm run check:alive` holds it, the face and the clothes to measured limits.
+
 ## Feet and shoes
 
-Both athletes wear a thin, flat, flexible barefoot shoe (6 mm of sole). Each toe has its own two bones, and every foot is set down on the real underside of whatever it wears.
+Both athletes train barefoot, so the toes can be seen gripping, spreading and pushing off. Each toe has its own two bones, and every foot is set down on the real underside of whatever it wears. A thin, flat barefoot shoe (6 mm of sole) is one tap away.
 
-The **Feet** view follows the nearer foot, close up. Its card shows both soles from above, lit where they touch, and a timeline from heel to big toe. The shoe can be seen through or taken off. On the treadmill run, **Foot angle at landing** moves the strike from heel to midfoot to forefoot.
+The **Feet** view follows the nearer foot, close up. Its card shows both soles from above, lit where they touch, and a timeline from heel to big toe. The card also puts a shoe on, or makes that shoe see-through. On the treadmill run, **Foot angle at landing** moves the strike from heel to midfoot to forefoot.
 
 | What it shows | Where it comes from |
 | --- | --- |
@@ -137,6 +159,7 @@ On a software renderer with a 20 Mbit connection, the time until the page is rea
 ```bash
 npm run check:moves         # movement and standards. Add exercise keys to narrow it: -- squat,row
 npm run check:hands         # soft skin of both hands, pressed on every bar, floor and bench. SHARD=1/2 and SHARD=2/2 split it
+npm run check:alive         # arms, face, cloth and whole-body muscles, as they play. SHARD=1/4 takes a quarter of the cloth
 npm run check:lab           # next to real people recorded in motion laboratories
 npm run check:evidence      # quotes against their sources. Needs the internet
 npm run check:coach         # answers, emergencies first, honest gaps

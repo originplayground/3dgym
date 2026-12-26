@@ -43,8 +43,8 @@ These numbers are counted from the code by `npm run readme`, and `npm run check:
 | **Why** | The muscles at work, step-by-step technique, and the evidence behind it |
 | **Close-up** | Hand and wrist exercises open near the working hand, so finger and thumb positions are easy to see |
 | **Coach** | Questions and answers, conditions to watch for, a week builder |
-| **Muscles / Stretch button** | Working muscles glow orange through each phase of the rep. In a stretch, the muscle being lengthened lights ice blue |
-| **Feet** | Which part of the sole touches the ground and when, with see-through and barefoot options |
+| **Muscles / Stretch button** | Two views: **on the skin**, or **whole body** with the skin taken away. Working muscles go from deep red through orange to yellow as they work harder, with a bar for each. In a stretch, the muscle being lengthened lights ice blue |
+| **Feet** | Which part of the sole touches the ground and when, barefoot, in a shoe or in a see-through shoe |
 
 ## Every exercise
 
@@ -108,6 +108,7 @@ npm run dev
 | `npm run check:evidence` | A quote that is not in its source word for word, a retracted paper, or an exercise with fewer than two cited claims |
 | `npm run check:moves` | On either athlete: a joint past its limit, skin through equipment or floor, a hand off the bar, a grip that does not match the bar's real thickness, a finger over the end of its sleeve, fingers closed on air, a raised or bent-back thumb, a finger off the surface the hand lies on, a bent arm where the source says straight, a set that freezes at the top, a jump between frames, a joint moving faster than a person's can, skin out of place in a fast movement, or a missed technique standard. Tested at both ends of every slider and load |
 | `npm run check:hands` | On either athlete, in every exercise: skin of a hand left inside a bar, floor or bench, skin torn or bulging where it is pressed, or fingers that jump while they tighten or settle |
+| `npm run check:alive` | Arms that do not swing with the lunge or the run, a curl that swings the weight, a grin instead of a small smile, skin or its detail showing through the clothes, or a muscle the whole-body view cannot show |
 | `npm run check:lab` | An angle that no recorded person showed, in 10 exercises and in walking and running, compared with open motion-capture recordings |
 | `npm run check:coach` | An answer without a source, a claim whose source the site has no record of, an emergency sign that is not answered first, or a progression level with no claim behind it |
 | `npm run check:fits` | A stored body position that differs from a fresh measurement |

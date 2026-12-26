@@ -27,6 +27,7 @@
     "pack:humans": "node tools/humans/pack.mjs",
     "check:moves": "node tools/check-moves.mjs",
     "check:hands": "node tools/check-hands.mjs",
+    "check:alive": "node tools/check-alive.mjs",
     "check:lab": "node tools/check-lab.mjs",
 		"check:evidence": "node tools/evidence/check.mjs",
 		"check:coach": "node tools/evidence/ask.mjs",

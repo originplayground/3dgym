@@ -61,17 +61,24 @@ export class Athlete {
 
 	}
 
-	/** Muscles at work in orange, muscles being stretched in ice blue, as in the atlas. dt below 0: at once. */
+	/** Muscles at work from dark red to yellow, muscles being stretched in ice blue, as in the atlas. on: false, 'skin' or 'whole' (the body without its skin). dt below 0: at once. */
 	light( on, dt ) {
 
-		if ( ! on && ! this.glow ) return; const key = this.doing, X = MOVES[ key ], g = this.glow ??= new Glow( this.human );
+		if ( ! on && ! this.glow ) return; const key = this.doing, X = MOVES[ key ], g = this.glow ??= new Glow( this.human ); if ( on === 'whole' && ! this.ana ) this.strip( X, g ); const A = this.ana?.mesh ? this.ana : null;
 		if ( on && this.laid !== this.sig ) {
 
-			const ch = this.ch?.of === key ? this.ch.ch : null; if ( ! ch ) { if ( this.lay !== key ) g.clear(); return; }
+			const ch = this.ch?.of === key ? this.ch.ch : null; if ( ! ch ) { if ( this.lay !== key ) g.clear(); if ( A ) { A.want = 0; A.show = 0; A.set( {}, 9 ); } return; }
 			g.lay( namesOf( X ), ch, Object.keys( X.stretch ?? {} ) ); this.lay = key; this.laid = this.sig; this.work = workOf( key, this.lift );
 
 		}
-		g.want = on ? 1 : 0; g.set( on ? this.work( this.perf?.p ?? 0, this.perf?.phase ) : {}, dt < 0 ? 9 : dt );
+		const bare = on === 'whole' && A, now = on ? this.work( this.perf?.p ?? 0, this.perf?.phase ) : {}, t = dt < 0 ? 9 : dt; g.want = on && ! bare ? 1 : 0; if ( A ) { A.want = bare ? 1 : 0; if ( A.want || A.show ) { A.lay( g.names ); A.set( now, t, Object.keys( X.stretch ?? {} ) ); } } g.set( now, t );
+
+	}
+
+	/** Lay out the muscles of this body, once: from then on they follow every change of shape and every exercise. */
+	async strip( X, glow ) {
+
+		this.ana = {}; try { const { Anatomy } = await import( '../atlas/anatomy.js' ), A = await Anatomy.open( this.editor, glow ); this.stop?.(); this.shaper?.w?.terminate(); this.shaper = null; glow.refit(); this.ch = this.laid = null; this.ana = A; this.flesh( EXERCISES[ this.doing ], this.sig ); this.onflesh?.(); } catch ( e ) { this.ana = null; console.warn( e ); }
 
 	}
 

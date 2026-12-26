@@ -35,7 +35,7 @@ Every card opens with one-tap starting points. Each one only moves the same slid
 
 Choosing one from every list already gives over a trillion combinations for each athlete, before any slider moves. Clothes never change the technique: the body is always measured in its close-fitting kit.
 
-For a stretch, the **Muscles** button on the Movement card reads **Stretch** and lights the muscle being lengthened in blue ([how](ATLAS.md#where-the-facts-come-from)).
+The **Muscles** button on the Movement card has two views, on the skin and [whole body](ATLAS.md#whole-body-muscle-view). For a stretch, the button on the Movement card reads **Stretch** and lights the muscle being lengthened in blue ([how](ATLAS.md#where-the-facts-come-from)).
 
 Hairstyles and colours follow 2026 stylist and magazine round-ups ([men](https://www.latest-hairstyles.com/galleries/trending-haircuts-for-men-in-2026.html), [most searched](https://therighthairstyles.com/the-most-searched-hairstyles-of-2026-uk-and-us/), [gym hair](https://www.gymshark.com/blog/article/best-workout-hairstyles), [hair colour](https://www.marieclaire.com/beauty/hair/spring-2026-hair-color-trends/), [activewear colour](https://www.whowhatwear.com/fashion/trends/activewear-trends-2026)). Those are editors' picks, not sales figures. The builds and rhythms are this project's own set; no source ranks them.
 
@@ -47,8 +47,8 @@ Clothing > Shoes and socks holds nine choices. Each has its own shape, sole heig
 
 | Shoe | Heel / ball | Made for |
 | --- | --- | --- |
-| Barefoot shoe (default) | 6 / 6 mm | Showing the foot at work |
-| Bare feet | 0 | Every toe in view |
+| Bare feet (default) | 0 | Every toe in view |
+| Barefoot shoe | 6 / 6 mm | Showing the foot at work |
 | Toe shoe | 6 / 6 mm | A pocket for each toe |
 | Cushioned trainer | 36 / 28 mm | Daily running |
 | Plated racer | 39 / 31 mm | Road racing, inside the 40 mm limit |

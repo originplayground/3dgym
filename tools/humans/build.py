@@ -191,11 +191,18 @@ def build(who):
     seen = Image.new('L', (2048, 2048)); dr = ImageDraw.Draw(seen)
     for t in uvc[~fhead & ~hidden[Fs].all(1)]: dr.polygon([(a * 2048, (1 - b) * 2048) for a, b in t], fill=255)
     seen = seen.filter(ImageFilter.MaxFilter(17))
+    def solid(im):
+        """The face and neck islands grow outwards into the empty sheet, so that no background colour bleeds in along a seam."""
+        from scipy.ndimage import distance_transform_edt
+        m = 2048; k = Image.new('L', (m, m)); d = ImageDraw.Draw(k)
+        for t in uvc[fhead]: d.polygon([(a * m, (1 - b) * m) for a, b in t], fill=255)
+        s = im.size[0] / m; dist = lambda a, **q: distance_transform_edt(a, **q); core = dist(np.asarray(k) > 127) > 2.5; i = dist(~core, return_indices=True, return_distances=False); far = dist(~core) * s; yy, xx = np.mgrid[0:im.size[1], 0:im.size[0]]; y, x = np.minimum((yy / s).astype(int), m - 1), np.minimum((xx / s).astype(int), m - 1); a = np.asarray(im); f = far[y, x]; out = f > 0
+        r = a.copy(); q = out & (f < 60); r[q] = a[np.clip((i[0][y, x][q] * s).astype(int), 0, a.shape[0] - 1), np.clip((i[1][y, x][q] * s).astype(int), 0, a.shape[1] - 1)]; return Image.fromarray(r)
     def sheets(im, path):
         """Head sheet and body sheet of one skin."""
         bim = np.asarray(Image.open(f'{RAW}/{path}').convert('RGB')).astype(float) / 255; gain = mean_at(np.asarray(im).astype(float) / 255, neck & fhead) / mean_at(bim, chest); bim = np.clip((bim ** 2.2) * gain, 0, 1) ** (1 / 2.2)
-        k = np.asarray(seen.resize((bim.shape[1], bim.shape[0]))) > 0; bim[~k] = np.median(bim[k], 0); bim = even(bim, k, at) if studio else bim; print(who, path.split('/')[1], 'body tone gain', np.round(gain, 2))
-        return crop(im).resize((1536, 2944), Image.LANCZOS).filter(ImageFilter.UnsharpMask(3, 60, 2)), Image.fromarray((bim * 255).astype('u1'))
+        k = np.asarray(seen.resize((bim.shape[1], bim.shape[0]))) > 0; bim[~k] = np.median(bim[k], 0); bim = seam(even(bim, k, at), np.asarray(im.resize((2048, 2048))).astype(float) / 255, P, Fs, uvc, fhead, at) if studio else bim; print(who, path.split('/')[1], 'body tone gain', np.round(gain, 2))
+        return crop(solid(im)).resize((1536, 2944), Image.LANCZOS).filter(ImageFilter.UnsharpMask(3, 60, 2)), Image.fromarray((bim * 255).astype('u1'))
     at = where3d(P0, FB, vt[TB], jt) if studio else None
     hd, bim = sheets(im, c.get('bodySkin', c['skin']))
     for k, f in (c.get('skins', {}) if KIT == 'studio' else {}).items():  # other complexions to choose from, fetched when chosen
@@ -302,7 +309,7 @@ def least(P, W, KEEP, jt, male):
     arm = W[:, [i for i, n in enumerate(KEEP) if n.startswith(('upperarm', 'lowerarm', 'wrist', 'metacarpal', 'finger'))]].sum(1); headw = W[:, [i for i, n in enumerate(KEEP) if n.startswith(('head', 'jaw'))]].sum(1); ax, y = np.abs(P[:, 0]), P[:, 1]; sh, nA, nB = jt['upperarm01.L'], jt['neck01'], jt['neck03']
     d = unit(nB - nA - np.array([0, 0, .004])); e = d + np.array([0, 0, .42]); at = nA + (nB - nA) * (-.62 if male else -.34); q = ax - .050; neck = np.where(headw > .6, -.05, ((at - P) @ e) / np.linalg.norm(e) + .5 * (q + np.hypot(q, .030)))
     na = unit(np.array([.95, -.31])); plane = (sh[:2] - na * .036 - np.stack([ax, y], 1)) @ na; hole = np.minimum(-smin(-plane, -(sh[1] - .120 - y), .05), (.5 - arm) * .12); top = np.where(arm > .85, -.05, np.minimum(neck, hole)); hip = jt['upperleg01.L'][1]
-    return np.where(y > hip, top, np.where(arm > .3, -.05, y - (hip - .205)))
+    return np.where(y > hip, top, np.where(arm > .3, -.05, y - (hip - .150)))
 
 
 def where3d(P0, FB, uv, jt, n=2048):
@@ -326,6 +333,27 @@ def joints3d(at):
 def upneck(at):
     """Towards the seam with the head sheet, which has neither the relief nor the evened tone."""
     a, b = at['jt']['neck01'][1] - .005, at['jt']['neck02'][1] + .015; t = np.clip((np.nan_to_num(at['p'][..., 1]) - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+
+
+def seam(b, h, P, F, uv, head, at):
+    """The neck is where the head sheet meets the body sheet. Point by point along that line the body sheet takes the colour the head sheet has there, and gives it up again over 7 cm."""
+    from scipy.ndimage import gaussian_filter
+    from scipy.spatial import cKDTree
+    from PIL import ImageDraw
+    n = b.shape[0]; line = np.intersect1d(np.unique(F[head]), np.unique(F[~head]))
+    def side(q, a, m):
+        im = Image.new('L', (m, m)); d = ImageDraw.Draw(im)
+        for t in uv[q]: d.polygon([(x * m, (1 - y) * m) for x, y in t], fill=255)
+        k = np.asarray(im) > 127; s = m * .0022; lin = np.clip(a, 0, 1) ** 2.2; w = gaussian_filter(k.astype(float), s) + 1e-6; lo = np.stack([gaussian_filter(lin[..., c] * k, s) for c in range(3)], 2) / w[..., None]; at_ = {}
+        for f, t in zip(F[q], uv[q]):
+            for v, (x, y) in zip(f, t):
+                if v in ls: at_.setdefault(v, []).append(lo[min(m - 1, int((1 - y) * m)), min(m - 1, int(x * m))])
+        return {v: np.mean(c, 0) for v, c in at_.items()}
+    ls = set(line.tolist()); A, B = side(head, h, h.shape[0]), side(~head, b, n); ids = [v for v in line if v in A and v in B]; r = np.log(np.maximum([A[v] for v in ids], 1e-4) / np.maximum([B[v] for v in ids], 1e-4)); q = P[ids]; keep = q[:, 1] > at['jt']['neck01'][1] - .03; r, q = np.clip(r[keep], -1.2, 1.2), q[keep]
+    p = at['p']; m = p.shape[0]; sel = at['on'] & (np.nan_to_num(p[..., 1], nan=-9) > q[:, 1].min() - .09); d, i = cKDTree(q).query(p[sel], k=min(24, len(q))); w = np.exp(-(d / (d[:, :1] + .008)) ** 2 * 2); g = (w[..., None] * r[i]).sum(1) / w.sum(1)[:, None]; t = np.clip(1 - d[:, 0] / .07, 0, 1); f = np.zeros((m, m, 3)); f[sel] = g * (t * t * (3 - 2 * t))[:, None]
+    ok = at['on'].astype(float); s = m * .0015; f = np.stack([gaussian_filter(f[..., c] * ok, s) for c in range(3)], 2) / (gaussian_filter(ok, s) + 1e-6)[..., None]; near = gaussian_filter(ok, 3) > .01; f *= near[..., None]
+    if m != n: f = np.stack([np.asarray(Image.fromarray(f[..., c].astype('f4')).resize((n, n), Image.BILINEAR)) for c in range(3)], 2)
+    print('seam', len(q), 'points, the body sheet was off by', np.round(np.exp(np.abs(r).mean(0)), 2)); return np.clip(np.clip(b, 0, 1) ** 2.2 * np.exp(f), 0, 1) ** (1 / 2.2)
 
 
 def even(b, seen, at):

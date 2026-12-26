@@ -14,7 +14,7 @@ export const LAB = { label: 'Anatomy', ink: '#ffffff', set: 0x0b111c, word: 0x0e
 export const LOOKS = {
 	cloth: [ 'tee', 'shorts', 'pants', 'top', 'base', 'socks', 'shoe', 'crew', 'tank', 'short', 'tights' ], metal: [ 'shield', 'chain', 'hoops' ],
 	male: {
-		label: 'Kai', face: { squint: 0.22, browUp: 0.06, press: 0.48 }, // resting expression
+		label: 'Kai', face: { squint: 0.10, wide: 0.06, browUp: 0.08, press: 0.48, smileL: 0.13, smileR: 0.05 }, // resting expression
 		wears: [ 'Heavyweight boxy tee', 'Nylon court short', 'Sculpted foam runner', 'Mirror shield, curb chain' ],
 		fit: { upperBack: 0.0543, butt: 0.0926, thigh: 0.0789 }, // joint to dressed surface, metres: how the body meets the pads
 		shades: true, hide: [ 'hoops' ],
@@ -24,7 +24,7 @@ export const LOOKS = {
 		hair: { root: 0x070504, tip: 0x17100c, spec: 0.5 },
 	},
 	female: {
-		label: 'Nova', face: { squint: 0.26, browInner: 0.12, browUp: 0.14, press: 0.56 },
+		label: 'Nova', face: { squint: 0.16, browInner: 0.12, browUp: 0.14, press: 0.56, smileL: 0.08, smileR: 0.16 },
 		wears: [ 'Mock-neck rib top', 'Parachute pant', 'Sculpted foam runner', 'Silver hoops' ],
 		fit: { upperBack: 0.0452, butt: 0.1108, thigh: 0.0831 },
 		shades: false, hide: [],

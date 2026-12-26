@@ -58,7 +58,7 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 	const m = new THREE.MeshPhysicalMaterial( { map: src.map, normalMap: src.normalMap, color: tone, roughness: rough, metalness: 0, ior: 1.4, clearcoat: 0.0001, clearcoatRoughness: 0.24, normalScale: new THREE.Vector2( 0.7, 0.7 ) } );
 	const u = m.userData.uniforms = {
 		tPore: { value: tex.pore }, tBead: { value: tex.bead }, tMask: { value: head ? src.emissiveMap : null },
-		uScatter: { value: scatter }, uSweat: { value: 0 }, uFlush: { value: 0 }, uPump: { value: 0 }, uLipTint: { value: new THREE.Color( 1, 1, 1 ) }, uHair: { value: new THREE.Color( hair ) }, uCap: { value: 1 }, uGear: { value: new THREE.Vector3() }, cGear: { value: new THREE.Color( 0x17181a ) },
+		uScatter: { value: scatter }, uNeck: { value: new THREE.Vector2( 9, 10 ) }, uSweat: { value: 0 }, uFlush: { value: 0 }, uPump: { value: 0 }, uLipTint: { value: new THREE.Color( 1, 1, 1 ) }, uHair: { value: new THREE.Color( hair ) }, uCap: { value: 1 }, uGear: { value: new THREE.Vector3() }, cGear: { value: new THREE.Color( 0x17181a ) },
 		uHand: { value: new THREE.Vector3( 9, 0, 0 ) }, uHandD: { value: new THREE.Vector3( 1, 0, 0 ) }, // where the hands begin at rest, and which way they point
 		uSpots: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uMake: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uLip: { value: new THREE.Color( 0x8a4a40 ) }, uLid: { value: new THREE.Color( 0x4a3428 ) }, uStub: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, // freckles, moles, vitiligo, blush; lip, lid, liner, -; beard colour and density
 	};
@@ -66,11 +66,12 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 	return patch( m, `skin-${ head }-${ detail }`, ( s ) => {
 
 		Object.assign( s.uniforms, u );
-		s.vertexShader = ( head ? '#define HEAD\n' : '#define GEAR\n' ) + s.vertexShader.replace( '#include <common>', '#include <common>\n' + VARY_V ).replace( '#include <begin_vertex>', VARY_SET );
+		s.vertexShader = ( head ? '#define HEAD\n' : '#define GEAR\n' ) + s.vertexShader.replace( '#include <common>', '#include <common>\n' + VARY_V ).replace( '#include <begin_vertex>', VARY_SET )
+			.replace( '#include <project_vertex>', '#include <project_vertex>\n{ vec4 under = projectionMatrix * vec4( mvPosition.xy, mvPosition.z - 0.012 * smoothstep( 0.003, - 0.002, _field.x ), 1.0 ); gl_Position.z = under.z / under.w * gl_Position.w; }' ); // skin that lies under cloth is drawn a little behind it, so it can never print through where the body bends
 		s.fragmentShader = ( head ? '#define HEAD\n' : '#define GEAR\n' ) + ( detail ? '#define DETAIL\n' : '' ) + s.fragmentShader
 			.replace( '#include <common>', /* glsl */`#include <common>
 				varying vec4 vField; varying vec3 vRest, vRestN;
-				uniform sampler2D tPore, tBead, tMask; uniform float uScatter, uSweat, uFlush, uPump, uCap; uniform vec3 uLipTint, uLip, uLid; uniform vec4 uSpots, uMake, uStub;
+				uniform sampler2D tPore, tBead, tMask; uniform vec2 uNeck; uniform float uScatter, uSweat, uFlush, uPump, uCap; uniform vec3 uLipTint, uLip, uLid; uniform vec4 uSpots, uMake, uStub;
 				float h21( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 				float vn( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); vec2 a = i.xy + i.z * 37.0, b = a + 37.0; return mix( mix( mix( h21( a ), h21( a + vec2( 1, 0 ) ), f.x ), mix( h21( a + vec2( 0, 1 ) ), h21( a + 1.0 ), f.x ), f.y ), mix( mix( h21( b ), h21( b + vec2( 1, 0 ) ), f.x ), mix( h21( b + vec2( 0, 1 ) ), h21( b + 1.0 ), f.x ), f.y ), f.z ); }
 				// round spots, one at most in each cell: x = how likely, y = largest radius in cells
@@ -155,7 +156,15 @@ export function skinMaterial( src, { head = false, tone = 0xffffff, scatter = 1,
 				#ifdef HEAD
 					roughnessFactor = mix( roughnessFactor, 0.85, smoothstep( 0.05, 0.5, vScalp ) * uCap );
 				#endif
-				float wet = uSweat * smoothstep( 0.25, 0.9, vField.w ) * ( 1.0 - 0.6 * gHand );
+				
+				#ifdef HEAD
+					float nape = smoothstep( uNeck.y + 0.07, uNeck.y + 0.01, vRest.y );
+				#else
+					float nape = smoothstep( uNeck.x, uNeck.y, vRest.y );
+				#endif
+				// towards the line where the two skin sheets meet both shine the same
+				roughnessFactor = mix( roughnessFactor, 0.56, nape * 0.8 );
+				float wet = uSweat * ( 1.0 - 0.9 * nape ) * smoothstep( 0.25, 0.9, vField.w ) * ( 1.0 - 0.6 * gHand );
 				roughnessFactor = mix( mix( roughnessFactor, 0.30, wet * 0.7 ), 0.92, worn );
 			` )
 			.replace( '#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>
@@ -227,7 +236,13 @@ export function eyeMaterial( src, info, iris = [ 0x9a5a26, 0x4a2611 ] ) {
 /** Clear wet shell over the iris: adds only its reflections. */
 export function corneaMaterial() {
 
-	return patch( new THREE.MeshPhysicalMaterial( { color: 0x000000, roughness: 0.035, metalness: 0, ior: 1.38, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, envMapIntensity: 0.34 } ), 'cornea', () => {} );
+	return patch( new THREE.MeshPhysicalMaterial( { color: 0x000000, roughness: 0.035, metalness: 0, ior: 1.38, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, envMapIntensity: 0.34 } ), 'cornea', ( s ) => { // the wet eye catches the lamps: a window of light high up and a small one below, where a photographer puts them. They stay with the lamps while the eye turns under them
+
+		s.fragmentShader = s.fragmentShader.replace( '#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+			{ vec3 r = reflect( - normalize( vViewPosition ), normalize( vNormal ) ); vec2 q = r.xy / max( 0.05, 1.0 + r.z ) - vec2( - 0.15, 0.19 ), b = r.xy / max( 0.05, 1.0 + r.z ) - vec2( 0.13, - 0.16 ); float fw = max( 0.012, fwidth( q.x ) * 1.1 ), big = 0.074 + min( 0.06, fw * 0.5 );
+			float key = ( 1.0 - smoothstep( big - fw, big + fw, abs( q.x + q.y * 0.12 ) ) ) * ( 1.0 - smoothstep( big * 1.25 - fw, big * 1.25 + fw, abs( q.y ) ) ), low = 1.0 - smoothstep( 0.034 - fw, 0.034 + fw, length( b ) ); totalEmissiveRadiance += vec3( 1.0, 0.985, 0.96 ) * step( 0.0, r.z + 0.35 ) * ( key * 0.95 + low * 0.34 ); }` );
+
+	} );
 
 }
 
@@ -409,7 +424,7 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 					#endif
 					col *= mix( 1.0, mix( 0.84, 1.05, kn4.b ), knit ); col *= mix( 0.66, 1.06, gRib.y ); col *= gShade;
 				#endif
-				if ( ! gl_FrontFacing ) col *= 0.55; // inside of the cloth
+				if ( ! gl_FrontFacing ) col *= 0.45; // inside of the cloth, in the shade of the body it lies on
 				diffuseColor.rgb = col;
 			` )
 			.replace( '#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;' )
@@ -464,7 +479,7 @@ export function metalMaterial( name, W ) {
 /** Brows and lashes: the texture's alpha is the shape, colour follows the hair. */
 export function fibreMaterial( src, color, gain = 1.3 ) {
 
-	const m = new THREE.MeshStandardMaterial( { map: src.map, color, roughness: 0.55, transparent: true, depthWrite: false, side: THREE.DoubleSide } );
+	const m = new THREE.MeshStandardMaterial( { map: src.map, color, roughness: 0.86, envMapIntensity: 0.35, transparent: true, depthWrite: false, side: THREE.DoubleSide } );
 	const u = m.userData.uniforms = { uGain: { value: gain } };
 	return patch( m, 'fibre', ( s ) => {
 

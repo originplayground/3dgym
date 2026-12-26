@@ -23,7 +23,7 @@ export class Performance {
 	constructor( human, press, { reps = 10, rest = 9, offset = 0, seed = 1, time = {}, on = {} } = {} ) {
 
 		Object.assign( this, { h: human, press, reps, rest, on, cyc: !! press.cycle, slow: !! press.X?.calm } ); this.time = { up: 1.15, hold: 0.32, down: 2.05, pause: 0.38, ...time }; // seconds
-		this.s = { effort: new Spring( 0, 7 ), breath: new Spring( 0, 4 ), drive: new Spring( 0, 5 ), hy: new Spring( 0, 3.2 ), hp: new Spring( 0, 3.2 ), ex: new Spring( 0, 6 ), gx: new Spring( 0, 30 ), gy: new Spring( 0, 30 ), sweat: new Spring( 0.12, 0.35 ), tired: new Spring( 0, 1.6 ), calm: new Spring( 0, 3 ) };
+		this.s = { effort: new Spring( 0, 7 ), breath: new Spring( 0, 4 ), drive: new Spring( 0, 5 ), hy: new Spring( 0, 3.2 ), hp: new Spring( 0, 3.2 ), ex: new Spring( 0, 6 ), gx: new Spring( 0, 30 ), gy: new Spring( 0, 30 ), sweat: new Spring( 0.12, 0.35 ), tired: new Spring( 0, 1.6 ), calm: new Spring( 0, 3 ), glance: new Spring( 0, 7 ), first: new Spring( 0, 5 ), then: new Spring( 0, 3.2 ), brow: new Spring( 0, 9 ), pleased: new Spring( 0, 2.2 ) }; this.lead = human.who === 'female' ? 'R' : 'L'; this.swing = 0; this.swingV = 0; this.mood = 0; this.moodT = 2; this.browT = 4; this.browGo = 0;
 		this.seed = seed; this.t = 0; this.clock = offset; this.rep = 0; this.set = 1; this.resting = 0; this.phase = 'pause'; this.nextBlink = 1.5; this.blinkT = 9; this.gazeT = 0; this.gaze = [ 0, 0 ]; this.eye = new THREE.Vector3( 0, 1.4, 5 ); this.p = 0; this.speed = 1;
 
 	}
@@ -57,7 +57,7 @@ export class Performance {
 		} else {
 
 			this.clock += dt * this.speed; r = this.cyc ? this.turn() : this.at( this.clock );
-			if ( r.end && this.cyc ) this.on.rep?.( ++ this.rep, this.set ); else if ( r.end ) { this.clock = 0; this.rep ++; this.on.rep?.( this.rep, this.set ); if ( this.rep >= this.reps ) { this.resting = this.rest; } }
+			if ( r.end && this.cyc ) this.on.rep?.( ++ this.rep, this.set ); else if ( r.end ) { this.clock = 0; this.rep ++; this.proud = this.rep >= this.reps ? 2.6 : 0; this.on.rep?.( this.rep, this.set ); if ( this.rep >= this.reps ) { this.resting = this.rest; } }
 
 		}
 
@@ -77,19 +77,22 @@ export class Performance {
 		if ( ( this.gazeT -= dt ) < 0 ) {
 
 			this.gazeT = rest ? 1.2 + 1.6 * Math.abs( noise( t * 9, 3 ) ) : 0.7 + 1.8 * Math.abs( noise( t * 7, 1 ) );
-			this.look = rest ? Math.abs( noise( t * 5, this.seed ) ) < 0.42 : false;
+			this.look = rest ? Math.abs( noise( t * 5, this.seed ) ) < 0.42 : false; this.meet = ! rest && ! this.cyc && Math.abs( noise( t * 6.1, this.seed + 2 ) ) < 0.22; // now and then a glance at whoever is watching, with the eyes, between two efforts
 			this.gaze = rest ? [ noise( t * 11, 2 ) * 26, noise( t * 13, 4 ) * 9 - 6 ] : [ noise( t * 11, 2 ) * 3.5, noise( t * 13, 4 ) * 2 ];
 
 		}
 
 		const head = h.pose.at( 'head' ); let [ gx, gy ] = this.gaze;
 		if ( ( this.look || this.watch ) && camera ) { const d = h.root.worldToLocal( this.eye.copy( camera.position ) ).sub( head ); const a = Math.atan2( d.x, d.z ) * 57.3, b = - Math.atan2( d.y - 0.05, Math.hypot( d.x, d.z ) ) * 57.3; if ( Math.abs( a ) < 62 ) { gx = a; gy = clamp( b, - 22, 18 ); } }
+		const met = s.glance.to( this.meet && effort < 0.42 && camera ? 1 : 0, dt ); let ex = 0, ey = 0; if ( met > 0.01 && ! this.look && ! this.watch && camera ) { const d = h.root.worldToLocal( this.eye.copy( camera.position ) ).sub( head ), a = Math.atan2( d.x, d.z ) * 57.3, b = - Math.atan2( d.y - 0.05, Math.hypot( d.x, d.z ) ) * 57.3; if ( Math.abs( a ) < 34 ) { ex = ( a - gx ) * met; ey = ( clamp( b, - 16, 14 ) - gy ) * met; } this.seen = Math.abs( a ) < 34; } else this.seen = !! ( this.look || this.watch );
 		s.gx.to( gx, dt ); s.gy.to( gy, dt ); // eyes jump first, the head follows late and only part of the way
 		const hy = s.hy.to( gx * 0.62, dt ), hp = s.hp.to( gy * 0.55 - effort * 1.5, dt );
 		const shake = ( f * effort ) * 0.0035 * ( Math.sin( t * 47 ) * Math.sin( t * 31 + 1 ) - 1 ); // only ever below the target, so lockout never clips it
 		const p = this.p = cyc ? r.p : clamp( r.p + shake * ss( r.p, 0.05, 0.2 ), 0, 1 );
-		this.press.life = ( this.life ??= new HandLife( this.seed ) ).step( dt, t, { name: r.name, x: r.x, effort }, this.press ); this.info = this.press.solve( { p, effort, breath, drive, sway: noise( t * 0.8, this.seed ) * ( 0.6 + f ), look: [ hy, hp ] } );
-		this.eyes( s.gx.x - hy, s.gy.x - hp );
+		{ // Arms and weights hang from a body that speeds up and slows down: a damped pendulum, pushed by how fast the movement goes. It lags, swings past and settles by itself. + on the way up
+			const vel = cyc || this.was === undefined || dt < 1e-4 ? 0 : ( p - this.was ) / dt, push = clamp( vel / 1.6, - 1, 1 ); this.was = p; for ( let left = dt; left > 1e-5; left -= 0.02 ) { const q = Math.min( 0.02, left ); this.swingV += ( 17.6 * ( push - this.swing ) - 3.5 * this.swingV ) * q; this.swing += this.swingV * q; } }
+		this.press.life = ( this.life ??= new HandLife( this.seed ) ).step( dt, t, { name: r.name, x: r.x, effort }, this.press ); this.info = this.press.solve( { p, effort, breath, drive, swing: this.swing, sway: noise( t * 0.8, this.seed ) * ( 0.6 + f ), look: [ hy, hp ] } );
+		this.eyes( s.gx.x - hy + ex, s.gy.x - hp + ey );
 		this.face( dt, { effort, exhale, breath, f, calm } );
 		// skin over the set: flush comes quickly, sweat builds and stays
 		h.setSkin( { sweat: s.sweat.to( clamp( 0.15 + ( ( this.set - 1 ) * 0.25 ) + 0.55 * Math.min( 1, this.rep / this.reps ), 0, 0.92 ), dt ), flush: 0.25 * effort + 0.35 * f } );
@@ -117,6 +120,13 @@ export class Performance {
 		m( 'squint', e * 0.42 * w ); m( 'browDown', e * 0.40 * w ); m( 'browInner', - e * 0.3 + 0.06 * calm ); m( 'browUp', - e * 0.3 );
 		m( 'sneer', e * 0.07 * w ); m( 'flare', Math.max( 0, breath ) * 0.4 + e * 0.2 ); m( 'press', e * 0.22 - exhale * 0.18 );
 		m( 'platysma', e * 0.32 * w );
+		// a small smile lives in the face: one corner leads, the other follows late and less. It warms when eyes meet, and once the set is done; hard work wipes it away
+		if ( ( this.moodT -= dt ) < 0 ) { this.moodT = 2.4 + 3 * Math.abs( noise( this.t * 3.3, this.seed + 9 ) ); this.mood = 0.04 + 0.08 * Math.abs( noise( this.t * 5.7, this.seed + 4 ) ); } this.proud = Math.max( 0, ( this.proud ?? 0 ) - dt );
+		const s = this.s, warm = ( 1 - Math.min( 1, e * 1.7 ) ) * ( this.mood * ( 0.55 + 0.45 * calm ) + ( this.seen ? 0.08 : 0 ) ) + ( s.pleased.to( this.proud > 0 ? 1 : 0, dt ) ) * 0.07, a = s.first.to( warm, dt ), b2 = s.then.to( warm * 0.62, dt ), tight = 1 - Math.min( 1, e * 1.3 ), L = this.lead === 'L';
+		for ( const [ x, v ] of [ [ 'L', L ? a : b2 ], [ 'R', L ? b2 : a ] ] ) h.setMorph( `smile${ x }`, clamp( ( F[ `smile${ x }` ] ?? 0 ) * tight + v, 0, 0.42 ) );
+		// brows greet and wonder, one a little more than the other, for a moment
+		if ( ( this.browT -= dt ) < 0 ) { this.browT = 3.5 + 5 * Math.abs( noise( this.t * 2.9, this.seed + 12 ) ); this.browGo = 0.55; } this.browGo = Math.max( 0, this.browGo - dt ); const up = s.brow.to( this.browGo > 0 ? 0.30 * tight : 0, dt );
+		m( `browOut${ this.lead }`, up ); m( `browOut${ L ? 'R' : 'L' }`, up * 0.35 ); m( 'squint', e * 0.42 * w + ( a + b2 ) * 0.22 ); // a real smile reaches the eyes
 
 	}
 

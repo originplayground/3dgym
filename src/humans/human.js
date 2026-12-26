@@ -104,7 +104,7 @@ export class Human {
 	setSkin( { sweat, flush } ) { for ( const n of [ 'head', 'body' ] ) { const u = this.meshes[ n ].material.userData.uniforms; if ( sweat !== undefined ) u.uSweat.value = sweat; if ( flush !== undefined ) u.uFlush.value = flush; } }
 
 	/** Tell the skin where the hands are. */
-	hands() { const u = this.meshes.body.material.userData.uniforms, P = this.pose, w = P.r( 'wrist.L' ); u.uHand.value.copy( w ); u.uHandD.value.copy( P.r( 'finger3-1.L' ) ).sub( w ).normalize(); }
+	hands() { for ( const k of [ 'head', 'body' ] ) this.meshes[ k ].material.userData.uniforms.uNeck.value.set( this.pose.r( 'neck01' ).y + 0.01, this.pose.r( 'neck02' ).y + 0.01 ); const u = this.meshes.body.material.userData.uniforms, P = this.pose, w = P.r( 'wrist.L' ); u.uHand.value.copy( w ); u.uHandD.value.copy( P.r( 'finger3-1.L' ) ).sub( w ).normalize(); }
 
 	/** New proportions: move the bones to the edited rest pose. */
 	rebind() {

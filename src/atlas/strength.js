@@ -151,12 +151,12 @@ export const STRENGTH = {
 	forwardlunge: {
 		label: 'Forward lunge', group: 'Functional', kit: 'Dumbbells', loads: [ 2.5, 5, 7.5, 10, 12.5, 15, 20 ], unit: 'kg each', start: { male: 12.5, female: 5 }, view: { az: 1.1, el: 0.04, dist: 4.6, at: [ 0, 0.85, 0.25 ] }, startsTop: true, barR: 0.016, stick: 0.3, phases: { lower: 'Step forward, then down', pause: 'Back knee just off the floor', press: 'Push back off the front foot', hold: 'Tall, feet together' }, muscles: { quads: 1, glutes: 0.95, hams: 0.5, adductors: 0.45, calves: 0.4, gluteMed: 0.4, forearms: 0.3 }, form: { step: { label: 'Step length', min: 0.7, max: 0.9, step: 0.02, unit: '× leg', male: 0.84, female: 0.84 } }, rig: pair,
 		setup( e, f ) { e.S.l = f.step * e.D.leg; e.S.w = 0.2; }, ready( e ) { const S = e.S; kneeLow( e ); for ( S.w = 0.14; S.w < 0.42; S.w += 0.015 ) if ( [ 0, 0.25, 0.5, 0.75, 1 ].every( ( p ) => { e.solve( { p } ); return e.gap( 'thigh seat', e.solid( /-kg-|shaft/ ) ) > 0.002; } ) ) break; },
-		pose( e, p ) { // the left foot travels and lands before the hips go down; the right foot stays and rolls up onto its ball
+		pose( e, p, { swing = 0 } = {} ) { // the left foot travels and lands before the hips go down; the right foot stays and rolls up onto its ball
 
 			const D = e.D, S = e.S, l = S.l, t = 1 - p, go = smooth( t, 0, 0.55 ), x = D.hipX * 1.02, air = Math.sin( Math.PI * go ), front = { p: V( x, 0.07 * air, l * go ), out: 4, pitch: 14 * Math.sin( Math.PI * smooth( go, 0, 0.55 ) ) - 9 * Math.sin( Math.PI * smooth( go, 0.5, 1 ) ), free: go > 0.001 && go < 0.999 };
 			const pitch = lerp( lerp( 0, 42, smooth( go, 0.2, 1 ) ), 79, smooth( t, 0.5, 0.95 ) ), back = { p: V( - x, 0, 0 ), out: 3, pitch, pole: V( - 0.05, - 0.6, 1 ).lerp( e.kneeOut( { out: 3 }, 1 ), 1 - smooth( t, 0.25, 0.6 ) ) }, B = e.ankleAt( back, 1 )[ 0 ], hz = l * 0.5 * smooth( t, 0.04, 0.85 ), low = D.thigh * 0.97 + ( S.kn ?? D.kneeFront * 0.7 );
 			const y = soft( soft( lerp( over( e, 0, 0, 0, 0.997 ) + 0.02, low, smooth( t, 0.2, 1 ) ), over( e, 0, l * go - hz, front.p.y, 0.994 ) ), B.y - D.ankle + over( e, 0, hz - B.z, 0, 0.994 ) ), lean = 6 * Math.sin( Math.PI * 0.5 * t ) + 1;
-			return { hips: V( - 0.03 * air, y, hz ), q: eul( lean, 0, 0 ), neck: [ - 2 ], foot: [ front, back ], hand: () => SIDES.map( ( s, i ) => ( { world: true, u: V( sg( i ) * S.w, - 1, 0.02 ), w: FWD, elbow: 4, palm: V( - sg( i ), 0, 0 ) } ) ), after: both };
+			return { hips: V( - 0.03 * air, y, hz ), q: eul( lean, 0, 0 ), neck: [ - 2 ], foot: [ front, back ], hand: () => SIDES.map( ( s, i ) => ( { world: true, u: V( sg( i ) * S.w, - 1, 0.02 + swing * ( i ? - 0.035 : 0.12 ) ), w: FWD, elbow: 4 + 5 * Math.abs( swing ), palm: V( - sg( i ), 0, 0 ) } ) ), after: both };
 
 		},
 	},

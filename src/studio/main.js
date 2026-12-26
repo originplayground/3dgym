@@ -205,7 +205,7 @@ const pulls = ( X ) => X.stretch ? `<div><p class="lab">Being stretched <small>f
 /** The shoe rack: pictures, then what the chosen pair is for and what that rests on. */
 const rack = () => { const k = S.recipe.look.shoeCut, x = SHOES[ k ], src = x.ev.map( ( id ) => byId[ id ] ).filter( Boolean ); return `<div class="pk"><p class="lab">Shoes</p>${ ready4( 'shoe', SHOES, 'Shoes' ) }<p class="shoe"><b>${ x.label }</b> ${ x.say }${ x.heel ? ` <span>${ x.heel } mm under the heel, ${ x.ball } mm under the ball.</span>` : '' }</p>${ src.length ? `<details class="shoe"><summary>What the research says</summary>${ src.map( ( c ) => { const o = source( c.src ); return `<p>${ esc( c.say ) } <a href="${ o.url }" target="_blank" rel="noopener">${ esc( `${ o.a }, ${ o.y }` ) }</a></p>`; } ).join( '' ) }</details>` : '' }</div>`; };
 /** Lit when asked for, and by itself for a stretch. */
-const lit = () => ui.muscles ?? !! EXERCISES[ S.recipe.exercise ].stretch, litTab = () => `<button class="tab" data-do="muscles" aria-pressed="${ lit() }">${ EXERCISES[ S.recipe.exercise ].stretch ? 'Stretch' : 'Muscles' }</button>`;
+const lit = () => ui.muscles ?? !! EXERCISES[ S.recipe.exercise ].stretch, litTab = () => `<button class="tab" data-do="muscles" aria-pressed="${ lit() }">${ EXERCISES[ S.recipe.exercise ].stretch ? 'Stretch' : 'Muscles' }</button>${ lit() ? `<button class="tab" data-do="skinview" aria-pressed="${ ! ui.whole }">On the skin</button><button class="tab" data-do="wholeview" aria-pressed="${ !! ui.whole }">Whole body</button>` : '' }`;
 let footcard = null;
 function stage( id ) {
 
@@ -267,7 +267,8 @@ const DO = {
 	save() { store(); saveFile( `${ slug() }.json`, new Blob( [ JSON.stringify( file(), null, '\t' ) ], { type: 'application/json' } ) ); }, recipe() { DO.save(); },
 	frame() { const c = document.createElement( 'canvas' ); c.width = 960; c.height = 1200; viewer.draw( c, 'form-front', { dt: 0, orbit: ui.orbit.result } ); c.toBlob( ( b ) => saveFile( `${ slug() }.png`, b ), 'image/png' ); },
 	async render() { await clip( `node tools/film/film.mjs ${ slug() }.json ${ slug() }.mp4 --blender-python <python with bpy>`, 'Film command copied. Run it in the repo next to your exported recipe.' ); },
-	muscles() { ui.muscles = ! lit(); for ( const id of [ 'form', 'result' ] ) if ( cards[ id ] && S.status[ id ] !== 'locked' ) render( id ); for ( const id of [ 'form', 'fitting', 'result' ] ) dirty.add( id ); },
+	skinview() { ui.whole = false; DO.muscles( true ); }, wholeview() { ui.whole = true; DO.muscles( true ); },
+	muscles( stay ) { if ( stay !== true ) ui.muscles = ! lit(); for ( const id of [ 'form', 'result' ] ) if ( cards[ id ] && S.status[ id ] !== 'locked' ) render( id ); for ( const id of [ 'form', 'fitting', 'result' ] ) dirty.add( id ); },
 	pause() { paused = ! paused; document.querySelectorAll( 'video' ).forEach( ( v ) => paused ? v.pause() : v.play().catch( () => {} ) ); tools(); },
 	llm: () => clip( `You are designing an athlete for GYM3D Athlete Studio.\n${ schema( viewer.a.editor.sliders, S.recipe ) }\n\nThe athlete now: ${ JSON.stringify( S.recipe ) }\nAnswer with the complete recipe JSON only. Keep moves small and the body athletic and plausible. I will paste it into Open.`, 'Instructions copied. Paste the reply into Open.' ),
 	glass: async () => { ui.glass = ! ui.glass; for ( const q of Object.values( viewer.people ) ) ( await q ).glass = ui.glass; await sync(); render( 'form' ); },
@@ -335,7 +336,7 @@ function loop( t ) {
 
 	requestAnimationFrame( loop ); const dt = Math.min( 0.05, ( t - last ) / 1000 ); if ( ! ready || busy || document.hidden || ! $( '#welcome' ).hidden ) { last = t; return; }
 	if ( small && t - last < 24 ) return; if ( ! paused && ( large || focus === 'form' || focus === 'fitting' || focus === 'result' ) ) viewer.pace.frame( Math.min( 400, t - last ) ); last = t; const { seen } = graph.near(), move = ( id ) => [ 'form', 'fitting', 'result' ].includes( id );
-	if ( shown !== S.recipe.exercise ) { shown = S.recipe.exercise; ui.muscles = undefined; } viewer.muscles = lit();
+	if ( shown !== S.recipe.exercise ) { shown = S.recipe.exercise; ui.muscles = undefined; } viewer.muscles = lit() && ( ui.whole ? 'whole' : 'skin' );
 	if ( large ) { viewer.draw( large.c, viewOf( large.id ), { dt: move( large.id ) || large.id === 'backdrop' ? paused ? 0 : dt : - 1, orbit: ui.orbit[ large.id ] ?? undefined, neutral: large.id === 'body' } ); return; }
 	const c = seen.includes( focus ) && cards[ focus ]?.querySelector( 'canvas[data-live]' ); if ( c && graph.z > 0.34 && ( move( focus ) && ! paused || dirty.has( focus ) ) ) { viewer.draw( c, viewOf( focus ), { dt: move( focus ) ? paused ? 0 : dt : - 1, orbit: ui.orbit[ focus ] ?? undefined, neutral: focus === 'body' } ); if ( focus === 'form' && ui.angle.form === 2 ) { if ( footcard && footcard.e === viewer.a.lift ) footcard.draw( viewer.a.perf.p ); else { render( 'form' ); } } dirty.delete( focus ); return; }
 	for ( const id of seen ) if ( dirty.has( id ) ) { dirty.delete( id ); const k = cards[ id ]?.querySelector( 'canvas[data-live]' ); if ( k ) { viewer.draw( k, viewOf( id ), { dt: move( id ) ? 0 : - 1, orbit: ui.orbit[ id ] ?? undefined, neutral: id === 'body' } ); return; } }

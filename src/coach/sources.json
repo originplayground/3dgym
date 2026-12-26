@@ -3270,5 +3270,18 @@
   "t": "Bridging progression",
   "a": "Orthopaedic Specialists of North Carolina",
   "url": "https://orthonc.com/uploads/pdf/Bridging_Progression.pdf"
+ },
+ "25031455": {
+  "t": "The metabolic cost of human running: is swinging the arms worth it?",
+  "a": "Arellano & Kram",
+  "j": "J Exp Biol",
+  "y": 2014,
+  "url": "https://pubmed.ncbi.nlm.nih.gov/25031455/",
+  "pmid": "25031455"
+ },
+ "shred4d": {
+  "t": "4-D lunges",
+  "a": "SHRed Injuries, University of Calgary",
+  "url": "https://www.ucalgary.ca/shred-injuries/all-sports/rugby/4-d-lunges"
  }
 }

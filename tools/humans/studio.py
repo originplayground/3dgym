@@ -67,3 +67,10 @@ def edits(path, targets, sliders, P0, FB, S, P, T, W, J, KEEP, names, used, g, j
                 i = np.where((np.linalg.norm(d, axis=1) > 1.5e-4) & act)[0]; m = float(np.abs(d[i]).max()) if len(i) else 1.; e['ends'].append(dict(scale=m / 32767, index=B.add(i.astype('u2')), delta=B.add(np.round(d[i] / m * 32767).astype('i2')), joints=B.add(j[ji].astype('f4'))))
             h['sliders'].append(e); k += 1
     B.save(path, h); return ids
+
+
+def flesh(path, F, uv, ids, n):
+    """The layer under the skin of trunk, neck, arms and legs: which surface points it hangs on and where it lies in the muscle maps (anatomy.py). Hands and feet keep their skin."""
+    re = np.full(n, -1); re[ids] = np.arange(len(ids)); v0 = 1 - uv[..., 1]; q = (v0.max(1) < 1786 / 2048) & (uv[..., 0].max(1) < 1563 / 2048) & (re[F] >= 0).all(1) & ~((np.abs(uv[..., 0].mean(1) - .0835) < .075) & (v0.mean(1) > .35) & (v0.mean(1) < .47)); F, uv = F[q], uv[q]
+    key = np.c_[F.reshape(-1), np.round(uv.reshape(-1, 2) * 65535).astype(int)]; u, inv = np.unique(key, axis=0, return_inverse=True); f = inv.reshape(-1, 4); t = np.r_[f[:, [0, 1, 2]], f[:, [0, 2, 3]]]; assert len(u) < 65536
+    B = Bin(); B.save(path, dict(map=B.add(re[u[:, 0]].astype('u4')), uv=B.add(u[:, 1:].astype('u2')), index=B.add(t.astype('u2')))); print(path.split('/')[-1], len(u), 'points', len(t), 'triangles')

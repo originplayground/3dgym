@@ -13,6 +13,7 @@ import { MOVES, WORD, makeMove, formOf } from './catalogue.js';
 import * as K from './kit.js';
 import { Shaper } from './shaper.js';
 import { Glow } from './glow.js';
+import { LAB } from '../humans/looks.js';
 import { workOf, namesOf } from './work.js';
 import { FootCard } from './footing.js';
 import { coat } from './coat.js';
@@ -43,20 +44,22 @@ export class Scene {
 
 		return this.people[ who ] ??= ( async () => { fits( who ); // seen as soon as the body is here; the surface data for muscle, cloth and shape follows
 
-			const h = await loadHuman( who, { tier: this.tier, kit: 'studio', progress } ); await h.hair?.ready; h.shades( false ); if ( h.meshes.hoops ) h.meshes.hoops.visible = who === 'female'; h.paint( LOOK[ who ] ); h.root.traverse( ( o ) => { if ( o.isMesh ) o.frustumCulled = false; } );
-			const P = { who, h, sig: '0', shape: new Shaper( h ), glow: new Glow( h ), ease: 0 }; P.edit = () => { if ( ! P.edited ) { P.edited = Editor.load( h ).then( ( ed ) => { P.ed = ed; P.shape.edit( ed ); } ); P.edited.catch( () => {} ); } return P.edited; }; return P;
+			const h = await loadHuman( who, { tier: this.tier, kit: 'studio', progress } ); await h.hair?.ready; h.shades( false ); if ( h.meshes.hoops ) h.meshes.hoops.visible = who === 'female'; h.root.traverse( ( o ) => { if ( o.isMesh ) o.frustumCulled = false; } );
+			const P = { who, h, sig: null, shape: new Shaper( h ), glow: new Glow( h ), ease: 0 }; P.edit = () => { if ( ! P.edited ) { P.edited = Editor.load( h ).then( ( ed ) => { P.ed = ed; P.shape.edit( ed ); } ); P.edited.catch( () => {} ); } return P.edited; };
+
+		P.edit(); return P;
 
 		} )().catch( ( e ) => { delete this.people[ who ]; throw e; } );
 
 	}
 
 	/** Set up one exercise. Same equipment stays standing when only technique changed. body: { shape, look } from the studio. */
-	async use( { who, key, form, load, thumb, body, feet = 'shoe' }, progress ) {
+	async use( { who, key, form, load, thumb, body, feet = 'own' }, progress ) {
 
 		const n = ++ this.turn, stale = () => this.turn !== n, P = await this.person( who, progress ); if ( stale() ) return null; const rigId = `${ key }-${ load }-${ who }`, same = this.rigId === rigId, fresh = this.key !== key || this.P !== P;
-		const sig = JSON.stringify( body ?? 0 ) + ( feet === 'shoe' ? '' : feet ), dressed = P.sig !== sig; if ( dressed ) { await Promise.all( [ P.edit(), P.h.hair?.whole() ] ); if ( stale() ) return null; P.sig = null; P.h.see( feet === 'glass' ); const shod = await P.ed.wear( feet === 'bare' ? 'bare' : body?.look?.shoeCut ); if ( stale() ) return null; P.sig = sig; if ( P.ed.dress( body?.look ) || shod ) { P.shape = P.shape.refit(); P.glow.refit(); P.built = false; } P.ed.set( body?.shape ?? {} ); P.h.adorn( lookOf( who, body?.look ), JSON.stringify( P.ed.values ) ); }
+		const look = body?.look ? lookOf( who, body.look ) : LOOK[ who ], shoe = feet === 'bare' || feet === 'own' ? feet === 'own' ? look.shoeCut : 'bare' : look.shoeCut === 'bare' ? 'barefoot' : look.shoeCut, sig = JSON.stringify( body ?? 0 ) + shoe + ( feet === 'glass' ? '*' : '' ), dressed = P.sig !== sig; if ( dressed ) { await Promise.all( [ P.edit(), body?.look && P.h.hair?.whole() ] ); if ( stale() ) return null; P.sig = null; P.h.see( feet === 'glass' ); const shod = await P.ed.wear( shoe ); if ( stale() ) return null; P.sig = sig; if ( P.ed.dress( look ) || shod ) { P.shape = P.shape.refit(); P.glow.refit(); P.built = false; } P.ed.set( body?.shape ?? {} ); P.h.adorn( look, JSON.stringify( P.ed.values ) ); }
 		if ( dressed ) for ( const [ k, v ] of this.kept ) if ( v.e.h === P.h ) this.drop( k ); // set up for another body
-		const X = MOVES[ key ], plain = ! body && feet !== 'bare' && load === undefined && ( thumb ?? 'around' ) === 'around' && JSON.stringify( { ...formOf( X, who ), ...form } ) === JSON.stringify( formOf( X, who ) ), had = this.kept.get( rigId ), id = JSON.stringify( [ form, thumb ] ), rig = had?.rig ?? await X.rig( P.h, load ?? X.start?.[ who ] ); if ( stale() ) return null;
+		const X = MOVES[ key ], plain = ! body && ( feet === 'own' || feet === 'bare' ) && load === undefined && ( thumb ?? 'around' ) === 'around' && JSON.stringify( { ...formOf( X, who ), ...form } ) === JSON.stringify( formOf( X, who ) ), had = this.kept.get( rigId ), id = JSON.stringify( [ form, thumb ] ), rig = had?.rig ?? await X.rig( P.h, load ?? X.start?.[ who ] ); if ( stale() ) return null;
 		if ( ! had ) { coat( rig, this.mix ); rig.traverse( ( o ) => { if ( o.isMesh ) { o.receiveShadow = true; o.castShadow = ! FINE.test( o.name ); } } ); await this.ready( rig, P ); if ( stale() ) { rig.traverse( ( o ) => o.geometry?.dispose() ); return null; } }
 		if ( P.h.hair ) P.h.hair.backZ = undefined; const e = had?.id === id ? had.e : await makeMove( key, P.h, { form, load, thumb, rig, tape: plain && ( await fits( who ) )[ key ] && { play: ( await fits( who ) )[ key ], at: 0 } } ); if ( stale() ) return null; if ( P.h.hair ) P.h.hair.backZ = e.backZ ??= P.h.hair.backZ; this.kept.delete( rigId ); this.kept.set( rigId, { e, rig, id } ); while ( this.kept.size > ( this.phone ? 2 : 5 ) ) this.drop( this.kept.keys().next().value );
 		if ( rig !== this.e?.m ) { this.pace.reset( 28 ); if ( this.e ) this.g.remove( this.e.m ); this.g.add( rig ); coat( rig, this.mix ); }
@@ -98,22 +101,34 @@ export class Scene {
 	/** The footprint card in el, or none. */
 	footprint( p = this.p, el = this.footcard?.el ) { this.footcard = el ? this.footcard?.el === el ? this.footcard : new FootCard( el ) : null; if ( el && this.e ) this.footcard.set( this.e, this.X.label, p ?? 0 ); }
 	// ---- muscles
-	/** only: one muscle, or null for all that work. */
-	muscles( on = this.glow, only = this.only ) { this.glow = on; this.only = only; if ( this.P ) this.P.glow.want = on || only ? 1 : 0; this.rested = 0; }
+	/** only: one muscle, or null for all that work. whole: the body without its skin, every muscle in view, instead of light on the skin. */
+	muscles( on = this.glow, only = this.only, whole = this.whole ) {
+
+		const lab = !! ( on && whole ), moved = lab !== !! this.lab; Object.assign( this, { glow: on, only, whole, lab } ); if ( moved && this.place ) this.world( this.place ); const P = this.P; if ( ! P ) return; this.rested = 0;
+		if ( lab && ! P.ana ) this.strip( P ).catch( ( e ) => { console.error( e ); this.on.trouble?.(); } ); const ready = lab && P.ana?.mesh; if ( ready ) P.ana.want = 1; else if ( P.ana?.mesh ) P.ana.want = 0; P.glow.want = ( on || only ) && ! ready ? 1 : 0; if ( ready && ( this.calm || this.still ) ) P.ana.show = 1;
+
+	}
+	/** Lay out the muscles of this athlete: once, when first asked for. */
+	async strip( P ) {
+
+		P.ana = {}; try { await P.edit(); const { Anatomy } = await import( './anatomy.js' ), A = await Anatomy.open( P.ed, P.glow ); P.shape = P.shape.refit(); P.glow.refit(); P.ana = A; this.rested = 0; } catch ( e ) { P.ana = null; throw e; }
+		this.pic.direct || await this.r.compileAsync( P.h.root, this.cam, this.scene ).catch( () => {} ); if ( this.P !== P ) return; this.muscles(); const n = this.turn; this.settling = this.settle( P, this.e, `${ this.rigId }-whole`, () => this.turn !== n ); await this.settling;
+
+	}
 	/** Light up what works at this very moment: brighter while lifting than while lowering, left and right by themselves. */
 	light( dt ) {
 
 		const P = this.P, a = this.act; if ( ! P || ! a ) return false; let busy = false; if ( P.h.ease !== P.ease ) { P.h.ease = P.ease > P.h.ease ? Math.min( P.ease, P.h.ease + dt / 0.35 ) : P.ease; if ( ! this.playing ) this.pose( this.p ); busy = true; }
-		if ( ! P.glow.want && ! P.glow.show ) { this.levels = null; return busy; } const all = this.work( this.p, this.playing ? a.phase : 'press' ); this.levels = all; return P.glow.set( this.only ? { [ this.only ]: all[ this.only ] } : all, this.calm || this.still ? 9 : dt ) || busy;
+		const A = P.ana?.mesh ? P.ana : null, bare = A && ( A.want || A.show ); if ( ! P.glow.want && ! P.glow.show && ! bare ) { this.levels = null; return busy; } const all = this.work( this.p, this.playing ? a.phase : 'press' ); this.levels = all; const now = this.only ? { [ this.only ]: all[ this.only ] } : all, t = this.calm || this.still ? 9 : dt; if ( bare ) { A.lay( P.glow.names ); busy = A.set( now, t, Object.keys( this.X.stretch ?? {} ) ) || busy; } return P.glow.set( now, t ) || busy;
 
 	}
 
 	// ---- colour
-	world( name, cut = this.calm || this.still ) { const to = WORLDS[ name ]; this.dye = { from: this.mix.set === undefined ? to : { ...this.mix }, to, k: cut ? 1 : 0, lit: false }; if ( cut ) this.blend( 0 ); }
+	world( name = this.place, cut = this.calm || this.still ) { this.place = name; const to = this.lab ? LAB : WORLDS[ name ]; this.dye = { from: this.mix.set === undefined ? to : { ...this.mix }, to, k: cut ? 1 : 0, lit: false }; if ( cut ) this.blend( 0 ); }
 	blend( dt ) {
 
 		const d = this.dye; if ( ! d ) return false; d.k = Math.min( 1, d.k + dt / 1.1 ); const e = d.k * d.k * ( 3 - 2 * d.k );
-		for ( const [ n, v ] of Object.entries( d.to ) ) if ( ! /label$|ink/.test( n ) ) this.mix[ n ] = /^(key|sky)$/.test( n ) ? d.from[ n ] + ( v - d.from[ n ] ) * e : colour( d.from[ n ] ).lerp( colour( v ), e ).getHex();
+		for ( const [ n, v ] of Object.entries( { grid: 0, ...d.to } ) ) if ( ! /label$|ink/.test( n ) ) this.mix[ n ] = /^(key|sky|grid)$/.test( n ) ? ( d.from[ n ] ?? 0 ) + ( v - ( d.from[ n ] ?? 0 ) ) * e : colour( d.from[ n ] ).lerp( colour( v ), e ).getHex();
 		this.stage.paint( this.mix ); ( this.scene.background ??= new THREE.Color() ).set( this.mix.set ); if ( this.e ) coat( this.e.m, this.mix ); if ( ! d.lit && d.k >= 0.5 ) { this.stage.reflect( d.to ); d.lit = true; } if ( d.k === 1 ) this.dye = null; this.rested = 0; return true;
 
 	}

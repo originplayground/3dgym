@@ -20,7 +20,7 @@ function net( tri, n ) {
 function smoothen( x, g, steps, keep = 0.4, c = 3 ) { let p = x, q = new Float32Array( x.length ); const n = x.length / c, { off, to } = g; for ( let s = 0; s < steps; s ++ ) { for ( let i = 0; i < n; i ++ ) { const e0 = off[ i ], e1 = off[ i + 1 ], d = e1 - e0; if ( ! d ) { for ( let k = 0; k < c; k ++ ) q[ i * c + k ] = p[ i * c + k ]; continue; } for ( let k = 0; k < c; k ++ ) { let t = 0; for ( let e = e0; e < e1; e ++ ) t += p[ to[ e ] * c + k ]; q[ i * c + k ] = p[ i * c + k ] * keep + t / d * ( 1 - keep ); } } const t = p === x ? new Float32Array( x.length ) : p; p = q; q = t; } return p; }
 function normals( p, t ) { const n = new Float32Array( p.length ); for ( let i = 0; i < t.length; i += 3 ) { const a = t[ i ] * 3, b = t[ i + 1 ] * 3, c = t[ i + 2 ] * 3, ux = p[ b ] - p[ a ], uy = p[ b + 1 ] - p[ a + 1 ], uz = p[ b + 2 ] - p[ a + 2 ], vx = p[ c ] - p[ a ], vy = p[ c + 1 ] - p[ a + 1 ], vz = p[ c + 2 ] - p[ a + 2 ], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; n[ a ] += x; n[ a + 1 ] += y; n[ a + 2 ] += z; n[ b ] += x; n[ b + 1 ] += y; n[ b + 2 ] += z; n[ c ] += x; n[ c + 1 ] += y; n[ c + 2 ] += z; } for ( let i = 0; i < n.length; i += 3 ) { const l = Math.hypot( n[ i ], n[ i + 1 ], n[ i + 2 ] ) || 1; n[ i ] /= l; n[ i + 1 ] /= l; n[ i + 2 ] /= l; } return n; }
 
-export const isPiece = ( k ) => /^(body|head)$/.test( k ) || !! LOOSE[ k ];
+export const isPiece = ( k ) => /^(body|head|flesh)$/.test( k ) || !! LOOSE[ k ];
 
 export class Correctives {
 
@@ -57,12 +57,13 @@ export class Correctives {
 		const e = this.e, sig = JSON.stringify( e.values ); if ( this.sig === sig ) return; this.sig = sig; const n = this.n, P = this.P = e.r0.slice(); if ( Object.keys( e.values ).length ) for ( let i = 0; i < P.length; i ++ ) P[ i ] += e.rows[ i ];
 		P.set( this.support( P ) ); const R = smoothen( P, this.g, 26 ); this.D = this.frames( R, normals( R, this.tri ), P, null, new Float32Array( n * 3 ) ); this.N = normals( P, this.tri );
 		{ const F = smoothen( P, this.g, FINE ); this.Df = this.frames( F, normals( F, this.tri ), P, null, new Float32Array( n * 3 ) ); } this.flesh.rest();
-		const soft = this.soft = this.pieces.find( ( p ) => p.g.userData?.soft )?.g.userData.soft, C = soft && carrier( P, this.tri, soft, ( x ) => smoothen( x, this.g, BLUR ), normals );
-		for ( const p of this.pieces ) if ( p.cloth ) { const own = p.g.userData?.soft, B = own ? C.Q : P, F = own ? C.M : this.N, q = p.g.attributes.position.array, m = p.rep.length; p.P = new Float32Array( m * 3 ); p.off = new Float32Array( m ); p.thick = new Float32Array( m ); p.fold = new Float32Array( m ).fill( 1 ); for ( let j = 0; j < m; j ++ ) { const i = p.rep[ j ], r = p.map[ i ] * 3; let h = 0; for ( let c = 0; c < 3; c ++ ) { p.P[ j * 3 + c ] = q[ i * 3 + c ]; h += ( q[ i * 3 + c ] - B[ r + c ] ) * F[ r + c ]; } p.off[ j ] = h; p.thick[ j ] = Math.min( h, 0.0022 ); } p.N = normals( p.P, p.tri ); const { a, b } = p.net; p.L = Float32Array.from( a, ( u, i ) => Math.hypot( p.P[ u * 3 ] - p.P[ b[ i ] * 3 ], p.P[ u * 3 + 1 ] - p.P[ b[ i ] * 3 + 1 ], p.P[ u * 3 + 2 ] - p.P[ b[ i ] * 3 + 2 ] ) ); }
+		this.softs = [ ...new Set( this.pieces.map( ( p ) => p.g.userData?.soft ).filter( Boolean ) ) ]; const C = this.hung( P ); // each garment hangs from the body in its own way
+		for ( const p of this.pieces ) if ( p.cloth ) { const own = C.get( p.g.userData?.soft ), B = own ? own.Q : P, F = own ? own.M : this.N, q = p.g.attributes.position.array, m = p.rep.length; p.P = new Float32Array( m * 3 ); p.off = new Float32Array( m ); p.thick = new Float32Array( m ); p.fold = new Float32Array( m ).fill( 1 ); for ( let j = 0; j < m; j ++ ) { const i = p.rep[ j ], r = p.map[ i ] * 3; let h = 0; for ( let c = 0; c < 3; c ++ ) { p.P[ j * 3 + c ] = q[ i * 3 + c ]; h += ( q[ i * 3 + c ] - B[ r + c ] ) * F[ r + c ]; } p.off[ j ] = h; p.thick[ j ] = Math.min( h, 0.0022 ); } p.N = normals( p.P, p.tri ); const { a, b } = p.net; p.L = Float32Array.from( a, ( u, i ) => Math.hypot( p.P[ u * 3 ] - p.P[ b[ i ] * 3 ], p.P[ u * 3 + 1 ] - p.P[ b[ i ] * 3 + 1 ], p.P[ u * 3 + 2 ] - p.P[ b[ i ] * 3 + 2 ] ) ); }
 
 	}
 
-	support( P ) { return moulded( { who: this.h.who, P, tri: this.tri, n: this.n, on: this.done, s1: this.h.pose.r( 'spine01' ), s3: this.h.pose.r( 'spine03' ) } ); }
+	hung( P ) { return new Map( this.softs.map( ( s ) => [ s, carrier( P, this.tri, s, ( x ) => smoothen( x, this.g, BLUR ), normals ) ] ) ); }
+	support( P ) { return moulded( { who: this.h.who, P, tri: this.tri, n: this.n, on: this.done, s1: this.h.pose.r( 'spine01' ), s3: this.h.pose.r( 'spine03' ), navel: true } ); }
 
 	/** Which muscle bellies rise. use: the exercise's muscle list. */
 	belly( use = {} ) {
@@ -121,8 +122,8 @@ export class Correctives {
 			const B = new Float32Array( n * 12 ), X = new Float32Array( n * 3 ); for ( let i = 0; i < n; i ++ ) { const o = i * 12; for ( let c = 0; c < 4; c ++ ) { const w = sw[ i * 4 + c ]; if ( ! w ) continue; const m = si[ i * 4 + c ] * 12; for ( let k = 0; k < 12; k ++ ) B[ o + k ] += M[ m + k ] * w; } const a = i * 3, x = P[ a ], y = P[ a + 1 ], z = P[ a + 2 ]; for ( let r = 0; r < 3; r ++ ) X[ a + r ] = B[ o + r * 4 ] * x + B[ o + r * 4 + 1 ] * y + B[ o + r * 4 + 2 ] * z + B[ o + r * 4 + 3 ]; }
 			const S = smoothen( X, g, 26 ), Y = this.frames( S, normals( S, tri ), null, D, new Float32Array( n * 3 ) ); for ( let i = 0; i < n; i ++ ) for ( let c = 0; c < 3; c ++ ) Y[ i * 3 + c ] = X[ i * 3 + c ] + ( Y[ i * 3 + c ] - X[ i * 3 + c ] ) * keep[ i ];
 			{ const w = this.flesh.fine, S = smoothen( X, g, FINE ), H = this.frames( S, normals( S, tri ), null, this.Df, new Float32Array( n * 3 ) ); for ( let i = 0; i < n; i ++ ) if ( w[ i ] ) for ( let c = 0; c < 3; c ++ ) Y[ i * 3 + c ] += ( H[ i * 3 + c ] - X[ i * 3 + c ] ) * w[ i ]; }
-			let Z = normals( Y, tri ); this.flesh.fill( Y, Z, M ); this.felt = this.flesh.press( Y, Z, touch?.[ s ] ); const load = 0.0045 * ( cyc ? 0.7 : 0.4 + 0.6 * ( startsTop ? 1 - u : u ) ); for ( let i = 0; i < n; i ++ ) if ( f[ i ] ) for ( let c = 0; c < 3; c ++ ) Y[ i * 3 + c ] += Z[ i * 3 + c ] * f[ i ] * load; Z = normals( Y, tri ); const C = this.soft && carrier( Y, tri, this.soft, ( x ) => smoothen( x, g, BLUR ), normals );
-			this.pieces.forEach( ( p, k ) => out[ k ].push( p.cloth ? p.g.userData?.soft ? this.cloth( p, B, C.Q, C.M ) : this.cloth( p, B, Y, Z ) : this.skin( p, B, Y, Z ) ) );
+			let Z = normals( Y, tri ); this.flesh.fill( Y, Z, M ); this.felt = this.flesh.press( Y, Z, touch?.[ s ] ); const load = 0.0045 * ( cyc ? 0.7 : 0.4 + 0.6 * ( startsTop ? 1 - u : u ) ); for ( let i = 0; i < n; i ++ ) if ( f[ i ] ) for ( let c = 0; c < 3; c ++ ) Y[ i * 3 + c ] += Z[ i * 3 + c ] * f[ i ] * load; Z = normals( Y, tri ); const C = this.hung( Y );
+			this.pieces.forEach( ( p, k ) => out[ k ].push( p.cloth ? C.has( p.g.userData?.soft ) ? this.cloth( p, B, C.get( p.g.userData.soft ).Q, C.get( p.g.userData.soft ).M ) : this.cloth( p, B, Y, Z ) : this.skin( p, B, Y, Z ) ) );
 
 		}
 		return out;

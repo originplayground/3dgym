@@ -32,6 +32,7 @@ export const FACES = {
 export const HAIR = [ [ '#17100c', 'Soft black' ], [ '#2a1a12', 'Espresso' ], [ '#4a2f20', 'Chestnut' ], [ '#7a4c28', 'Honey brown' ], [ '#8f4522', 'Copper' ], [ '#5a1a1c', 'Deep red' ], [ '#b98a5e', 'Apricot blonde' ], [ '#c9a56b', 'Honey blonde' ], [ '#d9d2c6', 'Pearl blonde' ], [ '#8d8a86', 'Silver' ] ];
 export const KITS = {
 	studio: { label: 'Studio', set: null },
+	classic: { label: 'Training kit', set: { topCut: 'own', bottomCut: 'own', top: { male: '#24272b', female: '#2b3036' }, bottom: { male: '#16181a', female: '#17191c' }, shoe: { male: '#d8d8d4', female: '#dcdcd8' }, socks: '#e6e4de' }, say: /\b(classic|training) kit\b/ },
 	mono: { label: 'Monochrome', set: { topCut: 'boxy', bottomCut: 'jogger', top: '#17181a', bottom: '#121315', shoe: '#17181a', socks: '#17181a' }, say: /\bmonochrome\b/ },
 	black: { label: 'Blackout', set: { topCut: { male: 'compression', female: 'mock' }, bottomCut: { male: 'short5', female: 'own' }, top: '#17181a', bottom: '#121315', shoe: '#17181a', socks: '#17181a' }, say: /\b(blackout|all black)\b/ },
 	chalk: { label: 'Chalk', set: { topCut: 'crewneck', bottomCut: 'sweatshort', top: '#ecebe6', bottom: '#d9d6cd', shoe: '#ecebe6', socks: '#ecebe6', sockCut: 'tall' }, say: /\b(chalk|all white)\b/ },
@@ -53,7 +54,9 @@ export const KITS = {
 };
 /** What an outfit decides; accessories stay as they are. */
 const CLOTH = [ 'topCut', 'top', 'topPat', 'topAlt', 'topFit', 'print', 'bottomCut', 'bottom', 'bottomPat', 'bottomAlt', 'bottomFit', 'shoeCut', 'shoe', 'sole', 'lace', 'sockCut', 'socks' ];
-const kitOf = ( key, who, look ) => { const s = KITS[ key ].set, d = LOOK[ who ], out = {}; for ( const k of CLOTH ) { const v = s?.[ k ] ?? ( k === 'sole' && s ? s.shoe : d[ k ] ); out[ k ] = v?.[ who ] ?? v; } return out; };
+/** What an outfit does not name: plain cloth, the thin barefoot shoe and its sock. */
+const PLAIN = { topPat: 'plain', bottomPat: 'plain', topAlt: '#ecebe6', bottomAlt: '#ecebe6', shoeCut: 'barefoot', sockCut: 'own' };
+const kitOf = ( key, who, look ) => { const s = KITS[ key ].set, d = s ? { ...LOOK[ who ], ...PLAIN } : LOOK[ who ], out = {}; for ( const k of CLOTH ) { const v = s?.[ k ] ?? ( k === 'sole' && s ? s.shoe : d[ k ] ); out[ k ] = v?.[ who ] ?? v; } return out; };
 export const TEMPOS = { steady: { label: 'Steady', set: null }, slow: { label: 'Slow lowering', set: { down: 4, pause: 0.6, up: 1.6, hold: 0.4 } }, paused: { label: 'Paused', set: { down: 2.6, pause: 2, up: 1.2, hold: 0.4 } }, power: { label: 'Fast drive', set: { down: 2, pause: 0.2, up: 0.7, hold: 0.3 } } };
 /** Whole looks for the first card: one tap, then every card can still be changed. */
 const EXTRA = [ 'tipsK', 'grey', 'beard', 'stubble', 'beardLength', 'eyewear', 'headwear', 'ears', 'neck', 'wrist', 'knees', 'metal' ];

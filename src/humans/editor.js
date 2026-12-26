@@ -8,6 +8,7 @@ import { open, shoeOr } from './shoes.js';
 const T = { uint8: Uint8Array, int8: Int8Array, uint16: Uint16Array, int16: Int16Array, uint32: Uint32Array, float32: Float32Array };
 const FILES = import.meta.glob( [ './assets/*.pk', '!./assets/*-studio.pk' ], { query: '?url', import: 'default', eager: true } );
 
+export const unpackBin = ( name ) => container( name );
 async function container( name, over ) {
 
 	const b = over ?? await fetchPack( FILES[ `./assets/${ name }.pk` ] ), n = new DataView( b ).getUint32( 0, true );
@@ -88,7 +89,7 @@ export class Editor {
 
 			const turn = s === 'topCut' ? 'bottomCut' : s === 'bottomCut' ? 'topCut' : 'bottomCut'; if ( was[ s ] === want[ s ] && ( own( s ) || was[ turn ] === want[ turn ] ) || ! was[ s ] && own( s ) ) continue; const m = H.meshes[ k ], [ key, fit ] = want[ s ].split( '/' ), i = this.meshes.findIndex( ( q ) => q.k === k ), old = m.geometry; let e = this.stock[ k ], F = e.F;
 			if ( key !== 'own' ) { T.under = s === 'topCut' && own( 'bottomCut' ) ? this.stock[ slots.bottomCut ].all : null; T.over = s === 'sockCut' ? layer( 'bottomCut' ).F : s === 'bottomCut' && ( ! own( 'topCut' ) || H.who === 'male' ) ? layer( 'topCut' ).all : null; T.overF = s === 'bottomCut' && T.over && layer( 'topCut' ).F; T.tuck = ! own( 'topCut' ) && ! RACKS.topCut[ want.topCut.split( '/' )[ 0 ] ].ease && RACKS[ s ][ key ].ease; const c = T.cut( s, key, + fit ), g = new THREE.BufferGeometry(), a = ( n, v, size ) => g.setAttribute( n, new THREE.BufferAttribute( v, size ) ); g.setIndex( c.index ); a( 'position', c.position, 3 ); a( 'normal', c.normal, 3 ); a( 'uv', new Float32Array( c.map.length * 2 ), 2 ); a( '_field', c.field, 4 ); a( '_panel', c.panel, 4 ); a( '_ao', c.ao, 1 ); a( 'skinIndex', c.skinIndex, 4 ); a( 'skinWeight', c.skinWeight, 4 ); e = { k, map: c.map, g, p0: c.position.slice(), n0: c.normal.slice(), skin: true }; F = c.F; e.all = c.all; g.userData = { off: c.off, thick: c.thick, loose: c.loose, soft: c.soft, cut: key }; }
-			this.meshes[ i ] = e; this.map[ k ] = e.map; m.geometry = e.g; m.morphTargetDictionary = {}; m.morphTargetInfluences = []; delete this[ `own-${ k }` ]; for ( const c in H.morphs ) H.morphs[ c ] = H.morphs[ c ].filter( ( [ q ] ) => q !== m ); if ( key === 'own' ) { e.g.morphAttributes = {}; } if ( old !== this.stock[ k ].g && old !== e.g ) old.dispose(); fields[ k ] = { F, all: e.all, roomy: key !== 'own' && RACKS[ s ][ key ].ease ? 0.045 : 0 };
+			this.meshes[ i ] = e; this.map[ k ] = e.map; m.geometry = e.g; m.morphTargetDictionary = {}; m.morphTargetInfluences = []; delete this[ `own-${ k }` ]; for ( const c in H.morphs ) H.morphs[ c ] = H.morphs[ c ].filter( ( [ q ] ) => q !== m ); if ( key === 'own' ) { e.g.morphAttributes = {}; } if ( old !== this.stock[ k ].g && old !== e.g ) old.dispose(); fields[ k ] = { F, all: e.all, roomy: key !== 'own' && RACKS[ s ][ key ].ease ? 0.045 : key !== 'own' && RACKS[ s ][ key ].bind ? - 0.006 : 0 };
 
 		}
 		for ( const k of Object.values( slots ) ) fields[ k ] ??= { F: this.stock[ k ].F, all: this.stock[ k ].all, roomy: 0 }; const bare = Object.values( slots ).every( ( k ) => this.map[ k ] === this.stock[ k ].map ), plain = bare && shoe === 'barefoot', socks = H.meshes.socks; socks.visible = ! want.sockCut.startsWith( 'none/' ) && ! H.glass && ! ( this.shod === 'bare' && want.sockCut.startsWith( 'own/' ) ); const layers = Object.keys( fields ).filter( ( q ) => q !== 'socks' || socks.visible ).map( ( q ) => fields[ q ] ); layers.push( { F: this.covered( T ), roomy: 0 } );
@@ -149,6 +150,18 @@ export class Editor {
 		out.mass = v / 6 * 1040; const r = ( n ) => this.h.pose.r( n ); out.shoulders = r( 'upperarm01.L' ).distanceTo( r( 'upperarm01.R' ) ) * 100; return out;
 
 	}
+
+	/** The tailor of this body: he also knows the bones of every point of the surface. */
+	cutter() { return this.tailor ??= new Tailor( this ); }
+	/** The surface under the skin, depth metres in. Over the breast it is the flat muscle beneath, not the form of the skin. */
+	lay( depth ) {
+
+		const T = this.cutter(), P = T.form.slice(), n = this.n, N = this.nr0; if ( ! T.male ) { let q = [ 0, 1, 2 ].map( ( c ) => T.smooth( Float32Array.from( { length: n }, ( _, r ) => P[ r * 3 + c ] ), 150 ) ); const s1 = T.j( 'spine01' ), s3 = T.j( 'spine03' ), ss = ( a, b, x ) => { const t = Math.min( 1, Math.max( 0, ( x - a ) / ( b - a ) ) ); return t * t * ( 3 - 2 * t ); }; for ( let r = 0; r < n; r ++ ) { const o = r * 3, x = Math.abs( P[ o ] ), y = P[ o + 1 ], w = ss( 0.05, 0.6, N[ o + 2 ] ) * ss( s3[ 1 ] - 0.07, s3[ 1 ] + 0.01, y ) * ss( s1[ 1 ] + 0.07, s1[ 1 ] - 0.01, y ) * ss( 0.17, 0.12, x ) * ss( 0.5, 0.1, T.arm[ r ] ) * 0.8; for ( let c = 0; c < 3; c ++ ) P[ o + c ] += ( q[ c ][ r ] - P[ o + c ] ) * w; } }
+		for ( let i = 0; i < P.length; i ++ ) P[ i ] -= N[ i ] * depth; return P;
+
+	}
+	/** One more surface that goes with the body: it follows the sliders and every exercise from here on. */
+	add( k, { mesh, map, p0, n0 } ) { this.h.meshes[ k ] = mesh; this.map[ k ] = map; this.meshes.push( { k, map, g: mesh.geometry, p0, n0, skin: true } ); const v = this.values; this.values = {}; this.again = true; this.set( v ); this.again = false; }
 
 	/** Take the last exercise's correctives off again. */
 	bare() { const H = this.h; this.ex = null; for ( const k of Object.keys( H.morphs ) ) if ( /^c\d$/.test( k ) ) delete H.morphs[ k ]; for ( const [ n, m ] of Object.entries( H.meshes ) ) { const own = this[ `own-${ n }` ]; if ( ! own || ! m.morphTargetInfluences ) continue; const g = m.geometry, old = m.morphTargetInfluences; g.dispose(); g.morphAttributes.position = own.p.slice(); g.morphAttributes.normal = own.n.slice(); m.morphTargetDictionary = { ...own.d }; m.morphTargetInfluences = own.p.map( ( _, i ) => old[ i ] ?? 0 ); } }

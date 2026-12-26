@@ -8,6 +8,9 @@ export const WORLDS = {
 	noir: { label: 'Noir', ink: '#ffffff', set: 0x1a1b1d, word: 0x202224, a: 0x232527, b: 0x151618, c: 0x36393c, lens: 0x2a2c30, label2: 0xe6e7e8, frame: 0x1c1d1f, pad: 0x17181a, dark: 0x101112, key: 1.12, sky: 1.1, warm: 0xfff0e0 },
 };
 
+/** Where the body without skin is looked at: a dark room with a measured floor (squares of half a metre). Not one of the colours to choose from. */
+export const LAB = { label: 'Anatomy', ink: '#ffffff', set: 0x0b111c, word: 0x0e1624, a: 0x131c2c, b: 0x0a0f18, c: 0x22304a, lens: 0x22304a, label2: 0xc9d3e2, frame: 0x1a2436, pad: 0x121a28, dark: 0x0a0f17, key: 0.95, sky: 0.8, warm: 0xfff3e6, grid: 1 };
+
 export const LOOKS = {
 	cloth: [ 'tee', 'shorts', 'pants', 'top', 'base', 'socks', 'shoe', 'crew', 'tank', 'short', 'tights' ], metal: [ 'shield', 'chain', 'hoops' ],
 	male: {

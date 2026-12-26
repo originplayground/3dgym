@@ -335,7 +335,7 @@ export function clothMaterial( name, W, { detail = true, at } = {} ) {
 						else if ( uPat < 4.5 ) { float k = uLower > 0.5 ? smoothstep( -0.0008, 0.0008, hem - 0.150 ) : part > 0.5 ? step( pn.x, 0.0 ) + smoothstep( 0.2392, 0.2408, pn.x ) : 1.0 - smoothstep( 0.1592, 0.1608, nkd + 0.22 * abs( vRest.x ) ); col = mix( col, cB, uLower > 0.5 ? 1.0 - k : k ); }
 						else if ( uPat < 5.5 ) { float k = uLower > 0.5 ? smoothstep( 0.50, 0.04, hem ) : smoothstep( 0.08, 0.46, part > 0.5 ? pn.x : nkd ); col = mix( col, cB, k * k * ( 3.0 - 2.0 * k ) ); }
 						else if ( uPat < 6.5 ) { float v = ( part > 0.5 ? pn.x : vRest.y ) / 0.046, a = aaw( v ), t = abs( fract( v ) - 0.5 ) * 2.0; col = mix( col, cB, smoothstep( 0.52 - a * 2.0, 0.52 + a * 2.0, t ) ); }
-						else if ( uPat < 7.5 ) { float sp = ns( vec3( gUv * vec2( 9.0, 3.0 ), 1.0 ) ), kf = 1.0 - smoothstep( 0.3, 1.2, fwidth( gUv.x ) * 9.0 ); col = mix( col, mix( cA, cB, 0.5 ), mix( 0.45, smoothstep( 0.35, 0.75, sp ), kf ) ); }
+						else if ( uPat < 7.5 ) { float sp = ns( vec3( gUv * vec2( 27.0, 8.0 ), 1.0 ) ), kf = 1.0 - smoothstep( 0.3, 1.2, fwidth( gUv.x ) * 27.0 ), sw = ns( vec3( gUv * vec2( 5.0, 1.6 ), 4.0 ) ); col = mix( col, mix( cA, cB, 0.6 ), mix( 0.45, smoothstep( 0.30, 0.78, sp ), kf ) * ( 0.8 + 0.4 * sw ) ); }
 						else { vec2 v = vec2( ( part > 0.5 ? pn.w * 0.055 : uLower > 0.5 ? pn.w * 0.085 : pn.w * 0.16 ), pn.x ) / 0.052, a = vec2( aaw( v.x ), aaw( v.y ) ), t = abs( fract( v ) - 0.5 ) * 2.0, g2 = smoothstep( 0.55 - a * 2.0, 0.55 + a * 2.0, t ); col = mix( col, cB, ( g2.x + g2.y ) * 0.36 ); col = mix( col, lo, 0.5 * max( smoothstep( 0.90, 0.94, t.x ), smoothstep( 0.90, 0.94, t.y ) ) ); }
 					}
 					if ( uBits.w > 0.5 ) col = mix( col, cB, line( sideD, 0.0085 ) );

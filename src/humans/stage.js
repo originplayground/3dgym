@@ -41,18 +41,19 @@ export function createStage( renderer, scene, { shadow = true, map = 2048, rays 
 	// ---- cove
 	const pts = [ new THREE.Vector2( 0.001, 0 ), new THREE.Vector2( 3, 0 ), new THREE.Vector2( 5.4, 0 ) ]; for ( let i = 1; i <= 24; i ++ ) { const a = i / 24 * Math.PI / 2; pts.push( new THREE.Vector2( 5.4 + 2.8 * Math.sin( a ), 2.8 - 2.8 * Math.cos( a ) ) ); } pts.push( new THREE.Vector2( 8.2, 11 ) );
 	const cm = new THREE.MeshStandardMaterial( { roughness: 0.92, envMapIntensity: 0.75, side: THREE.BackSide } ), none = new THREE.DataTexture( new Uint8Array( [ 0, 0, 0, 255 ] ), 1, 1 ); none.needsUpdate = true;
-	const u = { tAO: { value: [ none, none ] }, uPlace: { value: [ new THREE.Vector4( 0, 0, 0, 0 ), new THREE.Vector4( 0, 0, 0, 0 ) ] }, uGlow: { value: 0.2 }, uTop: { value: new THREE.Vector4() } };
+	const u = { tAO: { value: [ none, none ] }, uPlace: { value: [ new THREE.Vector4( 0, 0, 0, 0 ), new THREE.Vector4( 0, 0, 0, 0 ) ] }, uGlow: { value: 0.2 }, uGrid: { value: 0 }, uTop: { value: new THREE.Vector4() } };
 	cm.onBeforeCompile = ( s ) => {
 
 		Object.assign( s.uniforms, u );
 		s.vertexShader = s.vertexShader.replace( '#include <common>', '#include <common>\nvarying vec3 vW;' ).replace( '#include <project_vertex>', '#include <project_vertex>\nvW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;' );
 		s.fragmentShader = s.fragmentShader.replace( '#include <common>', /* glsl */`#include <common>
-			varying vec3 vW; uniform sampler2D tAO[ 2 ]; uniform vec4 uPlace[ 2 ]; uniform float uGlow; uniform vec4 uTop; // a sky the wall fades to, and how much of it
+			varying vec3 vW; uniform sampler2D tAO[ 2 ]; uniform vec4 uPlace[ 2 ]; uniform float uGlow, uGrid; uniform vec4 uTop; // a sky the wall fades to, and how much of it
 			float h2( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 			float vn( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( h2( i ), h2( i + vec2( 1, 0 ) ), f.x ), mix( h2( i + vec2( 0, 1 ) ), h2( i + 1.0 ), f.x ), f.y ); }
 			float occl( sampler2D t, vec4 p ) { vec2 d = vW.xz - p.xy; float c = cos( p.z ), s = sin( p.z ); vec2 q = vec2( c * d.x - s * d.y, s * d.x + c * d.y ) / 4.4 + 0.5; vec2 e = smoothstep( vec2( 0.0 ), vec2( 0.06 ), q ) * smoothstep( vec2( 1.0 ), vec2( 0.94 ), q ); return 1.0 - texture2D( t, q, 1.0 ).r * p.w * e.x * e.y; }
 		` ).replace( '#include <map_fragment>', /* glsl */`
 			diffuseColor.rgb = mix( diffuseColor.rgb, uTop.rgb, uTop.a * smoothstep( 0.5, 4.6, vW.y ) );
+			if ( uGrid > 0.0 && vW.y < 0.02 ) { vec2 q = abs( fract( vW.xz * 2.0 ) - 0.5 ), w = fwidth( vW.xz * 2.0 ) + 1e-4; float on = max( smoothstep( w.x * 1.3, 0.0, 0.5 - q.x ), smoothstep( w.y * 1.3, 0.0, 0.5 - q.y ) ); diffuseColor.rgb += vec3( 0.026, 0.055, 0.10 ) * on * uGrid * smoothstep( 4.6, 0.8, length( vW.xz ) ); }
 			float open = vW.y < 0.02 ? occl( tAO[ 0 ], uPlace[ 0 ] ) * occl( tAO[ 1 ], uPlace[ 1 ] ) : 1.0;
 			diffuseColor.rgb *= 0.985 + 0.03 * vn( vW.xz * 1.7 + vW.y ) + ( vn( vW.xz * 90.0 + vW.y * 70.0 ) - 0.5 ) * 0.03;
 		` ).replace( '#include <aomap_fragment>', /* glsl */`
@@ -101,7 +102,7 @@ export function createStage( renderer, scene, { shadow = true, map = 2048, rays 
 		paint( w ) {
 
 			cm.color.set( w.set ); wm.color.set( w.word ); key.color.set( w.warm ); key.intensity = 235 * w.key; sky.intensity = 1.05 * w.sky; rim.intensity = 1.7; rim2.intensity = 1.0;
-			bounce.color.set( 0xffffff ); bounce.groundColor.set( w.set ); bounce.intensity = 0.42; scene.environmentIntensity = 0.62; u.uGlow.value = 0.55; const t = new THREE.Color( w.top ?? w.set ); u.uTop.value.set( t.r, t.g, t.b, w.top === undefined ? 0 : 1 );
+			bounce.color.set( 0xffffff ); bounce.groundColor.set( w.set ); bounce.intensity = 0.42; scene.environmentIntensity = 0.62; u.uGlow.value = 0.55; u.uGrid.value = w.grid ?? 0; const t = new THREE.Color( w.top ?? w.set ); u.uTop.value.set( t.r, t.g, t.b, w.top === undefined ? 0 : 1 );
 
 		},
 		reflect( w ) { const old = env; env = environment( renderer, w ); scene.environment = env.texture; old?.dispose(); },

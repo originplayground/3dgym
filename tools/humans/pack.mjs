@@ -63,4 +63,4 @@ function bin( name ) {
 	( function walk( o ) { if ( Array.isArray( o ) && o.length === 3 && W[ o[ 0 ] ] ) { if ( o[ 0 ] !== 'float32' ) parts.push( { off: 4 + n + o[ 1 ], bytes: o[ 2 ] * W[ o[ 0 ] ], width: W[ o[ 0 ] ], strides: [ 1, 3 ] } ); else if ( o === h.base ) parts.push( { off: 4 + n + o[ 1 ], bytes: o[ 2 ] * 4, width: 4, strides: [ 3 ], bits: 16 } ); } else if ( o && typeof o === 'object' ) Object.values( o ).forEach( walk ); } )( h ); pack( f, parts );
 
 }
-for ( const who of [ 'male', 'female' ] ) { glb( `${ who }-studio` ); for ( const k of [ 'edit', 'squat', 'pulldown', 'press', ...[ 'bare', 'toes', 'trainer', 'racer', 'lifter', 'court', 'cross', 'trail' ].map( ( n ) => `shoe-${ n }` ) ] ) bin( `${ who }-${ k }` ); }
+for ( const who of [ 'male', 'female' ] ) { glb( `${ who }-studio` ); for ( const k of [ 'edit', 'flesh', 'squat', 'pulldown', 'press', ...[ 'bare', 'toes', 'trainer', 'racer', 'lifter', 'court', 'cross', 'trail' ].map( ( n ) => `shoe-${ n }` ) ] ) bin( `${ who }-${ k }` ); }

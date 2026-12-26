@@ -1,4 +1,6 @@
 // Panels: Form, Why, Coach. Text about training only ever comes from the checked claims in src/coach.
+import { RAMP, rampAt } from './ramp.js';
+import { DEEP } from './deep.js';
 import { MOVES, formOf, thumbsOf } from './catalogue.js'; export { GROUPS } from './catalogue.js';
 import { LIMITS } from './move.js';
 import { pullsOf } from './stretch.js';
@@ -91,6 +93,15 @@ export function lit( line, body, levels, only, X ) {
 
 	const now = levels ? Object.entries( levels ).map( ( [ k, v ] ) => [ k, Math.max( ...v ) ] ).filter( ( x ) => ! only || x[ 0 ] === only ) : [], t = now.filter( ( x ) => x[ 1 ] > 0.5 ).sort( ( a, b ) => use[ b[ 0 ] ] - use[ a[ 0 ] ] ).slice( 0, innerWidth < 600 ? 2 : 4 ); const pull = t.filter( ( x ) => pulls[ x[ 0 ] ] ), text = pull.length ? `Stretching: ${ name( pull ) }` : name( t ); if ( line.textContent !== text ) { line.textContent = text; line.classList.toggle( 'pull', !! pull.length ); }
 	for ( const b of body.querySelectorAll( '[data-muscle]' ) ) { const v = levels?.[ b.dataset.muscle ], x = v ? Math.max( ...v ) : use[ b.dataset.muscle ]; b.lastElementChild.style.transform = `scaleX(${ ( x ?? 0 ).toFixed( 2 ) })`; }
+
+}
+let shown = '';
+/** Returns true when the card has come or gone, and with it the room for the picture. The card beside the body without skin: how hard each muscle works at this moment, left and right by themselves, in the colours it has on the body. levels: null puts it away. */
+export function effort( el, levels, X ) {
+
+	if ( ! levels ) { if ( shown ) { shown = ''; el.hidden = true; document.body.classList.remove( 'effort' ); return true; } return false; } const pulls = pullsOf( X ), keys = Object.keys( levels ).slice( 0, 8 ), id = X.label + keys.join();
+	const came = ! shown; if ( shown !== id ) { shown = id; el.hidden = false; document.body.classList.add( 'effort' ); el.innerHTML = `<h2>${ X.stretch ? 'Stretch and effort' : 'Muscle effort' }</h2><p class="ends"><span>L</span><span>R</span></p><ul>${ keys.map( ( k ) => `<li data-k="${ k }"><b>${ esc( muscleName( k ) ) }${ DEEP[ k ] !== undefined ? '<small>deep</small>' : '' }</b><i class="l"><u></u></i><i><u></u></i></li>` ).join( '' ) }</ul><p class="scale"><em style="background:linear-gradient(90deg,${ RAMP.map( ( [ a, c ] ) => `#${ c.toString( 16 ).padStart( 6, '0' ) } ${ a * 100 }%` ).join() })"></em><span>rest</span><span>full</span></p><p class="fine">An estimate for each phase of the movement, not a measurement.</p>`; }
+	for ( const li of el.querySelectorAll( 'li' ) ) { const v = levels[ li.dataset.k ] ?? [ 0, 0 ], ice = pulls[ li.dataset.k ]; li.querySelectorAll( 'u' ).forEach( ( u, i ) => { u.style.transform = `scaleX(${ Math.max( 0.02, v[ i ] ).toFixed( 3 ) })`; u.style.background = ice ? 'var(--ice)' : `#${ rampAt( v[ i ] ).getHexString() }`; } ); } return came;
 
 }
 /** A bar per muscle, longest first. */

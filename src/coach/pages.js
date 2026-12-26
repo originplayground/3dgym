@@ -103,4 +103,5 @@ export const PAGES = {
 	dcstab: { by: 'Dynamic Chiropractic', title: 'Spine stabilization and exercise (review of McGill and Karpowicz, 2009)', url: 'https://dynamicchiropractic.com/article/54182-spine-stabilization-and-exercise' },
 	watkins: { by: 'R. G. Watkins, spine surgeon', title: 'Trunk stabilization program (Watkins-Randall scale)', url: 'https://www.drpetrigliano.com/wp-content/uploads/2024/06/Watkins-Randall-Core-Stabilization-Program.pdf', pdf: true },
 	orthonc: { by: 'Orthopaedic Specialists of North Carolina', title: 'Bridging progression', url: 'https://orthonc.com/uploads/pdf/Bridging_Progression.pdf', pdf: true },
+	shred4d: { by: 'SHRed Injuries, University of Calgary', title: '4-D lunges', url: 'https://www.ucalgary.ca/shred-injuries/all-sports/rugby/4-d-lunges' },
 };

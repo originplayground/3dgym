@@ -25,7 +25,7 @@ export class BackSquat extends Exercise {
 		this.shelf = V( 0, y0, z0 - ( this.h.body.cloth ?? 0.003 ) - 0.005 ).sub( P.r( 'spine01' ) );
 		const f = P.r( 'foot.L' ), t = P.r( 'toe1-1.L' ), len = Math.hypot( t.x - f.x, t.z - f.z ); this.mid = this.z; // bar line: over the arch
 		this.feet = [ 1, - 1 ].map( ( sg ) => V( sg * P.r( 'upperarm01.L' ).x * stance, f.y, this.z - len * 0.42 * Math.cos( toes * rad ) ) );
-		this.gripX = P.r( 'upperarm01.L' ).x * ( this.h.who === 'male' ? 1.58 : 1.95 );
+		this.gripX = P.r( 'upperarm01.L' ).x * ( this.h.who === 'male' ? 1.54 : 1.95 );
 		const leg = P.r( 'upperleg01.L' ).distanceTo( P.r( 'lowerleg01.L' ) ) + P.r( 'lowerleg01.L' ).distanceTo( P.r( 'foot.L' ) );
 		this.top = f.y + Math.sqrt( ( leg * 0.9970 ) ** 2 - ( this.feet[ 0 ].x - P.r( 'upperleg01.L' ).x ) ** 2 ) - 0.002; this.low = this.top * 0.5;
 		let lo = f.y + 0.15, hi = this.top - 0.1; for ( let n = 0; n < 18; n ++ ) { const y = ( lo + hi ) / 2, k = this.balance( y ); if ( k.knee.y > y - ( this.deeper ?? 0 ) ) lo = y; else hi = y; } this.low = hi;
@@ -68,8 +68,8 @@ export class BackSquat extends Exercise {
 
 			const sg = i ? - 1 : 1, g = this.bar( p, i );
 			P.world( `clavicle.${ s }`, rq.clone().multiply( eul( 0, sg * 15, - sg * 5 ) ) ); P.world( `shoulder01.${ s }`, rq.clone().multiply( eul( 0, sg * 22, - sg * 8 ) ) ); P.fk( `clavicle.${ s }` );
-			const S = P.at( `upperarm01.${ s }` ).clone(), pole = S.clone().add( V( sg * 0.32, - 1, - 0.34 ).applyQuaternion( rq ) ); // elbows under the bar, not winged back
-			const k = this.hold( g, i, V( - sg * 0.12, 1, - 0.16 ).applyQuaternion( eul( a * 0.8, 0, 0 ) ) ), r = P.limb( `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }`, k.wrist, pole, k.q, { twist: 0.35, roll: 0.6, reach: 0.99 } );
+			const S = P.at( `upperarm01.${ s }` ).clone(), pole = S.clone().add( V( sg * 0.32, - 1, - 0.10 ).applyQuaternion( rq ) ); // elbows under the bar, not winged back
+			const k = this.hold( g, i, V( - sg * 0.12, 1, - 0.50 ).applyQuaternion( eul( a * 0.8, 0, 0 ) ) ), r = P.limb( `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }`, k.wrist, pole, k.q, { twist: 0.35, roll: 0.6, reach: 0.99 } );
 			slack = Math.max( slack, r.over ); hands.push( { ...r, grip: g.p, wrist: k.wrist } ); this.fingers( s, i, g );
 
 		} );

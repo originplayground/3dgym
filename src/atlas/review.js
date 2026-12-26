@@ -8,7 +8,7 @@ import { LOOK } from '../humans/athlete.js';
 import { Correctives } from './correct.js';
 import { touchOf, FLESH } from './flesh.js';
 import { HandLife, LIMIT } from '../humans/handlife.js';
-import { handsWrong, armsWrong, tempoWrong, heldRadius, heldAlong, under, airWrong } from './rules.js';
+import { handsWrong, armsWrong, tempoWrong, heldRadius, heldAlong, under, airWrong, bodyWrong } from './rules.js';
 import { MOVES, makeMove, thumbsOf } from './catalogue.js';
 import { measure } from './standards.js';
 import { contacts, clashes, armsInside, samples } from './contact.js';
@@ -148,9 +148,9 @@ window.__life = async ( key ) => {
 };
 
 /** What has sunk into the athlete, in mm, at each phase: a hand, or anything the hands hold, in the trunk, hips or thighs; and one hand in the other hand or arm. The body is the skin that is drawn, before the flesh gives way. */
-let own = null; window.__sunk = async ( key, ps = [ 0, 0.25, 0.5, 0.75, 1 ] ) => {
+let own = null; window.__sunk = async ( key, ps = [ 0, 0.25, 0.5, 0.75, 1 ], o = {} ) => {
 
-	const e = await window.__use( key ), m = human.meshes.body, g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ix = g.index.array;
+	const e = await window.__use( key, o ), m = human.meshes.body, g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ix = g.index.array;
 	if ( ! own ) {
 
 		const bones = m.skeleton.bones.map( ( b ) => b.name ), of = Array.from( { length: si.count }, ( _, i ) => { let k = 0; for ( let c = 1; c < 4; c ++ ) if ( sw.getComponent( i, c ) > sw.getComponent( i, k ) ) k = c; return bones[ si.getComponent( i, k ) ] ?? ''; } ), take = ( re ) => { const tri = []; for ( let i = 0; i < ix.length; i += 3 ) if ( re.test( of[ ix[ i ] ] ) && re.test( of[ ix[ i + 1 ] ] ) && re.test( of[ ix[ i + 2 ] ] ) ) tri.push( ix[ i ], ix[ i + 1 ], ix[ i + 2 ] ); const n = new Map(); for ( let i = 0; i < tri.length; i += 3 ) for ( let k = 0; k < 3; k ++ ) { const a = tri[ i + k ], b = tri[ i + ( k + 1 ) % 3 ], id = Math.min( a, b ) * 1e6 + Math.max( a, b ); n.set( id, ( n.get( id ) ?? 0 ) + 1 ); } const rim = new Set(); for ( const [ id, c ] of n ) if ( c === 1 ) rim.add( Math.floor( id / 1e6 ) ).add( id % 1e6 ); return { tri, rim, at: [ ...new Set( tri ) ] }; };
@@ -177,3 +177,5 @@ let own = null; window.__sunk = async ( key, ps = [ 0, 0.25, 0.5, 0.75, 1 ] ) =>
 	return out;
 
 };
+/** The rule about the athlete's own body, all through the movement: closer together where it runs in a cycle or is quick. */
+window.__body = async ( key ) => { const e = await window.__use( key ), n = e.cycle || e.X.quick ? 12 : 4; return bodyWrong( await window.__sunk( key, Array.from( { length: n + 1 }, ( _, i ) => i / n ) ) ); };

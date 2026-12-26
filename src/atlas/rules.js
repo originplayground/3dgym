@@ -15,6 +15,10 @@ export function digits( e, i ) {
 
 }
 
+/** The athlete's own body: no hand, bar or dumbbell goes further into it than soft flesh gives, and no hand further into the other hand or arm. rows: from window.__sunk, in millimetres. */
+export const FLESH = 12;
+export const bodyWrong = ( rows ) => [ [ 'hand', 'at', 'the body' ], [ 'held', 'what', 'the body' ], [ 'pair', 'by', 'the other hand or arm' ] ].flatMap( ( [ k, name, into ] ) => { const r = rows.reduce( ( a, b ) => b[ k ] > a[ k ] ? b : a ); return r[ k ] > FLESH ? [ `${ r[ name ] || 'weight' } ${ r[ k ] } mm inside ${ into } at ${ + r.p.toFixed( 2 ) }` ] : []; } );
+
 /** Hands: a hand that lies on something lies on it with all five digits; an open hand has its thumb level with the fingers; no thumb is ever bent back behind the hand (only another hand can put it there). */
 export function handsWrong( e, at = [ 0, 0.25, 0.5, 0.75, 1 ] ) {
 
@@ -60,8 +64,9 @@ export function airWrong( u ) { if ( ! u || u.over || ! [ u.palm, u.heel ].some(
 export function under( e, i ) {
 
 	if ( ! e.laid?.[ i ] ) return null; const P = e.h.pose, s = SIDES[ i ], n = e.hand[ i ].n.clone().applyQuaternion( P.rot( `wrist.${ s }` ) ).negate(), o = P.at( `wrist.${ s }` ).clone().addScaledVector( n, - e.flatHand( i ).palm );
+	const other = SIDES[ 1 - i ], body = [ 'back', `back${ other }`, `upper${ other }`, 'neck' ], own = ( b, f ) => { const at = P.at( b ).clone().add( P.at( b ).clone().sub( P.at( f ) ).multiplyScalar( 0.4 ) ), v = at.clone(), q = at.clone(); let d = 9; for ( const k of body ) for ( const w of e.skin[ k ] ?? [] ) { q.set( 0, 0, 0 ); for ( const { b: j, x, v: r } of w ) q.addScaledVector( v.copy( r ).applyQuaternion( P.q[ j ] ).add( P.p[ j ] ), x ); d = Math.min( d, q.distanceTo( at ) ); } return d; }; // a hand laid across the chest has its fingers on the other shoulder: that is no more air than a bench is
 	const look = ( b, f ) => { const at = P.at( b ).clone(); if ( f ) at.add( at.clone().sub( P.at( f ) ).multiplyScalar( 0.4 ) ); at.addScaledVector( n, 0.03 - at.clone().sub( o ).dot( n ) ); if ( n.y > 0.98 && Math.abs( at.y - 0.03 ) < 0.006 ) return 0; cast.set( at, n.clone().negate() ); cast.near = 0; cast.far = 0.06; const h = cast.intersectObject( e.m, true ).find( ( x ) => x.object.visible && ! x.object.isLine ); return h ? ( h.distance - 0.03 ) * 1000 : null; };
-	return { palm: look( `finger3-1.${ s }`, null ), heel: look( `wrist.${ s }`, null ), tips: [ 1, 2, 3, 4, 5 ].map( ( k ) => look( `finger${ k }-3.${ s }`, `finger${ k }-2.${ s }` ) ), over: !! e.folded?.[ i ] };
+	return { palm: look( `finger3-1.${ s }`, null ), heel: look( `wrist.${ s }`, null ), tips: [ 1, 2, 3, 4, 5 ].map( ( k ) => { const a = `finger${ k }-3.${ s }`, b = `finger${ k }-2.${ s }`, x = look( a, b ); return x !== null && Math.abs( x ) <= 4 ? x : own( a, b ) < 0.022 ? 0 : x; } ), over: !! e.folded?.[ i ] };
 
 }
 

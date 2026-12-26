@@ -1,6 +1,6 @@
 // Whole-body work that trains movements rather than single muscles: hinges, carries, chops, presses from a kneeling or standing base.
 import * as THREE from 'three';
-import { V, eul, between, lerp, clamp, smooth, rad, SIDES } from './move.js';
+import { V, eul, sag, between, lerp, clamp, smooth, rad, SIDES } from './move.js';
 import * as K from './kit.js';
 import { midfoot, barRig, pair, setBar, both, width, deg, hang, clearHips } from './standing.js';
 import { column, source, rope, level } from './cables.js';
@@ -39,9 +39,9 @@ export const FUNCTIONAL = {
 		label: 'Front squat', group: 'Functional', kit: '20 kg bar, power rack', loads: [ 20, 40, 60, 80, 100, 120 ], unit: 'kg', start: { male: 80, female: 40 }, view: { az: 0.5, el: 0.05, dist: 4.8, at: [ 0, 0.95, 0 ] }, startsTop: true, stick: 0.33,
 		phases: { lower: 'Elbows high, sit straight down', pause: 'Hip crease below the knee', press: 'Lead with the elbows', hold: 'Tall, bar on the shoulders, arms crossed' }, muscles: { quads: 1, glutes: 0.8, adductors: 0.55, erectors: 0.7, abs: 0.6, rhomboids: 0.35 }, form: { stance: width( 'Stance', 0.95, 1.4, 1.1 ), toes: deg( 'Toes out', 5, 30, 18 ) },
 		async rig( h, load ) { const r = await K.rack(), g = await barRig( h, load ); g.add( r ); g.userData.r = r; return g; },
-		setup( e, f ) { const S = e.S, D = e.D; S.f = e.plant( { stance: f.stance, toes: f.toes } ); S.b = V( 0, D.trunk + 0.045, D.chest * 0.62 + 0.03 ); S.o = { foot: S.f[ 0 ], ratio: 0.72, over: S.b, z: midfoot( e ) }; S.low = e.bottom( S.o, 0.02 ); S.top = e.tall( S.f[ 0 ] ) - 0.005; e.m.userData.r.position.z = - 0.02; },
-		ready( e ) { const S = e.S; e.track( S.f ); S.b.z = e.root( ( z ) => { S.b.z = z; e.solve( { p: 1 } ); return e.round( 'back upper neck', e.m.userData.bar.position, X, e.barR ) + 0.006; }, 0.02, 0.22 ); e.solve( { p: 0 } ); if ( e.m.userData.r ) S.safety = K.setSafeties( e.m.userData.r, e.m.userData.bar.position.y - e.barR ); },
-		pose( e, p ) { const D = e.D, S = e.S, r = e.squat( { ...S.o, y: lerp( S.low, S.top, p ) } ), q = eul( r.lean, 0, 0 ), b = S.b.clone().applyQuaternion( q ).add( r.hip ); setBar( e, b.y, b.z ); return { hips: r.hip, q, neck: [ - r.lean * 0.6 ], foot: S.f, breath: 0.4, hand: () => SIDES.map( ( s, i ) => ( { p: V( - sg( i ) * D.shX * 0.72, b.y + e.barR, b.z + 0.004 ), flat: V( 0, 1, 0.12 ).normalize(), d: V( - sg( i ), i ? 0.05 : - 0.05, - 0.55 ), pole: V( sg( i ) * 0.5, i ? 0.5 : 0.12, 1 ).applyQuaternion( q ), scap: [ 4, 12 ], reach: 0.999 } ) ) }; },
+		setup( e, f ) { const S = e.S, D = e.D; S.ht = 43; S.f = e.plant( { stance: f.stance, toes: f.toes } ); S.b = V( 0, D.trunk + 0.045, D.chest * 0.62 + 0.03 ); S.o = { foot: S.f[ 0 ], ratio: 0.72, over: S.b, z: midfoot( e ) }; S.low = e.bottom( S.o, 0.02 ); S.top = e.tall( S.f[ 0 ] ) - 0.005; e.m.userData.r.position.z = - 0.02; },
+		ready( e ) { const S = e.S; e.track( S.f ); S.b.z = e.close( ( z ) => { S.b.z = z; e.solve( { p: 1 } ); }, 0.24, 0.02, () => 0.006 - e.speared( e.barAt, X, e.barR, 0.2, [ 'neck' ] ), 0.002 ); e.solve( { p: 0 } ); if ( e.m.userData.r ) S.safety = K.setSafeties( e.m.userData.r, e.m.userData.bar.position.y - e.barR ); },
+		pose( e, p ) { const D = e.D, S = e.S, r = e.squat( { ...S.o, y: lerp( S.low, S.top, p ) } ), q = eul( r.lean, 0, 0 ), b = S.b.clone().applyQuaternion( q ).add( r.hip ); setBar( e, b.y, b.z ); return { hips: r.hip, q, neck: [ - r.lean * 0.6 ], foot: S.f, breath: 0.4, hand: () => SIDES.map( ( s, i ) => ( { p: V( - sg( i ) * D.shX * 0.4, b.y + e.barR * Math.cos( S.ht * rad ), b.z + e.barR * Math.sin( S.ht * rad ) ), flat: sag( S.ht ) /* how far the palm tips forward over the bar */, at: 0.9 /* the fingers lie over the bar, onto the other shoulder */, d: V( - sg( i ), 0.75, - 0.9 ), pole: V( sg( i ), i ? 0.45 : - 0.2, 1 ).applyQuaternion( q ), scap: [ 4, 12 ], reach: 0.999 } ) ) }; },
 	},
 	rfess: {
 		label: 'Rear-foot-elevated split squat', group: 'Functional', kit: 'Dumbbells, padded box', loads: [ 2.5, 5, 7.5, 10, 12.5, 15, 20, 25 ], unit: 'kg each', start: { male: 15, female: 7.5 }, view: { az: 1.1, el: 0.05, dist: 4.6, at: [ 0, 0.85, - 0.2 ] }, startsTop: true, barR: 0.016, stick: 0.3,

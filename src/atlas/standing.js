@@ -1,17 +1,18 @@
 // Exercises done on the feet with a bar, dumbbells, a kettlebell or nothing at all.
 import { V, eul, sag, lerp, clamp, smooth, rad, SIDES } from './move.js';
 import * as K from './kit.js';
-import { bare } from '../humans/skin.js';
 
 const sg = ( i ) => i ? - 1 : 1, out = ( i ) => V( sg( i ), 0, 0 ), UP = V( 0, 1, 0 ), DOWN = V( 0, - 1, 0 ), FWD = V( 0, 0, 1 );
 const midfoot = ( e ) => e.D.foot * 0.42; // ankle to the middle of the shoe
 const barRig = async ( h, load ) => { const bar = await K.barbell( load ), g = K.group( bar ); g.userData.bar = bar; return g; };
 const pair = async ( h, load ) => { const d = [ await K.dumbbell( load ), await K.dumbbell( load ) ], g = K.group( ...d ); g.userData.d = d; return g; };
 const setBar = ( e, y, z ) => { e.m.userData.bar.position.set( 0, y, z ); e.m.userData.bar.updateMatrixWorld( true ); e.barAt = V( 0, y, z ); };
+/** Five readings, evenly spaced from the start to the end of the movement, joined without a corner. */
+const five = ( a, p ) => { const t = clamp( p, 0, 1 ) * 4, j = Math.min( 3, Math.floor( t ) ), f = t - j, at = ( k ) => a[ clamp( k, 0, 4 ) ], u = ( at( j + 1 ) - at( j - 1 ) ) / 2, w = ( at( j + 2 ) - at( j ) ) / 2; return at( j ) * ( 2 * f ** 3 - 3 * f * f + 1 ) + at( j + 1 ) * ( 3 * f * f - 2 * f ** 3 ) + u * ( f ** 3 - 2 * f * f + f ) + w * ( f ** 3 - f * f ); };
 const both = ( e ) => SIDES.forEach( ( s, i ) => e.carry( e.m.userData.d[ i ], i ) );
 const width = ( label, min, max, male, female = male ) => ( { label, min, max, step: 0.05, unit: '× shoulders', male, female } );
 const deg = ( label, min, max, male, female = male ) => ( { label, min, max, step: 1, unit: '°', male, female } );
-const thighFront = ( e ) => { const p = e.h.meshes.body.geometry.attributes.position, y = e.D.hipY - 0.12, on = bare( e.h, 'body' ); let o = 0; for ( let i = 0; i < p.count; i ++ ) if ( on( i ) && Math.abs( p.getY( i ) - y ) < 0.05 && Math.abs( p.getX( i ) ) < 0.2 ) o = Math.max( o, p.getZ( i ) ); return o - e.h.pose.r( 'upperleg01.L' ).z + 0.006; };
+const thighFront = ( e ) => { const p = e.h.meshes.body.geometry.attributes.position, y = e.D.hipY - 0.12; let o = 0; for ( let i = 0; i < p.count; i ++ ) if ( Math.abs( p.getY( i ) - y ) < 0.05 && Math.abs( p.getX( i ) ) < 0.2 ) o = Math.max( o, p.getZ( i ) ); return o - e.h.pose.r( 'upperleg01.L' ).z + 0.006; };
 const hung = ( e ) => { e.S.lo ??= e.probe( 45, 80 ); e.S.hi ??= e.probe( 8, 60 ); }; // shoulder joint with the arms hanging, leaning and upright
 const reachDown = ( e, x, o = e.S.lo ) => Math.sqrt( ( o.L * ( ( o === e.S.lo ? e.S.k0 : e.S.k1 ) ?? 0.998 ) ) ** 2 - ( x - o.S.x ) ** 2 );
 const mixed = ( e, k ) => e.S.lo.S.clone().lerp( e.S.hi.S, k );
@@ -48,21 +49,26 @@ export const STANDING = {
 		phases: { press: 'Push the floor away', hold: 'Hips to the bar, stand tall', lower: 'Hips back, bar on the legs', pause: 'Reset the brace' }, breathe: 'Brace before the bar leaves the floor',
 		muscles: { glutes: 1, hams: 0.8, erectors: 0.9, quads: 0.7, traps: 0.5, lats: 0.4, forearms: 0.6 },
 		form: { stance: width( 'Stance', 0.7, 1.1, 0.8 ), toes: deg( 'Toes out', 0, 25, 12 ) }, rig: barRig,
-		setup( e, f ) { pullSetup( e, { stance: f.stance, toes: f.toes, shank: 8, low: 0.225, gx: e.D.shX * Math.max( 1.18, f.stance + 0.3 ) } ); }, pose: ( e, p ) => pull( e, p, {} ),
+		setup( e, f ) { pullSetup( e, { stance: f.stance, toes: f.toes, shank: 8, low: 0.225, gx: e.D.shX * Math.max( 1.25, f.stance + 0.38 ) } ); }, pose: ( e, p ) => pull( e, p, {} ),
 	},
 	sumo: {
 		straight: true, label: 'Sumo deadlift', group: 'Hinge', kit: '20 kg bar, bumper plates', loads: [ 60, 80, 100, 120, 140, 180, 220 ], unit: 'kg', start: { male: 140, female: 80 }, view: { az: 0.7, el: 0.06, dist: 4.4, at: [ 0, 0.8, 0 ] }, thumbs: [ 'around', 'hook' ], stick: 0.35,
 		phases: { press: 'Spread the floor', hold: 'Hips to the bar, stand tall', lower: 'Knees out over the toes', pause: 'Reset the brace' }, muscles: { glutes: 1, quads: 0.85, adductors: 0.8, hams: 0.6, erectors: 0.7, traps: 0.5, forearms: 0.6 },
 		form: { stance: width( 'Stance', 1.5, 2.0, 1.75 ), toes: deg( 'Toes out', 30, 45, 42 ) }, rig: barRig,
-		setup( e, f ) { pullSetup( e, { stance: f.stance, toes: f.toes, shank: 10, low: 0.225, gx: e.D.shX * 0.92 } ); }, 
+		setup( e, f ) { pullSetup( e, { stance: f.stance, toes: f.toes, shank: 10, low: 0.225, gx: e.D.shX * 0.92, cz: [ 0, 0, 0, 0, 0 ] } ); },
+		ready( e ) { // the bar keeps to the front of the legs on the way up: found from in front, for this body
+
+			const S = e.S, X = V( 1, 0, 0 ); S.lean0 = 46; for ( const j of [ 0, 1, 2, 3, 4 ] ) S.cz[ j ] = e.close( ( x ) => { S.cz[ j ] = x; e.solve( { p: j / 4 } ); }, 0.14, 0, () => 0.003 - e.speared( e.barAt, X, e.barR ) );
+
+		},
 		pose( e, p ) { // wide feet: the squat solver finds knees over toes, the bar stays over the arch
 
 			const D = e.D, S = e.S, f = e.plant( { stance: S.stance, toes: S.toes } ), L = reachDown( e, S.gx ), topY = e.tall( f[ 0 ] ), top = topY + S.hi.S.y - reachDown( e, S.gx, S.hi ), O = mixed( e, p ), y = lerp( S.low, top, p ), bz = lerp( 0.045, S.tz - 0.01, smooth( p, 0.5, 1 ) );
 			const Lp = lerp( L, reachDown( e, S.gx, S.hi ), p ) - ( S.km ?? 0 ) * Math.sin( Math.PI * p ), len = Math.hypot( O.y, O.z ), tip = Math.atan2( O.z, O.y ) / rad;
-			const want = lerp( S.lean0, 0, smooth( p, 0, 1 ) ), hy = Math.min( topY, y + Lp - Math.cos( ( want + tip ) * rad ) * len ), lean = Math.acos( clamp( ( y + Lp - hy ) / len, - 1, 1 ) ) / rad - tip, r = { lean, hip: V( 0, hy, bz + 0.02 * ( 1 - p ) - ( S.tz - O.z ) * smooth( p, 0.5, 1 ) - Math.sin( ( lean + tip ) * rad ) * len ) }; setBar( e, y, bz );
-			return { hips: r.hip, q: eul( r.lean, 0, 0 ), neck: [ - r.lean * 0.28 ], foot: f, breath: 0.5, hand: () => SIDES.map( ( s, i ) => ( { p: V( sg( i ) * S.gx, y, bz ), a: out( i ), d: V( 0, - 1, 0.02 ), pole: V( sg( i ) * 0.5, - 0.4, - 0.6 ), reach: 0.999, scap: [ - 2, 2 ] } ) ) };
+			const want = lerp( S.lean0, 0, smooth( p, 0.3, 1 ) ) /* the knees open first, the chest follows: the shins are out of the bar's way */, hy = Math.min( topY, y + Lp - Math.cos( ( want + tip ) * rad ) * len ), lean = Math.acos( clamp( ( y + Lp - hy ) / len, - 1, 1 ) ) / rad - tip, r = { lean, hip: V( 0, hy, bz + 0.02 * ( 1 - p ) - ( S.tz - O.z ) * smooth( p, 0.5, 1 ) - Math.sin( ( lean + tip ) * rad ) * len ) }; const cz = five( S.cz, p ); setBar( e, y, bz + cz );
+			return { hips: r.hip, q: eul( r.lean, 0, 0 ), neck: [ - r.lean * 0.28 ], foot: f, breath: 0.5, hand: () => SIDES.map( ( s, i ) => ( { p: V( sg( i ) * S.gx, y, bz + cz ), a: out( i ), d: V( 0, - 1, 0.02 ), pole: V( sg( i ) * 0.5, - 0.4, - 0.6 ), reach: 0.999, scap: [ - 2, 2 ] } ) ) };
 
-		}, ready( e ) { e.S.lean0 = 46; },
+		},
 	},
 	rdl: {
 		straight: true, label: 'Romanian deadlift', group: 'Hinge', kit: '20 kg bar, bumper plates', loads: [ 40, 60, 80, 100, 120, 140 ], unit: 'kg', start: { male: 100, female: 60 }, view: { az: 1.3, el: 0.05, dist: 4.4, at: [ 0, 0.85, 0 ] }, startsTop: true, thumbs: [ 'around', 'hook' ],

@@ -43,7 +43,7 @@ function hipSeat( inside ) {
 export const GYM = {
 	hammercurl: {
 		...STANDING.curl, label: 'Hammer curl', phases: { press: 'Curl with the thumbs up', hold: 'Squeeze, wrists straight', lower: 'Lower all the way', pause: 'Arms long' }, muscles: { biceps: 1, forearms: 0.8, frontDelts: 0.2 },
-		pose( e, p, { swing = 0 } = {} ) { const f = e.plant( { stance: 0.85, toes: 8 } ); return { hips: V( 0, e.tall( f[ 0 ] ), 0.01 + 0.006 * swing ), q: eul( - 1.1 * swing, 0, 0 ), spine: [ - 1.6 * swing ], neck: [ 2 * swing ], foot: f, hand: () => SIDES.map( ( s, i ) => ( { u: V( sg( i ) * lerp( e.S.w ?? 0.13, 0.13, smooth( p, 0, 0.35 ) ), - 1, drift( p, swing ) ), w: V( sg( i ) * 0.06, 0, 1 ), elbow: lerp( 8, 126, p ), palm: V( - sg( i ), 0, 0 ), scap: [ 2.5 * smooth( p, 0.6, 1 ), - 3 ] } ) ), after: both }; },
+		pose( e, p, { swing = 0 } = {} ) { const f = e.plant( { stance: 0.85, toes: 8 } ); return { hips: V( 0, e.tall( f[ 0 ] ), 0.01 + 0.006 * swing ), q: eul( - 1.1 * swing, 0, 0 ), spine: [ - 1.6 * swing ], neck: [ 2 * swing ], foot: f, hand: () => SIDES.map( ( s, i ) => ( { u: V( sg( i ) * lerp( e.S.w ?? 0.13, 0.13, smooth( p, 0.3, 0.7 ) ), - 1, drift( p, swing ) ), w: V( sg( i ) * 0.06, 0, 1 ), elbow: lerp( 8, 126, p ), palm: V( - sg( i ), 0, 0 ), scap: [ 2.5 * smooth( p, 0.6, 1 ), - 3 ] } ) ), after: both }; },
 	},
 	shrug: {
 		label: 'Dumbbell shrug', group: 'Shoulders', kit: 'Dumbbells', loads: [ 10, 15, 20, 25, 30 ], unit: 'kg each', start: { male: 25, female: 12.5 }, view: { az: 0.5, el: 0.04, dist: 4.4, at: [ 0, 1.05, 0 ] }, barR: 0.016, 

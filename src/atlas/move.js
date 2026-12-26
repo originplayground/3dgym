@@ -34,7 +34,7 @@ export class Move extends Exercise {
 		this.D.butt = zone( hy - 0.10, hy + 0.08, 0.02, 0.12, ( i ) => - pos.getZ( i ), - h0.z ) + 0.004; this.D.back = zone( s1.y - 0.10, s1.y + 0.02, - 0.1, 0.1, ( i ) => - pos.getZ( i ), - h0.z ) + 0.004; this.D.chest = zone( s1.y - 0.16, s1.y + 0.02, - 0.16, 0.16, ( i ) => pos.getZ( i ), h0.z ) + 0.004; this.D.hipSide = zone( hy - 0.08, hy + 0.06, 0, 0.3, ( i ) => pos.getX( i ), 0 ) + 0.004; this.D.under = human.body.thigh; this.D.kneeFront = zone( k0.y - 0.05, k0.y + 0.05, 0, 0.25, ( i ) => pos.getZ( i ), k0.z ) + 0.003; this.D.calf = zone( k0.y - 0.18, k0.y - 0.06, 0, 0.25, ( i ) => - pos.getZ( i ), - k0.z ) + 0.003;
 		this.skin = skinOf( human ); this.D.under = sitting( human ).under; this.D.palm = this.flatHand( 0 ).palm;
 		if ( human.hair ) human.hair.backZ = undefined;
-		this.S = {}; this.tape = tape; if ( spec.grip !== false ) this.wrap( { thumb: this.thumb } ); spec.setup?.( this, form, rig ); spec.ready?.( this, form, rig ); if ( spec.straight ) this.tauten(); if ( tape?.play && tape.at !== tape.play.length ) throw new Error( 'fits' ); this.tape = null; this.tail();
+		this.S = {}; this.tape = tape; if ( spec.grip !== false ) this.wrap( { thumb: this.thumb } ); spec.setup?.( this, form, rig ); spec.ready?.( this, form, rig ); if ( spec.straight ) this.tauten(); this.aside(); if ( tape?.play && tape.at !== tape.play.length ) throw new Error( 'fits' ); this.tape = null; this.tail();
 
 	}
 
@@ -147,6 +147,37 @@ export class Move extends Exercise {
 		} );
 
 	}
+	/** The body is never inside itself. A free arm that would pass through the hips, the trunk or a thigh swings that much wider ( `wide`, one angle for each of a few moments ), and a finger of a hand laid on the body lifts until it lies on the skin ( `lift` ). Measured on this body, for every exercise, once it is set up. */
+	aside() {
+
+		const loop = !! ( this.cycle || this.X.quick ), n = loop ? 20 : 8, at = Array.from( { length: n + ( loop ? 0 : 1 ) }, ( _, k ) => k / n ), parts = [ 'palm', 'thumb', 'f2', 'f3', 'f4', 'f5' ], blank = ( v ) => SIDES.map( () => at.map( v ) ); this.apart = null; if ( this.X.touch === 'self' ) return;
+		const see = ( j, i, l = parts ) => { this.solve( { p: at[ j ] } ); return this.sunk( i, l ); }, bad = ( j, i ) => { const d = see( j, i ); return d > 0.005; };
+		if ( ! this.reading( () => { let on = 0; at.forEach( ( _, j ) => { this.solve( { p: at[ j ] } ); if ( this.sunk( 0, parts ) > 0.005 || this.sunk( 1, parts ) > 0.005 ) on = 1e-5; } ); return on; } ) ) return;
+		const A = { loop, n, wide: blank( () => 0 ), lift: blank( () => [ 0, 0, 0, 0, 0 ] ) }, free = blank( () => false ); for ( const i of [ 0, 1 ] ) for ( const j of at.keys() ) {
+
+			this.apart = null; free[ i ][ j ] = this.reading( () => { const b = bad( j, i ); return ( ! b || this.laid[ i ] && ! this.mine[ i ] ? 0 : this.freed[ i ] ? 1 : 2 ) * 1e-5; /* a hand flat on a surface keeps all five digits there */ } ) * 1e5; const how = Math.round( free[ i ][ j ] ); if ( ! how ) continue; this.apart = A;
+			if ( how === 1 ) A.wide[ i ][ j ] = this.reading( () => { let best = 9, a = 0; for ( let x = 0; x <= 46; x += 2 ) { A.wide[ i ][ j ] = x * rad; const d = see( j, i ); if ( d < best - 0.0005 ) { best = d; a = x * rad; } if ( d < 0.001 ) break; } A.wide[ i ][ j ] = 0; return a; } );
+			else for ( let k = 0; k < 5; k ++ ) { const r = parts[ k + 1 ]; A.lift[ i ][ j ][ k ] = this.reading( () => { let best = 9, a = 0; for ( let x = 0; x <= 34; x += 2 ) { A.lift[ i ][ j ][ k ] = x * rad; const d = see( j, i, [ r ] ); if ( d < best - 0.0005 ) { best = d; a = x * rad; } if ( d < 0.002 ) break; } A.lift[ i ][ j ][ k ] = 0; return a; } ); }
+
+		}
+		// in good time before and after, so that an arm goes round the leg instead of jumping aside
+		const soft = ( l, get, put ) => { const m = l.length, v = l.map( get ), of = ( j ) => loop ? v[ ( j + m ) % m ] : v[ clamp( j, 0, m - 1 ) ]; l.forEach( ( _, j ) => put( j, Math.max( v[ j ], ( of( j - 1 ) + of( j + 1 ) ) * 0.3 + v[ j ] * 0.4 ) ) ); };
+		for ( const i of [ 0, 1 ] ) { soft( A.wide[ i ], ( x ) => x, ( j, x ) => { A.wide[ i ][ j ] = x; } ); for ( let k = 0; k < 5; k ++ ) soft( A.lift[ i ], ( x ) => x[ k ], ( j, x ) => { A.lift[ i ][ j ][ k ] = x; } ); } this.apart = A;
+
+	}
+	/** Between the measured moments, without a corner in the path. */
+	between( l, p, get = ( x ) => x ) { const { n, loop } = this.apart, m = l.length, t = loop ? ( ( p % 1 ) + 1 ) % 1 * n : clamp( p, 0, 1 ) * n, j = Math.min( Math.floor( t ), loop ? m - 1 : m - 2 ), f = t - j, at = ( k ) => get( loop ? l[ ( k + m ) % m ] : l[ clamp( k, 0, m - 1 ) ] ), a = at( j ), b = at( j + 1 ), s = ( x, y, z ) => { const u = y - x, w = z - y; return u * w <= 0 ? 0 : 2 * u * w / ( u + w ); }, u = s( at( j - 1 ), a, b ), w = s( a, b, at( j + 2 ) ); return a + ( ( ( 2 * a - 2 * b + u + w ) * f + ( 3 * b - 3 * a - 2 * u - w ) ) * f + u ) * f; }
+	/** How deep these parts of hand i are in the athlete's own hips, trunk or thighs ( metres, 0 = clear ), by the skin and which way it faces. */
+	sunk( i, parts ) { const s = SIDES[ i ]; return this.inside( ( put ) => parts.flatMap( ( k ) => ( this.skin[ k + s ] ?? [] ).map( ( w ) => put( w, V() ) ) ), [ 'seat', 'seatL', 'seatR', 'thighL', 'thighR', 'shinL', 'shinR', 'back', 'backL', 'backR', i ? 'upperL' : 'upperR', ...( this.balled?.[ i ] ? [ 'fore', 'palm', 'f2', 'f3', 'f4', 'f5' ].map( ( k ) => k + SIDES[ 1 - i ] ) : [] ) ] ); }
+	/** The same for a straight round bar from c - l * a to c + l * a: how deep it is in the hips, trunk, thighs or shins. */
+	speared( c, a, r, l = 0.45, also = [] ) { const x = V( a.y, a.z, a.x ).cross( a ).normalize(), y = a.clone().cross( x ), H = []; for ( let t = - l; t <= l; t += 0.012 ) for ( let k = 0; k < 8; k ++ ) H.push( c.clone().addScaledVector( a, t ).addScaledVector( x, r * Math.cos( k * Math.PI / 4 ) ).addScaledVector( y, r * Math.sin( k * Math.PI / 4 ) ) ); return this.inside( () => H, [ 'seat', 'seatL', 'seatR', 'thighL', 'thighR', 'shinL', 'shinR', 'back', 'backL', 'backR', ...also ] ); }
+	inside( points, skin ) {
+
+		const P = this.h.pose, v = V(), put = ( w, o ) => { o.set( 0, 0, 0 ); for ( const { b, x, v: q } of w ) o.addScaledVector( v.copy( q ).applyQuaternion( P.q[ b ] ).add( P.p[ b ] ), x ); return o; }, C = 0.04, id = ( x, y, z ) => ( Math.floor( x / C ) + 200 ) * 160000 + ( Math.floor( y / C ) + 200 ) * 400 + Math.floor( z / C ) + 200, H = points( put ), box = new THREE.Box3().setFromPoints( H ).expandByScalar( 0.05 ), G = new Map(); let deep = 0;
+		for ( const k of skin ) for ( const w of this.skin[ k ] ?? [] ) { if ( ! w.n ) continue; const p = put( w, V() ); if ( ! box.containsPoint( p ) ) continue; const c = id( p.x, p.y, p.z ), e = { p, n: w.n.clone().applyQuaternion( P.q[ w.reduce( ( x, y ) => y.x > x.x ? y : x ).b ] ) }; G.has( c ) ? G.get( c ).push( e ) : G.set( c, [ e ] ); }
+		if ( ! G.size ) return 0; for ( const q of H ) { let d = 0.04 ** 2, e; for ( let a = - 1; a < 2; a ++ ) for ( let b = - 1; b < 2; b ++ ) for ( let c = - 1; c < 2; c ++ ) for ( const x of G.get( id( q.x + a * C, q.y + b * C, q.z + c * C ) ) ?? [] ) { const l = x.p.distanceToSquared( q ); if ( l < d ) { d = l; e = x; } } if ( ! e ) continue; const h = v.copy( e.p ).sub( q ).dot( e.n ); if ( h > deep && h * h > d * 0.4 ) deep = h; } return deep;
+
+	}
 	/** A ponytail lies in front of a back pad, never in it: remember the pad's face from the side, two centimetres at a time. */
 	tail() {
 
@@ -160,6 +191,10 @@ export class Move extends Exercise {
 	gapNow( parts, solid, side = 'LR' ) { const P = this.h.pose, v = V(), s = V(); let d = 0.05; for ( const n of parts.split( ' ' ) ) for ( const k of [ n, ...[ ...side ].map( ( x ) => n + x ) ] ) for ( const w of this.skin[ k ] ?? [] ) { s.set( 0, 0, 0 ); for ( const { b, x, v: q } of w ) s.addScaledVector( v.copy( q ).applyQuaternion( P.q[ b ] ).add( P.p[ b ] ), x ); const h = solid.at( s ); if ( h && h.d < d ) d = h.d; } return d; }
 	/** The meshes whose names match, as something to measure against, where they stand now. */
 	solid( name ) { if ( this.tape?.play ) return {}; const g = { updateMatrixWorld: () => this.m.updateMatrixWorld( true ), traverseVisible: ( f ) => this.m.traverseVisible( ( o ) => { if ( o.isMesh && name.test( o.name ) ) f( o ); } ) }; return new Solid( g, new THREE.Box3( V( - 9, - 9, - 9 ), V( 9, 9, 9 ) ) ); }
+	/** Bring something in from `far` towards `near`, a step at a time, until it is as close as `gap()` allows ( 0 = touching ): for a bar and a body that can also meet from the wrong side. */
+	close( set, far, near, gap, step = 0.004 ) { const v = this.reading( () => { let x = far; const n = Math.max( 1, Math.ceil( Math.abs( far - near ) / step ) ); for ( let k = 0; k <= n; k ++ ) { const y = far + ( near - far ) * k / n; set( y ); if ( gap() < 0 ) break; x = y; } return x; } ); set( v ); return v; }
+	/** Move something from `a` towards `b` only as far as it must go: the first place where `ok()` holds. */
+	until( set, a, b, ok, step = 0.004 ) { const v = this.reading( () => { const n = Math.max( 1, Math.ceil( Math.abs( b - a ) / step ) ); for ( let k = 0; k <= n; k ++ ) { const x = a + ( b - a ) * k / n; set( x ); if ( ok() ) return x; } return a; } ); set( v ); return v; }
 	/** Find the x between a and b where f( x ) changes sign. */
 	root( f, a, b, n = 14 ) { const fa = f( a ), fb = f( b ); if ( fa * fb > 0 ) { const x = Math.abs( fa ) < Math.abs( fb ) ? a : b; f( x ); return x; } for ( let k = 0; k < n; k ++ ) { const c = ( a + b ) / 2, y = f( c ); if ( Math.abs( y ) < 0.0003 ) return c; if ( y * fa > 0 ) a = c; else b = c; } return ( a + b ) / 2; }
 	/** Turn one knob ( set( x ) ) between a and b until this part of the skin touches the surface at moment p of the movement. */
@@ -214,7 +249,7 @@ export class Move extends Exercise {
 		this.held = []; this.gripping = [ false, false ]; this.laid = [ false, false ]; this.folded = [ null, null ]; this.shaped = [ null, null ]; const aimed = T.hand?.( this ) ?? T.arms ?? [];
 		( T.first ? [ 1, 0 ] : [ 0, 1 ] ).forEach( ( i ) => { const s = SIDES[ i ]; // ---- arms: the shoulder blade follows the arm, so settle twice
 
-			const sg = i ? - 1 : 1, h = ( typeof aimed[ i ] === 'function' ? aimed[ i ]() : aimed[ i ] ) ?? { u: this.arm( i, 9, 20 ), w: V( - sg * 0.2, 0, 1 ), elbow: 14, palm: V( - sg, 0, - 0.2 ), rest: true }, H = this.hand[ i ], names = [ `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }` ], fr = h.world ? Q() : top; let r;
+			const sg = i ? - 1 : 1, h = ( typeof aimed[ i ] === 'function' ? aimed[ i ]() : aimed[ i ] ) ?? { u: this.arm( i, 9, 20 ), w: V( - sg * 0.2, 0, 1 ), elbow: 14, palm: V( - sg, 0, - 0.2 ), rest: true }, H = this.hand[ i ], names = [ `upperarm01.${ s }`, `upperarm02.${ s }`, `lowerarm01.${ s }`, `lowerarm02.${ s }`, `wrist.${ s }` ], fr = h.world ? Q() : top.clone(); let r; ( this.freed ??= [] )[ i ] = !! h.u; ( this.balled ??= [] )[ i ] = !! h.ball; ( this.mine ??= [] )[ i ] = !! h.mine; if ( h.u && this.apart ) { const a = this.between( this.apart.wide[ i ], this.now?.p ?? 0 ); if ( a ) fr.multiply( Q().setFromAxisAngle( V( 0, 0, 1 ), sg * a ) ); }
 			const extra = h.scap ?? T.scap ?? [ 0, 0 ]; let el = h.elev0 ?? 20, plane = 0.3, run;
 			for ( let k = 0; k < ( h.u || h.d ? 3 : 5 ); k ++ ) {
 
@@ -241,6 +276,7 @@ export class Move extends Exercise {
 			if ( ! h.u ) slack = Math.max( slack, r.err ); this.contacts.push( { kind: 'hand', i, miss: h.u ? 0 : r.err, free: !! h.u } );
 			this.laid[ i ] = !! h.flat && ! h.shape && ! h.ball; this.shaped[ i ] = h.shape ? h.shape.map( ( x ) => x?.name ?? '' ) : null;
 			if ( h.shape ) this.hands.pose( P, s, i, ...h.shape ); else if ( h.ball ) this.openHand( s, h.fl ?? 0.15 ); else if ( h.flat || h.open ) { this.openHand( s, h.flat ? 1 : 0.5, ! h.flat ); if ( h.flat ) { this.pads( i ); if ( h.edge ) this.fold( i, h.edge ); } else if ( this.life && h.u ) this.liven( s, i, this.life.free[ i ] ); } else if ( h.rest || this.X.grip === false ) { this.openHand( s, h.fl ?? 0, h.u ? 1 - smooth( h.fl ?? 0, 0.1, 0.7 ) : 0 ); if ( h.fl === 1 ) this.pads( i ); else if ( this.life && h.u ) this.liven( s, i, this.life.free[ i ] ); } else { this.fingers( s, i, null, this.across( i ) ); this.gripping[ i ] = true; }
+			if ( this.apart && ! h.u ) for ( let k = 1; k <= 5; k ++ ) { const a = this.between( this.apart.lift[ i ], this.now?.p ?? 0, ( x ) => x[ k - 1 ] ); if ( a < 1e-4 ) continue; const b = `finger${ k }-1.${ s }`, ax = P.r( `finger${ k }-3.${ s }` ).clone().sub( P.r( b ) ).normalize().cross( H.n ).normalize().applyQuaternion( P.rot( `wrist.${ s }` ) ); P.world( b, Q().setFromAxisAngle( ax, - a ).multiply( P.rot( b ) ) ); P.fk( b ); }
 
 		} );
 		this.slack = slack; T.after?.( this ); return { slack };
@@ -301,6 +337,9 @@ export class Move extends Exercise {
 
 	/** The skin of the thumb's last bone. The rest of the thumb's skin runs down over the ball of the thumb, which is part of the palm. */
 	thumbEnd( i ) { const P = this.h.pose, s = SIDES[ i ]; return this.skin[ `thumbend${ s }` ] ??= ( this.skin[ `thumb${ s }` ] ?? [] ).filter( ( w ) => /^finger1-3/.test( P.names[ w.reduce( ( x, y ) => y.x > x.x ? y : x ).b ] ) ); }
+
+	/** The ball of the thumb: the name of that part of the skin. */
+	thenar( i ) { const s = SIDES[ i ], k = `thenar${ s }`; this.skin[ k ] ??= ( this.skin[ `thumb${ s }` ] ?? [] ).filter( ( w ) => /^finger1-1/.test( this.h.pose.names[ w.reduce( ( x, y ) => y.x > x.x ? y : x ).b ] ) ); return k; }
 
 	/** Fingers of a flat hand: each one turned at the knuckle until its pads lie in the plane of the palm. Worked out once for this body. */
 	pads( i ) {

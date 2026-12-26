@@ -23,13 +23,13 @@ It is an education tool. It does not diagnose, treat or clear anyone to exercise
 |---|---|
 | Exercises | **278**, 47 of them stretches |
 | Sections | 23 |
-| Cited claims | **801**, from 431 sources |
+| Cited claims | **803**, from 433 sources |
 | Technique lines measured on the athlete | 322 |
 | Health conditions the coach adapts to | 28 |
 | Training goals for the week builder | 13 |
-| Ready-made builds, faces, outfits | 17, 7, 19 |
+| Ready-made builds, faces, outfits | 17, 7, 20 |
 | Hairstyles | 14 for Kai, 14 for Nova |
-| Tops, bottoms, kinds of footwear | 14, 14, 9 |
+| Tops, bottoms, kinds of footwear | 15, 15, 9 |
 | Studio backgrounds | 18 |
 | Pieces of gym equipment | 66 |
 <!-- /made -->

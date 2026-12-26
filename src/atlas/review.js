@@ -11,7 +11,7 @@ import { HandLife, LIMIT } from '../humans/handlife.js';
 import { handsWrong, armsWrong, tempoWrong, heldRadius, heldAlong, under, airWrong } from './rules.js';
 import { MOVES, makeMove, thumbsOf } from './catalogue.js';
 import { measure } from './standards.js';
-import { contacts, clashes, armsInside } from './contact.js';
+import { contacts, clashes, armsInside, samples } from './contact.js';
 import { judge } from './rests.js';
 import { Glow } from './glow.js';
 import { Anatomy, partsOf } from './anatomy.js';
@@ -144,5 +144,36 @@ window.__life = async ( key ) => {
 	const e = await window.__use( key ), P = human.pose, F = [ 1, 2, 3, 4, 5 ].flatMap( ( k ) => [ 1, 2, 3 ].flatMap( ( j ) => [ 'L', 'R' ].map( ( s ) => `finger${ k }-${ j }.${ s }` ) ) ), rot = () => F.map( ( n ) => P.rot( `wrist.${ n.slice( - 1 ) }` ).clone().invert().multiply( P.rot( n ) ) ), L = new HandLife( 1 ), top = { hold: 0, free: 0 }; let jump = 0, was;
 	e.life = null; e.solve( { p: 0.4 } ); const still = rot(); for ( let f = 0; f < 3600; f ++ ) { const t = f / 60, x = t % 2 / 2, name = [ 'pause', 'press', 'hold', 'lower' ][ Math.floor( t / 2 ) % 4 ]; if ( f % 40 === 0 ) e.solve( { p: name === 'press' ? x : name === 'lower' ? 1 - x : name === 'hold' ? 1 : 0 } ); const r = L.step( 1 / 60, t, { name, x, effort: name === 'pause' ? 0 : 0.7 }, e ); for ( const k of [ 'hold', 'free' ] ) for ( const h of r[ k ] ) for ( const v of h ) top[ k ] = Math.max( top[ k ], Math.abs( v ) ); if ( was ) jump = Math.max( jump, ...r.hold.flat().map( ( v, i ) => Math.abs( v - was[ i ] ) ) ); was = r.hold.flat(); }
 	e.life = L; e.solve( { p: 0.4 } ); const live = rot(); e.life = null; e.solve( { p: 0.4 } ); const after = rot(); return { limit: LIMIT, top, jump, moved: Math.max( ...live.map( ( q, i ) => q.angleTo( still[ i ] ) ) ) * 180 / Math.PI, left: Math.max( ...after.map( ( q, i ) => q.angleTo( still[ i ] ) ) ) * 180 / Math.PI };
+
+};
+
+/** What has sunk into the athlete, in mm, at each phase: a hand, or anything the hands hold, in the trunk, hips or thighs; and one hand in the other hand or arm. The body is the skin that is drawn, before the flesh gives way. */
+let own = null; window.__sunk = async ( key, ps = [ 0, 0.25, 0.5, 0.75, 1 ] ) => {
+
+	const e = await window.__use( key ), m = human.meshes.body, g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ix = g.index.array;
+	if ( ! own ) {
+
+		const bones = m.skeleton.bones.map( ( b ) => b.name ), of = Array.from( { length: si.count }, ( _, i ) => { let k = 0; for ( let c = 1; c < 4; c ++ ) if ( sw.getComponent( i, c ) > sw.getComponent( i, k ) ) k = c; return bones[ si.getComponent( i, k ) ] ?? ''; } ), take = ( re ) => { const tri = []; for ( let i = 0; i < ix.length; i += 3 ) if ( re.test( of[ ix[ i ] ] ) && re.test( of[ ix[ i + 1 ] ] ) && re.test( of[ ix[ i + 2 ] ] ) ) tri.push( ix[ i ], ix[ i + 1 ], ix[ i + 2 ] ); const n = new Map(); for ( let i = 0; i < tri.length; i += 3 ) for ( let k = 0; k < 3; k ++ ) { const a = tri[ i + k ], b = tri[ i + ( k + 1 ) % 3 ], id = Math.min( a, b ) * 1e6 + Math.max( a, b ); n.set( id, ( n.get( id ) ?? 0 ) + 1 ); } const rim = new Set(); for ( const [ id, c ] of n ) if ( c === 1 ) rim.add( Math.floor( id / 1e6 ) ).add( id % 1e6 ); return { tri, rim, at: [ ...new Set( tri ) ] }; };
+		own = { hand: of.map( ( n, i ) => [ i, n ] ).filter( ( [ i, n ] ) => /^(finger|metacarpal|wrist|hand)/.test( n ) && i % 3 === 0 ), core: take( /^(root|pelvis|spine|upperleg|lowerleg|breast)/ ), L: take( /^(finger|metacarpal|wrist|hand|lowerarm|upperarm|shoulder|clavicle).*L$/ ), R: take( /^(finger|metacarpal|wrist|hand|lowerarm|upperarm|shoulder|clavicle).*R$/ ) };
+
+	}
+	const held = []; e.m?.traverse( ( o ) => { if ( o.userData.free || o === e.m.userData.bar ) held.push( o ); } ); const steel = held.length ? samples( e, held ) : [];
+	const out = [], C = new THREE.Vector3(), Q = new THREE.Vector3(), N = new THREE.Vector3(), cs = 0.03, id = ( x, y, z ) => ( Math.floor( x / cs ) + 200 ) * 160000 + ( Math.floor( y / cs ) + 200 ) * 400 + Math.floor( z / cs ) + 200;
+	const flesh = ( { tri, at, rim } ) => { // how deep a point is under this skin
+
+		const X = new Map(), M = new Map(), G = new Map(); for ( const i of at ) { X.set( i, m.getVertexPosition( i, new THREE.Vector3() ) ); M.set( i, new THREE.Vector3() ); }
+		for ( let i = 0; i < tri.length; i += 3 ) { const a = tri[ i ], b = tri[ i + 1 ], c = tri[ i + 2 ]; N.subVectors( X.get( b ), X.get( a ) ).cross( C.subVectors( X.get( c ), X.get( a ) ) ); M.get( a ).add( N ); M.get( b ).add( N ); M.get( c ).add( N ); } for ( const [ i, q ] of X ) { M.get( i ).normalize(); const k = id( q.x, q.y, q.z ); G.has( k ) ? G.get( k ).push( i ) : G.set( k, [ i ] ); }
+		return ( q ) => { let d = 0.035 ** 2, k = - 1; for ( let a = - 1; a < 2; a ++ ) for ( let b = - 1; b < 2; b ++ ) for ( let c = - 1; c < 2; c ++ ) for ( const j of G.get( id( q.x + a * cs, q.y + b * cs, q.z + c * cs ) ) ?? [] ) { const l = X.get( j ).distanceToSquared( q ); if ( l < d ) { d = l; k = j; } } if ( k < 0 || rim.has( k ) ) return 0; const h = - C.subVectors( q, X.get( k ) ).dot( M.get( k ) ); return h > 0 && h * h > d * 0.5 ? h : 0; };
+
+	};
+	for ( const p of ps ) {
+
+		e.solve( { p } ); human.commit( 0, 0 ); human.root.updateMatrixWorld( true ); e.m?.updateMatrixWorld( true ); const core = flesh( own.core ), near = human.pose.at( 'wrist.L' ).distanceTo( human.pose.at( 'wrist.R' ) ) < 0.4 || human.pose.at( 'wrist.L' ).distanceTo( human.pose.at( 'upperarm01.R' ) ) < 0.4 ? { L: flesh( own.R ), R: flesh( own.L ) } : null;
+		let hand = 0, at = '', bar = 0, what = '', pair = 0, by = ''; for ( const [ i, name ] of own.hand ) { m.getVertexPosition( i, Q ); let h = core( Q ); if ( h > hand ) { hand = h; at = name; } if ( near && ( h = near[ name.slice( - 1 ) ]?.( Q ) ?? 0 ) > pair ) { pair = h; by = name; } }
+		held.forEach( ( o, k ) => { const l = steel[ k ]; for ( let i = 0; i < l.length; i += 9 ) { const h = core( Q.set( l[ i ], l[ i + 1 ], l[ i + 2 ] ).applyMatrix4( o.matrixWorld ) ); if ( h > bar ) { bar = h; what = o.name; } } } );
+		out.push( { p, hand: Math.round( hand * 1000 ), at, held: Math.round( bar * 1000 ), what, pair: Math.round( pair * 1000 ), by } );
+
+	}
+	return out;
 
 };

@@ -39,7 +39,7 @@ export const MOBILITY = {
 		label: 'Knee to chest', group: 'Stretching', kit: 'Mat', loads: none, view: { az: 1.15, el: 0.16 }, grip: false, still: 'hold', phases: { press: 'Draw the knee in', hold: 'Low back pressed down', lower: 'Let it out slowly', pause: 'Switch legs' }, muscles: { glutes: 1 }, stretch: { glutes: [ 1, 'L', 2 ] }, form: { hip: deg( 'Hip bend', 130, 132, 131 ) }, rig: matRig,
 		setup( e, f ) { const T = e.S.T = supine( e, MAT, 0, - 0.05 ), S = e.S; S.h = f.hip; S.r = [ 0.06, 0.06 ]; lieDown( e, O ); S.r0 = e.press( ( x ) => { S.r0 = x; }, - 12, 14, 'thigh shin foot', { o: O, sink: 0.004, side: 'R' } ); },
 		ready( e ) { const S = e.S; for ( const i of [ 0, 1 ] ) S.r[ i ] = e.root( ( x ) => { S.r[ i ] = x; e.solve( { p: 1 } ); return clasp( e, i ); }, 0.02, 0.13 ); },
-		pose( e, p ) { const S = e.S, T = S.T, h = lerp( S.h - 5, S.h, p ), k = lerp( 128, 135, p ); return { hips: T.hips, q: T.q, spine: [ 4 ], neck: [ S.neck ?? 6 ], foot: [ { dir: e.thighDir( 0, h, 4 ), knee: k, ankle: - 8 }, { dir: e.thighDir( 1, S.r0 ?? 0, 1 ), knee: 1.5, ankle: - 4 } ], hand: () => SIDES.map( ( s, i ) => { const c = along( e, T.hips, T.q, 0, h, 4, k, 'shin', i ? 0.13 : 0.03 ), n = c.front.clone().addScaledVector( X, sg( i ) * 0.5 ).normalize(); ( S.n ??= [] )[ i ] = n; return { p: c.p.addScaledVector( n, S.r[ i ] ), flat: n, ball: true, fl: 0.3, d: toward( e, s, c.p, i, 0.7 ), pole: V( sg( i ) * 0.8, 0.1, 0.4 ), scap: [ 0, 14 ], reach: 0.999 }; } ) }; },
+		pose( e, p ) { const S = e.S, T = S.T, h = lerp( S.h - 5, S.h, p ), k = lerp( 128, 135, p ); return { hips: T.hips, q: T.q, spine: [ 4 ], neck: [ S.neck ?? 6 ], foot: [ { dir: e.thighDir( 0, h, 4 ), knee: k, ankle: - 8 }, { dir: e.thighDir( 1, S.r0 ?? 0, 1 ), knee: 1.5, ankle: - 4 } ], hand: () => SIDES.map( ( s, i ) => { const c = along( e, T.hips, T.q, 0, h, 4, k, 'shin', i ? 0.27 : 0.04 ), n = c.front.clone().addScaledVector( X, sg( i ) * 0.5 ).normalize(); ( S.n ??= [] )[ i ] = n; return { p: c.p.addScaledVector( n, S.r[ i ] ), flat: n, ball: true, fl: 0.3, d: toward( e, s, c.p, i, 0.7 ), pole: V( sg( i ) * 0.8, 0.1, 0.4 ), scap: [ 0, 14 ], reach: 0.999 }; } ) }; },
 	},
 	childpose: {
 		label: 'Kneeling rock-back', group: 'Stretching', kit: 'Mat', loads: none, view: { az: 1.05, el: 0.12 }, grip: false, still: 'hold', phases: { press: 'Sit back towards the heels', hold: 'Arms long, breathe out', lower: 'Come forward slowly', pause: 'Hands under shoulders' }, muscles: { erectors: 1, lats: 0.7, quadratus: 0.5, glutes: 0.4 }, stretch: { erectors: 1, lats: 0.7, quadratus: 0.5, glutes: 0.4 }, form: { back: deg( 'Rock back', 54, 59, 57 ) }, rig: matRig,
@@ -55,6 +55,6 @@ export const MOBILITY = {
 	},
 };
 /** How far this palm is from the leg it holds. */
-function clasp( e, i ) { return e.clear( [ `palm${ 'LR'[ i ] }` ], [ 'thighL', 'shinL' ], e.S.n[ i ] ) + 0.003; }
+function clasp( e, i ) { return e.clear( [ `palm${ 'LR'[ i ] }`, e.thenar( i ) ], [ 'thighL', 'shinL' ], e.S.n[ i ] ) + 0.003; }
 /** Fingers point the way the forearm comes, turned in across the limb. */
 export function toward( e, s, p, i, across ) { return p.clone().sub( e.h.pose.at( `upperarm01.${ s }` ) ).normalize().addScaledVector( X, - sg( i ) * across ); }

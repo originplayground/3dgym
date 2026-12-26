@@ -2123,14 +2123,20 @@ const log = ( c, msg ) => {
 
 try {
 
-	const page = await browser.newPage( { viewport: { width: 1280, height: 720 } } );
-	let errors = [];
-	page.on( 'pageerror', ( e ) => errors.push( String( e ) ) );
-	page.on( 'console', ( m ) => {
+	let page, errors = [];
+	// every step really starts in a new tab: reloading one whose drawing is still queued after a long Play can stall for minutes on a computer without a graphics card
+	const fresh = async () => {
 
-		if ( m.type() === 'error' || ( m.type() === 'warning' && /NaN/.test( m.text() ) ) ) errors.push( m.text() );
+		await page?.close();
+		page = await browser.newPage( { viewport: { width: 1280, height: 720 } } );
+		page.on( 'pageerror', ( e ) => errors.push( String( e ) ) );
+		page.on( 'console', ( m ) => {
 
-	} );
+			if ( m.type() === 'error' || ( m.type() === 'warning' && /NaN/.test( m.text() ) ) ) errors.push( m.text() );
+
+		} );
+
+	};
 	const open = async ( id, extra = '' ) => {
 
 		// one retry: a first load can stall while vite (re)optimises dependencies or the GPU is busy
@@ -2138,6 +2144,7 @@ try {
 
 			try {
 
+				await fresh();
 				await page.goto( `${base}/?asset=${id}&env=studio&turntable=0&view=three-quarter${extra}`, { waitUntil: 'load', timeout: 120000 } );
 				await page.waitForFunction( () => document.documentElement.dataset.ready === '1', null, { timeout: 120000 } );
 				return;
